@@ -52,7 +52,7 @@ def _run(
         raw = worker.request(fn, build_request(idmap, data_path), on_progress=on_progress)
     finally:
         shutil.rmtree(job_dir, ignore_errors=True)
-    return build_result(kind, raw, idmap, settings, worker.versions, seed=seed)
+    return build_result(kind, raw, idmap, settings, worker.versions, seed=seed, spec=spec)
 
 
 def run_pls(
@@ -247,6 +247,7 @@ def run_pls_mga(
         {**pls.to_dict(), **bs.to_dict()},
         worker.versions,
         seed=bs.seed,
+        spec=spec,
     )
 
 
@@ -324,6 +325,7 @@ def run_pls_cvpat(
         {**pls.to_dict(), **pred.to_dict()},
         worker.versions,
         seed=pred.seed,
+        spec=spec1,
     )
 
 
@@ -398,7 +400,7 @@ def run_cb_invariance(
         )
     finally:
         shutil.rmtree(job_dir, ignore_errors=True)
-    return build_result("cb.invariance", raw, idmap, cb.to_dict(), worker.versions)
+    return build_result("cb.invariance", raw, idmap, cb.to_dict(), worker.versions, spec=spec)
 
 
 FN_DESCRIBE = "data_describe"

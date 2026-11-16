@@ -7,15 +7,16 @@ import { useStore } from "../store";
 export function NarrativeView() {
   const { t, i18n } = useTranslation();
   const results = useStore((s) => s.results);
-  const activeId = useStore((s) => s.activeResultId);
   const interpretations = useStore((s) => s.interpretations);
+  const evaluateResult = useStore((s) => s.evaluateResult);
   const narrativeText = useStore((s) => s.narrativeText);
   const setNarrativeText = useStore((s) => s.setNarrativeText);
   const generateNarrative = useStore((s) => s.generateNarrative);
   const exportDocx = useStore((s) => s.exportDocx);
   const setView = useStore((s) => s.setView);
   const [lang, setLang] = useState<"id" | "en">(i18n.language === "en" ? "en" : "id");
-  const [apaStrict, setApaStrict] = useState(false);
+  // Thesis default: p < 0.001 instead of p = 0.000 (APA 7).
+  const [apaStrict, setApaStrict] = useState(true);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -23,6 +24,11 @@ export function NarrativeView() {
       void generateNarrative(lang, apaStrict);
     }
   }, [results.length, narrativeText, generateNarrative, lang, apaStrict]);
+
+  // The summary covers every run the narrative uses, so each one needs its evaluation.
+  useEffect(() => {
+    for (const r of results) if (!interpretations[r.result_id]) void evaluateResult(r.result_id);
+  }, [results, interpretations, evaluateResult]);
 
   if (results.length === 0) {
     return (
@@ -36,7 +42,16 @@ export function NarrativeView() {
     );
   }
 
-  const interp = activeId ? interpretations[activeId] : undefined;
+  // Quality checks over all runs (descriptive rules are not counted by the engine).
+  const evaluated = results.map((r) => interpretations[r.result_id]).filter((i) => i !== undefined);
+  const counts = evaluated.reduce(
+    (sum, i) => ({
+      pass: sum.pass + i.summary.pass,
+      warn: sum.warn + i.summary.warn,
+      fail: sum.fail + i.summary.fail,
+    }),
+    { pass: 0, warn: 0, fail: 0 },
+  );
 
   async function copyText() {
     if (!narrativeText) return;
@@ -87,13 +102,13 @@ export function NarrativeView() {
           <button onClick={() => void generateNarrative(lang, apaStrict)}>{t("narrative.regenerate")}</button>
         </section>
 
-        {interp && (
+        {evaluated.length > 0 && (
           <section className="rail-block">
             <h2>{t("narrative.eval_summary")}</h2>
             <div className="eval-counts">
-              <span className="eval-pill pass">✓ {interp.summary.pass}</span>
-              <span className="eval-pill warn">⚠ {interp.summary.warn}</span>
-              <span className="eval-pill fail">✗ {interp.summary.fail}</span>
+              <span className="eval-pill pass">✓ {counts.pass}</span>
+              <span className="eval-pill warn">⚠ {counts.warn}</span>
+              <span className="eval-pill fail">✗ {counts.fail}</span>
             </div>
             <p className="quiet">{t("narrative.eval_hint")}</p>
           </section>

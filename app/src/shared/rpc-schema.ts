@@ -56,6 +56,11 @@ export interface AnalysisResult {
   run_info: Record<string, unknown>;
   tables: Record<string, ResultTable>;
   warnings: ResultWarning[];
+  /** Measurement mode of each construct in the model that produced the result (absent in results saved before 2026-11-17). */
+  constructs?: {
+    id: string;
+    mode: "reflective" | "formative" | "single_item";
+  }[];
 }
 
 export interface Hello {
@@ -168,6 +173,8 @@ export interface InterpretFinding {
   hint: string;
   threshold: string;
   source: string;
+  /** Rule describes the result (effect size, significance); not counted in the summary and not shown as a failure. */
+  descriptive?: boolean;
 }
 
 export interface InterpretSummary {

@@ -5,8 +5,46 @@ import { useTranslation } from "react-i18next";
 import type { TransformOperation } from "../../shared/rpc-types";
 import { useStore } from "../store";
 
-function pickMany(select: HTMLSelectElement): string[] {
-  return [...select.selectedOptions].map((o) => o.value);
+/** Scrollable checkbox list: every option visible and readable, unlike a native multi-select. */
+function ColumnPicker({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: string[];
+  value: string[];
+  onChange: (next: string[]) => void;
+}) {
+  const { t } = useTranslation();
+  const chosen = new Set(value);
+  return (
+    <div className="column-picker">
+      <div className="column-picker-list" role="group" aria-label={label}>
+        {options.map((name) => (
+          <label key={name} className="column-picker-item">
+            <input
+              type="checkbox"
+              checked={chosen.has(name)}
+              onChange={(e) =>
+                onChange(e.target.checked ? [...value, name] : value.filter((v) => v !== name))
+              }
+            />
+            <span>{name}</span>
+          </label>
+        ))}
+      </div>
+      <div className="column-picker-foot">
+        <span>{t("transform.selected", { count: value.length })}</span>
+        {value.length > 0 && (
+          <button type="button" className="link-button" onClick={() => onChange([])}>
+            {t("transform.clear")}
+          </button>
+        )}
+      </div>
+    </div>
+  );
 }
 
 export function TransformPanel() {
@@ -18,8 +56,9 @@ export function TransformPanel() {
   const setDemographics = useStore((s) => s.setDemographics);
   const busy = useStore((s) => s.engine !== "ready" || s.job !== null);
   const [reverseCols, setReverseCols] = useState<string[]>([]);
-  const [min, setMin] = useState(1);
-  const [max, setMax] = useState(5);
+  // No default scale: a silent 1-5 on 1-7 data would reverse-code wrongly (docs/06).
+  const [min, setMin] = useState("");
+  const [max, setMax] = useState("");
   const [scoreCols, setScoreCols] = useState<string[]>([]);
   const [scoreName, setScoreName] = useState("");
   const [fn, setFn] = useState<"mean" | "sum">("mean");
@@ -43,30 +82,27 @@ export function TransformPanel() {
 
       <section>
         <h3 title={t("transform.reverse_hint")}>{t("transform.reverse")}</h3>
-        <select
-          multiple
-          size={5}
-          aria-label={t("transform.columns")}
+        <ColumnPicker
+          label={t("transform.columns")}
+          options={numeric}
           value={reverseCols}
-          onChange={(e) => setReverseCols(pickMany(e.currentTarget))}
-        >
-          {numeric.map((name) => (
-            <option key={name}>{name}</option>
-          ))}
-        </select>
+          onChange={setReverseCols}
+        />
         <div className="transform-row">
           <label>
             {t("transform.min")}
-            <input type="number" value={min} onChange={(e) => setMin(Number(e.target.value))} />
+            <input type="number" placeholder="1" value={min} onChange={(e) => setMin(e.target.value)} />
           </label>
           <label>
             {t("transform.max")}
-            <input type="number" value={max} onChange={(e) => setMax(Number(e.target.value))} />
+            <input type="number" placeholder="7" value={max} onChange={(e) => setMax(e.target.value)} />
           </label>
           <button
-            disabled={busy || reverseCols.length === 0 || !(min < max)}
+            disabled={
+              busy || reverseCols.length === 0 || min === "" || max === "" || !(Number(min) < Number(max))
+            }
             onClick={() => {
-              add({ op: "reverse", columns: reverseCols, min, max });
+              add({ op: "reverse", columns: reverseCols, min: Number(min), max: Number(max) });
               setReverseCols([]);
             }}
           >
@@ -83,17 +119,12 @@ export function TransformPanel() {
           value={scoreName}
           onChange={(e) => setScoreName(e.target.value)}
         />
-        <select
-          multiple
-          size={5}
-          aria-label={t("transform.columns")}
+        <ColumnPicker
+          label={t("transform.columns")}
+          options={numeric}
           value={scoreCols}
-          onChange={(e) => setScoreCols(pickMany(e.currentTarget))}
-        >
-          {numeric.map((name) => (
-            <option key={name}>{name}</option>
-          ))}
-        </select>
+          onChange={setScoreCols}
+        />
         <div className="transform-row">
           <select value={fn} onChange={(e) => setFn(e.target.value === "sum" ? "sum" : "mean")}>
             <option value="mean">{t("transform.fn_mean")}</option>
@@ -123,7 +154,7 @@ export function TransformPanel() {
             ))}
           </ol>
         )}
-        <div className="transform-row">
+        <div className="transform-row transform-actions">
           <button
             disabled={busy || transforms.length === 0}
             onClick={() => void setTransforms(transforms.slice(0, -1))}
@@ -138,17 +169,12 @@ export function TransformPanel() {
 
       <section>
         <h3>{t("transform.demographics")}</h3>
-        <select
-          multiple
-          size={5}
-          aria-label={t("transform.demographics")}
+        <ColumnPicker
+          label={t("transform.demographics")}
+          options={dataset.columns.map((c) => c.name)}
           value={chosenDemo}
-          onChange={(e) => setDemographics(pickMany(e.currentTarget))}
-        >
-          {dataset.columns.map((c) => (
-            <option key={c.name}>{c.name}</option>
-          ))}
-        </select>
+          onChange={setDemographics}
+        />
         <p className="quiet">{t("transform.demographics_hint")}</p>
       </section>
     </aside>

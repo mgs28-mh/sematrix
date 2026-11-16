@@ -200,14 +200,51 @@
     "status_hint": {
       "verified_smartpls": "Compared with printed SmartPLS 4 numbers.",
       "r_only": "Correct per the R packages; equality with SmartPLS not yet shown (ADR-030)."
-    }
+    },
+    "setting": {
+      "weighting": "Weighting scheme",
+      "max_iter": "Maximum iterations",
+      "stop": "Stop criterion",
+      "missing": "Missing values",
+      "nboot": "Subsamples",
+      "seed": "Seed",
+      "ci": "Confidence interval",
+      "tails": "Test type",
+      "alpha": "Significance level",
+      "folds": "Folds",
+      "reps": "Repetitions",
+      "estimator": "Estimator",
+      "se": "Standard errors",
+      "bootstrap": "Bootstrap",
+      "bollen_stine": "Bollen-Stine",
+      "ordered": "Ordinal indicators",
+      "columns": "Columns",
+      "demographics": "Demographic columns"
+    },
+    "setting_value": {
+      "path": "Path",
+      "factor": "Factor",
+      "mean_replacement": "Mean replacement",
+      "casewise": "Casewise deletion",
+      "percentile": "Percentile",
+      "bca": "BCa",
+      "1": "One-tailed",
+      "2": "Two-tailed",
+      "true": "Yes",
+      "false": "No",
+      "fiml": "FIML",
+      "listwise": "Listwise",
+      "standard": "Standard",
+      "robust": "Robust"
+    },
+    "info_toggle": "Show or hide run details"
   },
   "narrative": {
     "title": "Chapter IV Narrative Draft",
     "subtitle": "Numbers are pulled directly from analysis results. You can edit the draft below before exporting to Word.",
     "settings": "Narrative Settings",
     "language": "Draft language",
-    "apa_strict": "Strict APA format (p < 0.001)",
+    "apa_strict": "APA format (p < 0.001)",
     "regenerate": "Regenerate draft",
     "eval_summary": "Evaluation Summary",
     "eval_hint": "Badges ✓ / ⚠ / ✗ are also shown inline on cells in the Results tab.",
@@ -277,7 +314,7 @@
   "transform": {
     "transform": "Transform data",
     "reverse": "Reverse code",
-    "reverse_hint": "For negatively worded items: new value = (min + max) - value.",
+    "reverse_hint": "For negatively worded items: new value = (min + max) − value. Enter the answer scale (e.g. 1 and 7).",
     "compute": "Composite score",
     "compute_name": "New column name",
     "fn_mean": "Mean",
@@ -293,7 +330,9 @@
     "step_reverse": "Reverse code {{columns}} ({{min}}-{{max}})",
     "step_compute": "{{name}} = {{fn}}({{columns}})",
     "demographics": "Demographic columns (respondent profile)",
-    "demographics_hint": "Counted when you run Descriptive statistics."
+    "demographics_hint": "Counted when you run Descriptive statistics.",
+    "selected": "{{count}} selected",
+    "clear": "Clear"
   },
   "about": {
     "button": "About",

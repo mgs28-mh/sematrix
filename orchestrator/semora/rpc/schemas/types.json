@@ -260,6 +260,30 @@
           "items": {
             "$ref": "#/$defs/ResultWarning"
           }
+        },
+        "constructs": {
+          "description": "Measurement mode of each construct in the model that produced the result (absent in results saved before 2026-11-17).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "mode"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "reflective",
+                  "formative",
+                  "single_item"
+                ]
+              }
+            }
+          }
         }
       }
     },
@@ -670,6 +694,10 @@
         },
         "source": {
           "type": "string"
+        },
+        "descriptive": {
+          "description": "Rule describes the result (effect size, significance); not counted in the summary and not shown as a failure.",
+          "type": "boolean"
         }
       }
     },

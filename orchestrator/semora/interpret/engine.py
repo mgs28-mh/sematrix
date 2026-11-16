@@ -8,6 +8,8 @@ from typing import Any
 
 import yaml
 
+from semora.result.modes import construct_modes
+
 _RULES_DIR = Path(__file__).parent / "rules"
 
 
@@ -45,6 +47,7 @@ def _eval_value(value: float, levels: list[dict[str, Any]]) -> dict[str, Any] | 
 def evaluate_result(result: dict[str, Any], profile_name: str = "hair2022") -> dict[str, Any]:
     """Evaluate every matching cell/row of an AnalysisResult against structured YAML rules."""
     profile = load_profile(profile_name)
+    modes = construct_modes(result)
     tables: dict[str, Any] = result.get("tables", {})
     by_table: dict[str, list[dict[str, Any]]] = {}
     counts = {"pass": 0, "warn": 0, "fail": 0}
@@ -55,11 +58,15 @@ def evaluate_result(result: dict[str, Any], profile_name: str = "hair2022") -> d
         if not isinstance(table, dict):
             continue
         levels = list(rule.get("levels", []))
+        # Descriptive rules (effect sizes, significance) mark cells but are not quality checks:
+        # they stay out of the pass/warn/fail summary.
+        descriptive = bool(rule.get("descriptive", False))
         findings = by_table.setdefault(table_name, [])
 
         if table.get("kind") == "matrix":
             index = table.get("index", [])
             columns = table.get("columns", [])
+            matrix_modes = rule.get("modes")
             for r_idx, row in enumerate(table.get("data", [])):
                 row_label = index[r_idx] if r_idx < len(index) else str(r_idx)
                 for c_idx, cell in enumerate(row):
@@ -68,11 +75,18 @@ def evaluate_result(result: dict[str, Any], profile_name: str = "hair2022") -> d
                     if not math.isfinite(float(cell)):
                         continue
                     col_label = columns[c_idx] if c_idx < len(columns) else str(c_idx)
+                    # A construct-by-construct matrix (HTMT): both constructs must qualify.
+                    if matrix_modes and any(
+                        modes.get(str(name), "reflective") not in matrix_modes
+                        for name in (row_label, col_label)
+                    ):
+                        continue
                     matched = _eval_value(float(cell), levels)
                     if matched is None:
                         continue
                     status = str(matched["status"])
-                    counts[status] = counts.get(status, 0) + 1
+                    if not descriptive:
+                        counts[status] = counts.get(status, 0) + 1
                     findings.append(
                         {
                             "rule_id": rule["id"],
@@ -86,6 +100,7 @@ def evaluate_result(result: dict[str, Any], profile_name: str = "hair2022") -> d
                             "hint": matched.get("hint", ""),
                             "threshold": rule.get("threshold", ""),
                             "source": rule.get("source", ""),
+                            "descriptive": descriptive,
                         }
                     )
         else:
@@ -95,12 +110,20 @@ def evaluate_result(result: dict[str, Any], profile_name: str = "hair2022") -> d
                 continue
             c_idx = columns.index(target_col)
             where = {str(k): v for k, v in (rule.get("where") or {}).items()}
+            # `modes` limits a rule to constructs measured that way, e.g. loadings and AVE are
+            # reflective criteria (Hair et al., 2022); unknown constructs count as reflective.
+            allowed_modes = rule.get("modes")
+            construct_col = columns.index("construct") if "construct" in columns else None
             for r_idx, row in enumerate(table.get("data", [])):
                 if c_idx >= len(row):
                     continue
                 # `where` limits a rule to some rows, e.g. {measure: SRMR} in model_fit.
                 if any(k not in columns or row[columns.index(k)] != v for k, v in where.items()):
                     continue
+                if allowed_modes and construct_col is not None:
+                    mode = modes.get(str(row[construct_col]), "reflective")
+                    if mode not in allowed_modes:
+                        continue
                 cell = row[c_idx]
                 if not isinstance(cell, int | float) or isinstance(cell, bool):
                     continue
@@ -110,7 +133,8 @@ def evaluate_result(result: dict[str, Any], profile_name: str = "hair2022") -> d
                 if matched is None:
                     continue
                 status = str(matched["status"])
-                counts[status] = counts.get(status, 0) + 1
+                if not descriptive:
+                    counts[status] = counts.get(status, 0) + 1
                 key_len = max(1, min(2, len(columns) - 1))
                 key_parts = [str(v) for v in row[:key_len] if v is not None]
                 findings.append(
@@ -126,6 +150,7 @@ def evaluate_result(result: dict[str, Any], profile_name: str = "hair2022") -> d
                         "hint": matched.get("hint", ""),
                         "threshold": rule.get("threshold", ""),
                         "source": rule.get("source", ""),
+                        "descriptive": descriptive,
                     }
                 )
 

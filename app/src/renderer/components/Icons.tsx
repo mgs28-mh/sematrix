@@ -24,11 +24,17 @@ function Icon({ children, ...props }: IconProps) {
 
 export function IconBrandMark(props: IconProps) {
   return (
+    // Same drawing as the app icon (scripts/make-icon.py): two constructs with arrows into a third.
     <Icon width="18" height="18" {...props}>
-      <circle cx="4" cy="5" r="2.2" />
-      <circle cx="4" cy="11" r="2.2" />
-      <circle cx="12" cy="8" r="2.4" />
-      <path d="M6.1 5.6L9.7 7.2M6.1 10.4L9.7 8.8" />
+      <ellipse cx="3.6" cy="4" rx="2.9" ry="1.9" fill="currentColor" stroke="none" />
+      <ellipse cx="3.6" cy="12" rx="2.9" ry="1.9" fill="currentColor" stroke="none" />
+      <ellipse cx="12.6" cy="8" rx="2.9" ry="2.1" fill="currentColor" stroke="none" />
+      <path d="M5.9 5.3L8.06 6.36M5.9 10.7L8.06 9.64" strokeWidth="1.2" />
+      <path
+        d="M9.85 7.25L7.14 7.53L8.43 4.93Z M9.85 8.75L8.43 11.07L7.14 8.47Z"
+        fill="currentColor"
+        stroke="none"
+      />
     </Icon>
   );
 }

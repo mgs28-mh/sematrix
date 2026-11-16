@@ -28,6 +28,7 @@ declare global {
   interface Window {
     semora: SemoraBridge;
     __semoraSmoke?: (dataPath: string, examplePath?: string) => Promise<unknown>;
+    __semoraView?: (view: string) => Promise<void>;
   }
 }
 
@@ -770,7 +771,7 @@ export const useStore = create<State>((set, get) => {
       }
     },
     setNarrativeText: (text) => set({ narrativeText: text }),
-    generateNarrative: async (language, apaStrict = false) => {
+    generateNarrative: async (language, apaStrict = true) => {
       const { results } = get();
       if (results.length === 0) return;
       const out = await call<NarrativeResult>("narrative.generate", {

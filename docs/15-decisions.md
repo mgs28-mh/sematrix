@@ -466,3 +466,22 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
     Save menulis ke file asli dan cek konflik (ADR-025) tetap berlaku.
 - **RPC baru:** `project.autosave`, `project.recovery_list`, `project.recovery_discard`. **Tes:** `tests/test_autosave.py`
   (crash → recovery → save, close membersihkan, key aman), smoke (start dengan recovery list).
+
+## ADR-041 — Kriteria reflektif hanya untuk konstruk reflektif; format narasi skripsi (Accepted, 2026-11-17)
+- **Konteks:** audit tampilan (2026-11-17) menemukan bahwa narasi Bab IV dan badge interpretasi menilai **semua** konstruk
+  dengan kriteria reflektif. Konstruk formatif (QUAL, PERF, CSOR, ATTR di Corporate Reputation) mendapat penilaian
+  α/rho/AVE dan loading ≥ 0,708, HTMT tertinggi (0,946) berasal dari pasangan formatif, dan konstruk satu indikator ditulis
+  "nilai > 0,95 mengindikasikan redundansi". Hair et al. (2022, bab 4–5) membatasi kriteria itu pada konstruk reflektif.
+  Selain itu, narasi Indonesia memakai desimal titik dan `p = 0.000`, dan p tidak signifikan atau f² kecil ditandai ✗ merah
+  seolah-olah kesalahan.
+- **Keputusan:**
+  1. `Result.constructs = [{id, mode}]` (opsional di skema `AnalysisResult`) diisi dari ModelSpec. `result/modes.py` membacanya.
+     Result lama tanpa field ini memakai fallback: satu loading = `single_item`, selain itu `reflective`.
+  2. Aturan YAML bisa memakai `modes: [reflective]`. Aturan ini dipasang di outer loading, α, rho_A, rho_c, AVE, dan HTMT
+     (matriks: kedua konstruk harus reflektif). Narasi memakai filter yang sama dan menyebut konstruk formatif dan satu
+     indikator dalam satu kalimat penjelasan.
+  3. Aturan `descriptive: true` (p jalur, f², R², Q²predict): temuannya tetap ditandai di sel, tetapi tidak dihitung di
+     ringkasan ✓/⚠/✗. UI menampilkan nilai di bawah ambang sebagai "–" abu-abu, bukan ✗ merah.
+  4. Narasi dan DOCX: desimal mengikuti bahasa (koma untuk `id`, titik untuk `en`), APA aktif secara default
+     (`p < 0,001`, bukan `p = < 0,001` berkat helper `p()`), simbol ≥ dan →.
+- **Tes:** `tests/test_narrative_modes.py`, serta penyesuaian `test_reporting.py` dan `test_prd_features.py` ke desimal koma.

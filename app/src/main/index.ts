@@ -146,6 +146,27 @@ function registerIpc(): void {
   });
 }
 
+/** UI review screenshots (SEMORA_SMOKE_SHOTS=1): every main view, light and dark, two window sizes. */
+async function captureViews(win: BrowserWindow, outDir: string): Promise<void> {
+  const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  const sizes: [number, number][] = [
+    [1600, 900],
+    [1366, 768],
+  ];
+  for (const theme of ["light", "dark"] as const) {
+    nativeTheme.themeSource = theme;
+    for (const [w, h] of sizes) {
+      win.setContentSize(w, h);
+      for (const view of ["data", "model", "results", "narrative"]) {
+        await win.webContents.executeJavaScript(`window.__semoraView(${JSON.stringify(view)})`, true);
+        await pause(900);
+        const shot = await win.webContents.capturePage();
+        writeFileSync(path.join(outDir, `ui-${theme}-${w}-${view}.png`), shot.toPNG());
+      }
+    }
+  }
+}
+
 async function runSmoke(win: BrowserWindow): Promise<void> {
   const outDir = process.env.SEMORA_SMOKE_OUT ?? app.getPath("temp");
   let report: Record<string, unknown>;
@@ -160,6 +181,7 @@ async function runSmoke(win: BrowserWindow): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 500));
     const image = await win.webContents.capturePage();
     writeFileSync(path.join(outDir, "screenshot.png"), image.toPNG());
+    if (process.env.SEMORA_SMOKE_SHOTS === "1") await captureViews(win, outDir);
     report = { ok: true, summary };
   } catch (error) {
     report = { ok: false, error: error instanceof Error ? error.message : String(error) };

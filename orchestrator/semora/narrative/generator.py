@@ -16,6 +16,7 @@ from jinja2 import Environment
 
 from semora.export.format import format_num, format_percent, format_pval, format_threshold
 from semora.interpret.engine import load_profile
+from semora.result.modes import construct_modes, reflective_only
 
 _ENV = Environment(autoescape=False, trim_blocks=True, lstrip_blocks=True)
 _TEMPLATES_DIR = Path(__file__).parent / "templates"
@@ -101,9 +102,22 @@ def _facts(
     alpha = float(boot.get("alpha", 0.05))
     tails = int(boot.get("tails", 2))
 
-    loadings = [r for r in _table_rows(tables.get("outer_loadings")) if _is_num(r.get("value"))]
+    # Reflective criteria apply to reflective constructs only (result/modes.py, Hair et al., 2022).
+    modes: dict[str, str] = {}
+    for res in results:
+        modes.update(construct_modes(res))
+    loadings = reflective_only(
+        [r for r in _table_rows(tables.get("outer_loadings")) if _is_num(r.get("value"))], modes
+    )
     low = [r for r in loadings if r["value"] < th["loading_min"]]
-    reliability = _table_rows(tables.get("reliability"))
+    all_reliability = _table_rows(tables.get("reliability"))
+    reliability = reflective_only(all_reliability, modes)
+    not_reflective = {
+        mode: [
+            str(r["construct"]) for r in all_reliability if modes.get(str(r["construct"])) == mode
+        ]
+        for mode in ("formative", "single_item")
+    }
     for r in reliability:
         vals = [r.get(k) for k in ("alpha", "rho_a", "rho_c")]
         nums = [float(v) for v in vals if isinstance(v, int | float) and not isinstance(v, bool)]
@@ -114,7 +128,19 @@ def _facts(
     htmt_vals = []
     htmt = tables.get("htmt")
     if isinstance(htmt, dict) and htmt.get("kind") == "matrix":
-        htmt_vals = [float(c) for row in htmt.get("data", []) for c in row if _is_num(c)]
+        # HTMT is a reflective criterion too: pairs with a formative or single-item construct
+        # are left out (Henseler et al., 2015; Hair et al., 2022).
+        refl = {
+            name
+            for name in htmt.get("index", [])
+            if modes.get(str(name), "reflective") == "reflective"
+        }
+        htmt_vals = [
+            float(c)
+            for row_name, row in zip(htmt.get("index", []), htmt.get("data", []), strict=False)
+            for col_name, c in zip(htmt.get("columns", []), row, strict=False)
+            if _is_num(c) and row_name in refl and col_name in refl
+        ]
 
     vif_inner = [r for r in _table_rows(tables.get("vif_inner")) if _is_num(r.get("vif"))]
     r2_rows = _table_rows(tables.get("r_squared"))
@@ -180,6 +206,8 @@ def _facts(
             f"{r.get('indicator')} ({format_num(r['value'], 3, decimal_sep)})" for r in low
         ],
         "reliability": reliability,
+        "formative_constructs": not_reflective["formative"],
+        "single_item_constructs": not_reflective["single_item"],
         "htmt_max": max(htmt_vals) if htmt_vals else None,
         "vif_inner_max": max((r["vif"] for r in vif_inner), default=None),
         "r2_rows": r2_rows,
@@ -216,14 +244,24 @@ def _facts(
     }
 
 
+def _p_phrase(formatted: str) -> str:
+    return f"p {formatted}" if formatted.startswith("<") else f"p = {formatted}"
+
+
 def generate_narrative(
     results: list[dict[str, Any]],
     language: str = "id",
     apa_strict: bool = False,
-    decimal_sep: str = ".",
+    decimal_sep: str | None = None,
     profile_name: str = "hair2022",
 ) -> dict[str, str]:
-    """Build a structured Chapter IV / Results narrative from one or more AnalysisResults."""
+    """Build a structured Chapter IV / Results narrative from one or more AnalysisResults.
+
+    Without decimal_sep the language decides: a decimal comma in Indonesian ("0,708"), a point in
+    English.
+    """
+    if decimal_sep is None:
+        decimal_sep = "." if language == "en" else ","
     profile = load_profile(profile_name)
     facts = _facts(results, profile, decimal_sep)
     tpl_name = "en.j2" if language == "en" else "id.j2"
@@ -235,5 +273,7 @@ def generate_narrative(
         thr=lambda v: format_threshold(v, decimal_sep),
         pct=lambda v: format_percent(v, 1, decimal_sep),
         pval=lambda v: format_pval(v, apa_strict=apa_strict, decimal_sep=decimal_sep),
+        # "p = 0,013" or "p < 0,001" (APA): never "p = < 0,001".
+        p=lambda v: _p_phrase(format_pval(v, apa_strict=apa_strict, decimal_sep=decimal_sep)),
     )
     return {"language": language, "text": text.strip()}

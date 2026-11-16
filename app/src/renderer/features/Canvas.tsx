@@ -247,7 +247,7 @@ function Flow() {
     if (!visible || fitted.current === fitRequest) return;
     const timer = setTimeout(() => {
       fitted.current = fitRequest;
-      void flow.fitView({ padding: 0.12, maxZoom: 1.3, duration: 200 });
+      void flow.fitView({ padding: 0.12, maxZoom: 1.6, duration: 200 });
     }, 80);
     return () => clearTimeout(timer);
   }, [fitRequest, visible, flow]);
@@ -586,7 +586,7 @@ function Flow() {
           title={t("canvas.add")}
         >
           <IconPlusCircle />
-          <span>{t("canvas.new_name")}</span>
+          <span className="compact-label">{t("canvas.new_name")}</span>
         </button>
         <button
           className="btn-icon"
@@ -595,11 +595,16 @@ function Flow() {
           title={t("canvas.group")}
         >
           <IconGroup />
-          <span>{t("canvas.group_short")}</span>
+          <span className="compact-label">{t("canvas.group_short")}</span>
         </button>
-        <button className="btn-icon" onClick={() => actions.autoLayout()} disabled={empty}>
+        <button
+          className="btn-icon"
+          onClick={() => actions.autoLayout()}
+          disabled={empty}
+          title={t("canvas.tidy")}
+        >
           <IconLayout />
-          <span>{t("canvas.tidy")}</span>
+          <span className="compact-label">{t("canvas.tidy")}</span>
         </button>
         <span className="sep" />
         <button
@@ -631,7 +636,7 @@ function Flow() {
         </button>
         <button
           className="btn-icon-only"
-          onClick={() => void flow.fitView({ padding: 0.12, maxZoom: 1.3, duration: 200 })}
+          onClick={() => void flow.fitView({ padding: 0.12, maxZoom: 1.6, duration: 200 })}
           disabled={empty}
           title={t("canvas.fit")}
           aria-label={t("canvas.fit")}

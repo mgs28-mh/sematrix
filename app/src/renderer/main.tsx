@@ -13,6 +13,14 @@ createRoot(root).render(
   </StrictMode>,
 );
 
+// Used by `npm run smoke` with SEMORA_SMOKE_SHOTS=1 to screenshot each view.
+window.__semoraView = async (view: string) => {
+  const store = useStore.getState;
+  store().setView(view as Parameters<ReturnType<typeof store>["setView"]>[0]);
+  const first = store().results[0];
+  if (view === "results" && first) store().selectResult(first.result_id);
+};
+
 // Used by `npm run smoke`: drives the same store actions as the buttons do.
 window.__semoraSmoke = async (dataPath: string, examplePath = "") => {
   const store = useStore.getState;

@@ -1,5 +1,5 @@
 {% set R2 = {"substantial": "substansial", "moderate": "moderat", "weak": "lemah", "very_weak": "sangat lemah"} %}
-{% set F2 = {"large": "besar", "medium": "sedang", "small": "kecil", "negligible": "sangat kecil (dapat diabaikan)"} %}
+{% set F2 = {"large": "besar", "medium": "sedang", "small": "kecil", "negligible": "sangat kecil/dapat diabaikan"} %}
 {% set Q2 = {"large": "besar", "medium": "sedang", "small": "kecil", "none": "tidak ada"} %}
 {% set MED = {"complementary": "mediasi parsial (complementary)", "competitive": "mediasi parsial (competitive)", "indirect_only": "mediasi penuh (indirect-only)", "direct_only": "tidak terjadi mediasi (direct-only)", "no_effect": "tidak terjadi mediasi (no effect)"} %}
 {% set DEC = {"supported": "diterima", "not_supported": "ditolak", "not_available": "tidak dapat diuji"} %}
@@ -15,7 +15,7 @@ Karakteristik responden berdasarkan {{ variable }}: {% for c in cats %}{{ c.cate
 
 {% endfor %}
 {% if describe.skew_max is not none %}
-Nilai absolut skewness tertinggi sebesar {{ num(describe.skew_max) }} dan excess kurtosis tertinggi sebesar {{ num(describe.kurt_max) }}.{% if describe.mardia_skew_p is not none %} Uji normalitas multivariat Mardia menghasilkan p = {{ pval(describe.mardia_skew_p) }} (skewness) dan p = {{ pval(describe.mardia_kurt_p) }} (kurtosis){% if describe.mardia_skew_p < 0.05 or describe.mardia_kurt_p < 0.05 %}, sehingga data tidak berdistribusi normal multivariat; hal ini sejalan dengan penggunaan PLS-SEM yang tidak mensyaratkan normalitas data{% else %}, sehingga asumsi normalitas multivariat tidak ditolak{% endif %}.{% endif %}
+Nilai absolut skewness tertinggi sebesar {{ num(describe.skew_max) }} dan excess kurtosis tertinggi sebesar {{ num(describe.kurt_max) }}.{% if describe.mardia_skew_p is not none %} Uji normalitas multivariat Mardia menghasilkan {{ p(describe.mardia_skew_p) }} (skewness) dan {{ p(describe.mardia_kurt_p) }} (kurtosis){% if describe.mardia_skew_p < 0.05 or describe.mardia_kurt_p < 0.05 %}, sehingga data tidak berdistribusi normal multivariat; hal ini sejalan dengan penggunaan PLS-SEM yang tidak mensyaratkan normalitas data{% else %}, sehingga asumsi normalitas multivariat tidak ditolak{% endif %}.{% endif %}
 
 {% endif %}
 {% endif %}
@@ -23,13 +23,19 @@ Nilai absolut skewness tertinggi sebesar {{ num(describe.skew_max) }} dan excess
 {{ "2" if describe else "1" }}. Evaluasi Model Pengukuran (Outer Model)
 Analisis dilakukan terhadap n = {{ n }} responden menggunakan pendekatan PLS-SEM dengan paket seminr versi {{ seminr_version }} pada R versi {{ r_version }}.
 {% if loadings_total %}
-Berdasarkan uji validitas konvergen, terdapat {{ loadings_total }} indikator yang diuji. Sebanyak {{ loadings_pass }} indikator memiliki nilai outer loading >= {{ thr(th.loading_min) }} (Hair et al., 2022){% if loadings_low %}, sedangkan {{ loadings_low | length }} indikator memiliki loading di bawah {{ thr(th.loading_min) }} ({{ loadings_low | join(', ') }}){% endif %}.
+Berdasarkan uji validitas konvergen, terdapat {{ loadings_total }} indikator yang diuji. Sebanyak {{ loadings_pass }} indikator memiliki nilai outer loading ≥ {{ thr(th.loading_min) }} (Hair et al., 2022){% if loadings_low %}, sedangkan {{ loadings_low | length }} indikator memiliki loading di bawah {{ thr(th.loading_min) }} ({{ loadings_low | join(', ') }}){% endif %}.
 {% endif %}
 {% if reliability %}
 Pengujian reliabilitas dan validitas konstruk menunjukkan nilai Cronbach's alpha, rho_A, rho_C, dan Average Variance Extracted (AVE) sebagai berikut:
 {% for row in reliability %}
-- {{ row.construct }}: Cronbach's alpha = {{ num(row.alpha) }}, rho_A = {{ num(row.rho_a) }}, rho_C = {{ num(row.rho_c) }}, AVE = {{ num(row.ave) }}{% if row.reliable and row.ave_ok %} (memenuhi kriteria reliabilitas >= {{ thr(th.rel_min) }} dan AVE >= {{ thr(th.ave_min) }}{% if row.redundant %}, namun nilai > {{ thr(th.rel_max) }} mengindikasikan redundansi indikator{% endif %}){% else %} (belum memenuhi kriteria{% if not row.reliable %} reliabilitas >= {{ thr(th.rel_min) }}{% endif %}{% if not row.ave_ok %} AVE >= {{ thr(th.ave_min) }}{% endif %}){% endif %}.
+- {{ row.construct }}: Cronbach's alpha = {{ num(row.alpha) }}, rho_A = {{ num(row.rho_a) }}, rho_C = {{ num(row.rho_c) }}, AVE = {{ num(row.ave) }}{% if row.reliable and row.ave_ok %} (memenuhi kriteria reliabilitas ≥ {{ thr(th.rel_min) }} dan AVE ≥ {{ thr(th.ave_min) }}{% if row.redundant %}, namun nilai > {{ thr(th.rel_max) }} mengindikasikan redundansi indikator{% endif %}){% else %} (belum memenuhi kriteria{% if not row.reliable %} reliabilitas ≥ {{ thr(th.rel_min) }}{% endif %}{% if not row.ave_ok %} AVE ≥ {{ thr(th.ave_min) }}{% endif %}){% endif %}.
 {% endfor %}
+{% endif %}
+{% if formative_constructs %}
+Konstruk formatif ({{ formative_constructs | join(', ') }}) tidak dievaluasi dengan outer loading, reliabilitas, dan AVE; konstruk ini dinilai melalui outer weight, VIF indikator, dan validitas konvergen (redundancy analysis) (Hair et al., 2022).
+{% endif %}
+{% if single_item_constructs %}
+Konstruk {{ single_item_constructs | join(', ') }} diukur dengan satu indikator, sehingga reliabilitas dan AVE tidak dievaluasi (Hair et al., 2022).
 {% endif %}
 {% if htmt_max is not none %}
 Validitas diskriminan diuji menggunakan rasio Heterotrait-Monotrait (HTMT). Nilai HTMT tertinggi antar konstruk tercatat sebesar {{ num(htmt_max) }} ({{ "memenuhi batas ketat < " ~ thr(th.htmt_strict) if htmt_max < th.htmt_strict else ("memenuhi batas < " ~ thr(th.htmt_liberal) if htmt_max < th.htmt_liberal else "melebihi batas " ~ thr(th.htmt_liberal) ~ " dan perlu perhatian") }}, Henseler et al., 2015).
@@ -51,7 +57,7 @@ Koefisien determinasi (R-square) untuk konstruk endogen adalah sebagai berikut:
 {% if f2_rows %}
 Ukuran efek (f-square) masing-masing jalur:
 {% for row in f2_rows %}
-- {{ row.from }} -> {{ row.to }}: f-square = {{ num(row.value) }} ({{ F2.get(row.band, row.band) }}; Cohen, 1988).
+- {{ row.from }} → {{ row.to }}: f-square = {{ num(row.value) }} ({{ F2.get(row.band, row.band) }}; Cohen, 1988).
 {% endfor %}
 {% endif %}
 {% if predict_rows %}
@@ -62,12 +68,12 @@ Evaluasi daya prediksi out-of-sample menggunakan PLSpredict (10-fold, 10 repetis
 {% if hypotheses %}
 Pengujian hipotesis dilakukan dengan bootstrapping, uji {{ test_kind }} pada taraf signifikansi alpha = {{ num2(alpha) }}. Hipotesis diterima apabila p < {{ num2(alpha) }} dan arah koefisien sesuai hipotesis.
 {% for h in hypotheses %}
-- {{ h.hypothesis }} ({{ h.relation }}, arah {{ DIR.get(h.direction, h.direction) }}): koefisien = {{ num(h.original) }}{% if h.t is not none %}, T statistics = {{ num(h.t) }}, p = {{ pval(h.p) }}{% endif %}{% if h.ci_lo is not none %}, CI [{{ num(h.ci_lo) }}; {{ num(h.ci_hi) }}]{% endif %}. Hipotesis {{ DEC.get(h.decision, h.decision) }}.
+- {{ h.hypothesis }} ({{ h.relation }}, arah {{ DIR.get(h.direction, h.direction) }}): koefisien = {{ num(h.original) }}{% if h.t is not none %}, T statistics = {{ num(h.t) }}, {{ p(h.p) }}{% endif %}{% if h.ci_lo is not none %}, CI [{{ num(h.ci_lo) }}; {{ num(h.ci_hi) }}]{% endif %}. Hipotesis {{ DEC.get(h.decision, h.decision) }}.
 {% endfor %}
 {% elif path_rows %}
 Hasil estimasi koefisien jalur struktural disajikan sebagai berikut{% if path_rows[0].t is not none %} (uji {{ test_kind }}, alpha = {{ num2(alpha) }}){% endif %}:
 {% for row in path_rows %}
-- {{ row.from }} -> {{ row.to }}: koefisien jalur (O) = {{ num(row.value) }}{% if row.t is not none %}, T statistics = {{ num(row.t) }}, p = {{ pval(row.p) }} ({{ "signifikan" if row.sig else "tidak signifikan" }}){% endif %}.
+- {{ row.from }} → {{ row.to }}: koefisien jalur (O) = {{ num(row.value) }}{% if row.t is not none %}, T statistics = {{ num(row.t) }}, {{ p(row.p) }} ({{ "signifikan" if row.sig else "tidak signifikan" }}){% endif %}.
 {% endfor %}
 {% else %}
 Belum ada tabel koefisien jalur yang tersedia pada hasil ini.
@@ -77,7 +83,7 @@ Belum ada tabel koefisien jalur yang tersedia pada hasil ini.
 {{ "5" if describe else "4" }}. Analisis Mediasi
 Klasifikasi mediasi mengikuti Zhao et al. (2010) sebagaimana diuraikan Hair et al. (2022):
 {% for m in mediation %}
-- {{ m.route }}: efek tidak langsung spesifik = {{ num(m.indirect) }} (p = {{ pval(m.indirect_p) }}){% if m.direct is not none %}, efek langsung = {{ num(m.direct) }} (p = {{ pval(m.direct_p) }}){% else %}, tanpa jalur langsung pada model{% endif %}, sehingga tergolong {{ MED.get(m.type, m.type) }}.
+- {{ m.route }}: efek tidak langsung spesifik = {{ num(m.indirect) }} ({{ p(m.indirect_p) }}){% if m.direct is not none %}, efek langsung = {{ num(m.direct) }} ({{ p(m.direct_p) }}){% else %}, tanpa jalur langsung pada model{% endif %}, sehingga tergolong {{ MED.get(m.type, m.type) }}.
 {% endfor %}
 {% endif %}
 {% if slopes %}
@@ -85,7 +91,7 @@ Klasifikasi mediasi mengikuti Zhao et al. (2010) sebagaimana diuraikan Hair et a
 Analisis Moderasi
 Efek moderasi dianalisis dengan pendekatan two-stage; simple slope menunjukkan pengaruh variabel independen pada tingkat moderator rendah (-1 SD), rata-rata, dan tinggi (+1 SD):
 {% for s in slopes %}
-- {{ s.moderator }} pada {{ s.iv }} -> {{ s.dv }}, moderator {{ "-1 SD" if s.level < 0 else ("+1 SD" if s.level > 0 else "rata-rata") }}: slope = {{ num(s.slope) }}.
+- {{ s.moderator }} pada {{ s.iv }} → {{ s.dv }}, moderator {{ "-1 SD" if s.level < 0 else ("+1 SD" if s.level > 0 else "rata-rata") }}: slope = {{ num(s.slope) }}.
 {% endfor %}
 {% endif %}
 

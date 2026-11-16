@@ -93,9 +93,9 @@ def test_interpret_boundaries() -> None:
 
 def test_narrative_mentions_reliability_and_predict() -> None:
     text = generate_narrative([_sample_result()], language="id")["text"]
-    assert "X: Cronbach's alpha = 0.820" in text
-    assert "Q²predict pada rentang 0.120 hingga 0.310" in text
-    assert ">= 0.708" in text
+    assert "X: Cronbach's alpha = 0,820" in text
+    assert "Q²predict pada rentang 0,120 hingga 0,310" in text
+    assert "≥ 0,708" in text
 
 
 def test_narrative_decimal_comma() -> None:
@@ -159,7 +159,7 @@ def test_narrative_uses_bootstrap_alpha_and_tails() -> None:
     res = _boot_result(0.10, 1)
     res["tables"]["boot_path_coefficients"]["data"][0][6] = 0.07  # type: ignore[index]
     text_id = generate_narrative([res], language="id")["text"]
-    assert "satu arah (one-tailed)" in text_id and "alpha = 0.10" in text_id
+    assert "satu arah (one-tailed)" in text_id and "alpha = 0,10" in text_id
     assert "(signifikan)" in text_id
     strict = _boot_result(0.05, 2)
     strict["tables"]["boot_path_coefficients"]["data"][0][6] = 0.07  # type: ignore[index]
@@ -315,7 +315,7 @@ def test_narrative_respondent_profile() -> None:
     text = generate_narrative([res], language="id")["text"]
     expected = (
         "Karakteristik responden berdasarkan Gender: "
-        "L 120 (60.0%); P 79 (39.5%); tidak menjawab 1 (0.5%)."
+        "L 120 (60,0%); P 79 (39,5%); tidak menjawab 1 (0,5%)."
     )
     assert expected in text
 

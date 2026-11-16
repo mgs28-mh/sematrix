@@ -9,6 +9,7 @@ from typing import Any
 from semora import __version__
 from semora.errors import ResultError
 from semora.model.ids import IdMap
+from semora.model.spec import ModelSpec
 from semora.result.catalog import check_table
 
 
@@ -67,11 +68,16 @@ def build_result(
     settings: dict[str, Any],
     versions: dict[str, Any],
     seed: int | None = None,
+    spec: ModelSpec | None = None,
 ) -> dict[str, Any]:
-    """Assemble a Result. Everything needed to reproduce the run is recorded in it."""
+    """Assemble a Result. Everything needed to reproduce the run is recorded in it.
+
+    `constructs` records each construct's measurement mode, so interpretation and narrative
+    apply reflective criteria (loadings, reliability, AVE) to reflective constructs only.
+    """
     meta = raw.get("meta", {})
     tables = {name: normalize_table(name, table, idmap) for name, table in raw["tables"].items()}
-    return {
+    result: dict[str, Any] = {
         "result_id": f"r_{uuid.uuid4().hex}",
         "kind": kind,
         "app_version": __version__,
@@ -93,3 +99,6 @@ def build_result(
         "tables": tables,
         "warnings": [_warning(w) for w in raw.get("warnings", [])],
     }
+    if spec is not None:
+        result["constructs"] = [{"id": c.id, "mode": c.mode} for c in spec.constructs]
+    return result

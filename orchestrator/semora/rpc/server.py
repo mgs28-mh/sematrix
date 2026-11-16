@@ -547,8 +547,10 @@ class Server:
     def _narrative_generate(self, params: dict[str, Any]) -> dict[str, str]:
         result_ids = self._param(params, "result_ids", list)
         language = str(params.get("language", "id"))
-        apa_strict = bool(params.get("apa_strict", False))
-        decimal_sep = str(params.get("decimal_sep", "."))
+        # Thesis defaults: APA p-values; decimal mark from the language (comma in Indonesian).
+        apa_strict = bool(params.get("apa_strict", True))
+        sep = params.get("decimal_sep")
+        decimal_sep = str(sep) if isinstance(sep, str) and sep else None
         with self._lock:
             results = [self._results[rid] for rid in result_ids if rid in self._results]
         if not results:
@@ -565,6 +567,7 @@ class Server:
         title = str(params.get("title", "Laporan Analisis SEMora"))
         narrative_text = str(params.get("narrative_text", ""))
         result_ids = params.get("result_ids", [])
+        language_docx = "en" if params.get("language") == "en" else "id"
         with self._lock:
             results = [self._results[rid] for rid in result_ids if rid in self._results]
         out = export_docx(
@@ -572,9 +575,9 @@ class Server:
             title=title,
             narrative_text=narrative_text,
             results=results,
-            language=str(params.get("language", "id")),
-            decimal_sep=str(params.get("decimal_sep", ".")),
-            apa_strict=bool(params.get("apa_strict", False)),
+            language=language_docx,
+            decimal_sep=str(params.get("decimal_sep") or ("." if language_docx == "en" else ",")),
+            apa_strict=bool(params.get("apa_strict", True)),
         )
         return {"path": str(out)}
 

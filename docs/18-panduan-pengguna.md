@@ -60,7 +60,9 @@ mana pun.
 
 ### 2.4 Membaca hasil
 - Tab **Hasil** menampilkan tabel dengan nama dan susunan ala SmartPLS 4. Sel diberi badge ✓ / ⚠ / ✗ menurut aturan
-  Hair et al. (2022); arahkan kursor ke badge untuk melihat ambang dan sumbernya.
+  Hair et al. (2022); arahkan kursor ke badge untuk melihat ambang dan sumbernya. Kriteria reflektif (loading, reliabilitas,
+  AVE, HTMT) hanya dinilai pada konstruk reflektif. p tidak signifikan dan efek kecil diberi tanda "–" abu-abu: itu temuan,
+  bukan kesalahan. Tombol **Perhitungan ini** membuka panel setting dan versi.
 - **Salin TSV** menyalin tabel ke Excel. **Ekspor XLSX** menyimpan semua tabel.
 - **Rekomendasi** memberi saran perbaikan: simulasi menghapus indikator dengan loading < 0,708, pasangan konstruk dengan
   HTMT tinggi beserta cross-loading tertingginya, dan kecukupan sampel (Kock & Hadaya, 2018).
@@ -73,7 +75,8 @@ mana pun.
 ### 2.5 Bab IV dan ekspor
 1. Tab **Bab IV** menyusun draf narasi (Indonesia/Inggris) dari hasil yang sudah dihitung. Angka diambil langsung dari hasil,
    bukan diketik ulang.
-2. Sunting teks seperlunya, lalu **Ekspor DOCX**. Tabel di DOCX mengikuti APA 7.
+2. Sunting teks seperlunya, lalu **Ekspor DOCX**. Tabel di DOCX mengikuti APA 7. Naskah Indonesia memakai desimal koma
+   (0,708) dan p-value gaya APA (p < 0,001); matikan **Format APA** bila ingin p = 0,000 seperti tabel SmartPLS.
 3. **Selalu baca ulang draf.** Narasi adalah titik awal: interpretasi substantif tetap tanggung jawab peneliti.
 
 ## 3. CB-SEM (lavaan)

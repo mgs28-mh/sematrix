@@ -38,9 +38,11 @@ def test_narrative_and_docx(tmp_path: Path) -> None:
     res = _sample_result()
     nar_id = generate_narrative([res], language="id")
     nar_en = generate_narrative([res], language="en")
-    assert "0.850" not in nar_id["text"]  # x1 passed; x2 (0.620) and x3 (0.350) are listed
-    assert "0.620" in nar_id["text"]
-    assert "0.510" in nar_id["text"]
+    # Indonesian text uses a decimal comma.
+    assert "0,850" not in nar_id["text"]  # x1 passed; x2 (0,620) and x3 (0,350) are listed
+    assert "0,620" in nar_id["text"]
+    assert "0,510" in nar_id["text"]
+    assert "0.620" in nar_en["text"]
     assert "Measurement Model Evaluation" in nar_en["text"]
 
     docx_path = tmp_path / "report.docx"

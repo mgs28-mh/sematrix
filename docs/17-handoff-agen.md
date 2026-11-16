@@ -34,6 +34,12 @@ jebakan yang sudah ditemukan, dan backlog berurutan. Status per 2026-11-16.
   proyek ditutup atau engine berhenti. Autosave 2 menit + dialog pemulihan saat start (ADR-040). `id.json`/`en.json` dulu
   punya dua blok `project` (yang kedua menimpa yang pertama), sudah digabung dan dijaga `i18n.test.ts`. Proyek tanpa layout
   kini ditata otomatis saat dibuka. Panduan pengguna: docs/18.
+- **2026-11-17 (audit tampilan):** kriteria reflektif (loading, α/rho, AVE, HTMT) kini hanya untuk konstruk reflektif
+  (`Result.constructs`, ADR-041); narasi Indonesia memakai desimal koma, APA `p < 0,001`, ≥ dan →; aturan deskriptif (p, f²,
+  R², Q²) tampil netral. UI: ikon aplikasi (`scripts/make-icon.py` → `app/build-resources/icon.ico`), daftar centang kolom
+  di tab Data, Min/Maks reverse code wajib diisi, panel "Perhitungan ini" bisa ditutup (tertutup di < 1500 px), label
+  setting yang bisa dibaca, jam sesuai bahasa, toolbar kanvas satu baris di 1366 px. Screenshot audit:
+  `SEMORA_SMOKE_SHOTS=1 npm run smoke` → `.cache\smoke\ui-*.png`. Installer di `build\installer` belum memuat perubahan ini.
 
 ## 2. Aturan lingkungan (wajib)
 - **Jangan menulis ke drive C.** Selalu dot-source `scripts\dev-env.ps1` sebelum npm/pytest/R/PyInstaller/electron-builder.
@@ -74,7 +80,7 @@ mediasi (`result/mediation.py`), deskriptif (`rworker/R/describe.R`).
 8. **Tes**: unit Python (`orchestrator/tests`), validasi dengan R + literatur (`validation/`, marker `literature`),
    testthat (`rworker/tests/testthat`), vitest (`*.test.ts`). Tambahkan silang-cek ke fungsi paket R bila Anda mereplikasi
    definisinya (contoh: `test-mediation.R` vs `seminr::specific_effect_significance`).
-9. **Docs**: catat keputusan di `docs/15-decisions.md` (ADR baru, nomor berikutnya: ADR-041), centang `docs/12-roadmap.md`,
+9. **Docs**: catat keputusan di `docs/15-decisions.md` (ADR baru, nomor berikutnya: ADR-042), centang `docs/12-roadmap.md`,
    perbarui ringkasan status di CLAUDE.md.
 
 ## 4. Checklist sebelum menyatakan selesai

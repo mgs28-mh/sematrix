@@ -200,14 +200,51 @@
     "status_hint": {
       "verified_smartpls": "Dibandingkan dengan angka SmartPLS 4 yang tercetak.",
       "r_only": "Benar menurut paket R; kesamaan dengan SmartPLS belum dibuktikan (ADR-030)."
-    }
+    },
+    "setting": {
+      "weighting": "Skema pembobotan",
+      "max_iter": "Iterasi maksimum",
+      "stop": "Kriteria berhenti",
+      "missing": "Data hilang",
+      "nboot": "Subsample",
+      "seed": "Seed",
+      "ci": "Interval kepercayaan",
+      "tails": "Jenis uji",
+      "alpha": "Taraf signifikansi",
+      "folds": "Fold",
+      "reps": "Repetisi",
+      "estimator": "Estimator",
+      "se": "Standard error",
+      "bootstrap": "Bootstrap",
+      "bollen_stine": "Bollen-Stine",
+      "ordered": "Indikator ordinal",
+      "columns": "Kolom",
+      "demographics": "Kolom demografi"
+    },
+    "setting_value": {
+      "path": "Path",
+      "factor": "Factor",
+      "mean_replacement": "Mean replacement",
+      "casewise": "Casewise deletion",
+      "percentile": "Persentil",
+      "bca": "BCa",
+      "1": "Satu sisi",
+      "2": "Dua sisi",
+      "true": "Ya",
+      "false": "Tidak",
+      "fiml": "FIML",
+      "listwise": "Listwise",
+      "standard": "Standar",
+      "robust": "Robust"
+    },
+    "info_toggle": "Tampilkan/sembunyikan info perhitungan"
   },
   "narrative": {
     "title": "Draf Narasi Bab IV",
     "subtitle": "Angka diambil langsung dari hasil perhitungan. Anda dapat menyunting teks di bawah sebelum ekspor ke Word.",
     "settings": "Pengaturan Narasi",
     "language": "Bahasa naskah",
-    "apa_strict": "Format APA ketat (p < 0.001)",
+    "apa_strict": "Format APA (p < 0,001)",
     "regenerate": "Buat ulang draf",
     "eval_summary": "Ringkasan Evaluasi",
     "eval_hint": "Badge ✓ / ⚠ / ✗ juga ditampilkan langsung pada tiap sel di tab Hasil.",
@@ -277,7 +314,7 @@
   "transform": {
     "transform": "Transformasi data",
     "reverse": "Reverse code",
-    "reverse_hint": "Untuk item negatif: nilai baru = (min + maks) - nilai.",
+    "reverse_hint": "Untuk item negatif: nilai baru = (min + maks) − nilai. Isi min dan maks skala jawaban (mis. 1 dan 7).",
     "compute": "Skor gabungan",
     "compute_name": "Nama kolom baru",
     "fn_mean": "Rata-rata",
@@ -293,7 +330,9 @@
     "step_reverse": "Reverse code {{columns}} ({{min}}-{{max}})",
     "step_compute": "{{name}} = {{fn}}({{columns}})",
     "demographics": "Kolom demografi (gambaran responden)",
-    "demographics_hint": "Dihitung frekuensinya saat Statistik deskriptif."
+    "demographics_hint": "Dihitung frekuensinya saat Statistik deskriptif.",
+    "selected": "{{count}} dipilih",
+    "clear": "Kosongkan"
   },
   "about": {
     "button": "Tentang",

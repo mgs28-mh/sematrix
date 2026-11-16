@@ -1,5 +1,6 @@
 // Results: a report navigator on the left, one table set like a journal table in the middle,
 // and the facts needed to reproduce the run on the right.
+import type { TFunction } from "i18next";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AnalysisResult, Cell, InterpretFinding, JobKind } from "../../shared/rpc-types";
@@ -23,9 +24,27 @@ const KIND_NAME: Record<JobKind, string> = {
   "data.describe": "Descriptives",
 };
 
-function clock(time: number | undefined): string {
+/** Time of a run in the app language (00.50 in Indonesian), not the system locale. */
+function clock(time: number | undefined, language: string): string {
   if (!time) return "";
-  return new Date(time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const locale = language === "en" ? "en-GB" : "id-ID";
+  return new Date(time).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+}
+
+/** Engine internals that do not change any number; kept in the Result, not shown. */
+const HIDDEN_SETTINGS = new Set(["max_chunks", "first_chunk"]);
+
+/** Rules that describe a result (effect size, significance): a low value is not a failure. */
+function markFor(finding: InterpretFinding | undefined): { symbol: string; tone: string } | null {
+  if (!finding) return null;
+  if (finding.status === "pass") return { symbol: "✓", tone: "pass" };
+  if (finding.descriptive) return { symbol: "–", tone: "neutral" };
+  return finding.status === "warn" ? { symbol: "⚠", tone: "warn" } : { symbol: "✗", tone: "fail" };
+}
+
+function settingValue(t: TFunction, value: unknown): string {
+  const text = String(value);
+  return t(`results.setting_value.${text}`, { defaultValue: text });
 }
 
 function RunFacts({ result }: { result: AnalysisResult }) {
@@ -73,12 +92,14 @@ function RunFacts({ result }: { result: AnalysisResult }) {
       <section className="rail-block">
         <h2>{t("results.settings")}</h2>
         <dl className="facts">
-          {Object.entries(result.settings).map(([key, value]) => (
-            <div key={key} className="fact-row">
-              <dt>{key}</dt>
-              <dd>{String(value)}</dd>
-            </div>
-          ))}
+          {Object.entries(result.settings)
+            .filter(([key]) => !HIDDEN_SETTINGS.has(key))
+            .map(([key, value]) => (
+              <div key={key} className="fact-row">
+                <dt>{t(`results.setting.${key}`, { defaultValue: key })}</dt>
+                <dd>{settingValue(t, value)}</dd>
+              </div>
+            ))}
         </dl>
       </section>
       <section className="rail-block">
@@ -163,8 +184,32 @@ function matrixCellStyle(
   };
 }
 
+const INFO_KEY = "semora.results.info";
+
+/** The run facts rail starts closed on narrow windows, so the table keeps its columns. */
+function initialInfoOpen(): boolean {
+  try {
+    const saved = localStorage.getItem(INFO_KEY);
+    if (saved !== null) return saved === "1";
+  } catch {
+    // storage unavailable: fall back to the window width
+  }
+  return window.innerWidth >= 1500;
+}
+
 export function ResultView() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const [infoOpen, setInfoOpen] = useState(initialInfoOpen);
+  const toggleInfo = () => {
+    setInfoOpen((open) => {
+      try {
+        localStorage.setItem(INFO_KEY, open ? "0" : "1");
+      } catch {
+        // ignore
+      }
+      return !open;
+    });
+  };
   const results = useStore((s) => s.results);
   const times = useStore((s) => s.resultTimes);
   const activeId = useStore((s) => s.activeResultId);
@@ -244,7 +289,7 @@ export function ResultView() {
             <select value={result.result_id} onChange={(e) => select(e.target.value)}>
               {results.map((r, i) => (
                 <option key={r.result_id} value={r.result_id}>
-                  {KIND_NAME[r.kind]} {results.length - i}, {clock(times[r.result_id])}
+                  {KIND_NAME[r.kind]} {results.length - i}, {clock(times[r.result_id], i18n.language)}
                 </option>
               ))}
             </select>
@@ -293,7 +338,8 @@ export function ResultView() {
                   </span>
                 </h1>
                 <p className="quiet">
-                  {KIND_NAME[result.kind]} · {t("results.source")} <code>{table.meta.source}</code>
+                  {KIND_NAME[result.kind]} · {t("results.source")}{" "}
+                  {table.meta.source === "semora" ? "SEMora" : table.meta.source}
                 </p>
               </div>
               <div className="sheet-actions">
@@ -310,6 +356,14 @@ export function ResultView() {
                 <button className="btn-icon" onClick={() => void exportXlsx()}>
                   <IconDownload />
                   <span>{t("results.export_xlsx")}</span>
+                </button>
+                <button
+                  className={infoOpen ? "btn-icon active" : "btn-icon"}
+                  aria-pressed={infoOpen}
+                  title={t("results.info_toggle")}
+                  onClick={toggleInfo}
+                >
+                  <span>{t("results.info")}</span>
                 </button>
               </div>
             </header>
@@ -340,20 +394,13 @@ export function ResultView() {
                           if (Number.isFinite(pVal)) cellClass = pVal < alpha ? "p-sig" : "p-ns";
                         }
                         const finding = findingsMap.get(`${i}:${j + keyOffset}`);
-                        const mark =
-                          finding?.status === "pass"
-                            ? "✓"
-                            : finding?.status === "warn"
-                              ? "⚠"
-                              : finding?.status === "fail"
-                                ? "✗"
-                                : null;
+                        const mark = markFor(finding);
                         return (
                           <td key={j} style={style} className={cellClass}>
                             <span>{cell}</span>
                             {mark && finding && (
                               <span
-                                className={`eval-mark ${finding.status}`}
+                                className={`eval-mark ${mark.tone}`}
                                 title={(() => {
                                   const hintText = finding.hint
                                     ? t(`interpret.hints.${finding.hint}`, { defaultValue: "" })
@@ -363,7 +410,7 @@ export function ResultView() {
                                     : `${finding.threshold} (${finding.source})`;
                                 })()}
                               >
-                                {mark}
+                                {mark.symbol}
                               </span>
                             )}
                           </td>
@@ -392,7 +439,7 @@ export function ResultView() {
         )}
       </section>
 
-      <RunFacts result={result} />
+      {infoOpen && <RunFacts result={result} />}
     </div>
   );
 }
