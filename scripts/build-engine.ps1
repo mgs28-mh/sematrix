@@ -56,7 +56,9 @@ $env:SEMORA_LOG_DIR = Join-Path $repo ".cache\logs"
 $reqFile = Join-Path $repo ".cache\tmp\engine-check.ndjson"
 New-Item -ItemType Directory -Force (Split-Path $reqFile) | Out-Null
 [System.IO.File]::WriteAllText($reqFile, $request + "`n", [System.Text.Encoding]::ASCII)
-$reply = cmd /c "`"$exe`" < `"$reqFile`" 2>nul" | Select-Object -First 1
+# Full path to cmd.exe: on CI runners Rtools puts a non-executable `cmd` (C:\rtools44\usr\bin) first on PATH.
+$cmdExe = if ($env:ComSpec) { $env:ComSpec } else { Join-Path $env:SystemRoot "System32\cmd.exe" }
+$reply = & $cmdExe /c "`"$exe`" < `"$reqFile`" 2>nul" | Select-Object -First 1
 if (-not $reply -or $reply -notmatch '"valid":true') { throw "frozen engine check failed: $reply" }
 
 $size = (Get-ChildItem $dist -Recurse -File | Measure-Object Length -Sum).Sum / 1MB
