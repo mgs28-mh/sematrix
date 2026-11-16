@@ -237,6 +237,7 @@ export function RunMenu() {
               onClick={() =>
                 start("cb.run", {
                   estimator: cbEst,
+                  ordered: cbEst === "WLSMV",
                   bollen_stine: cbBollen,
                   se: cbBollen ? "bootstrap" : cbEst === "MLR" ? "robust" : "standard",
                   bootstrap: nboot,
@@ -268,6 +269,7 @@ export function RunMenu() {
               onClick={() =>
                 start("cb.invariance", {
                   estimator: cbEst,
+                  ordered: cbEst === "WLSMV",
                   groups: {
                     variable: groupVar.trim(),
                     levels: groupLevels

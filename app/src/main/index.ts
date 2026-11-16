@@ -92,22 +92,22 @@ function registerIpc(): void {
     });
     return picked.canceled ? null : (picked.filePaths[0] ?? null);
   });
-  ipcMain.handle("dialog:save-project", async (_event, defaultName?: string) => {
+  /** Save dialog; in smoke mode the file goes straight to the smoke output folder. */
+  async function pickSavePath(
+    defaultName: string,
+    filters: { name: string; extensions: string[] }[],
+  ): Promise<string | null> {
+    if (smoke) return path.join(process.env.SEMORA_SMOKE_OUT ?? app.getPath("temp"), defaultName);
     if (!window) return null;
-    const picked = await dialog.showSaveDialog(window, {
-      defaultPath: defaultName || "project.semproj",
-      filters: [{ name: "SEMora Project", extensions: ["semproj"] }],
-    });
+    const picked = await dialog.showSaveDialog(window, { defaultPath: defaultName, filters });
     return picked.canceled ? null : (picked.filePath ?? null);
-  });
-  ipcMain.handle("dialog:save-docx", async (_event, defaultName?: string) => {
-    if (!window) return null;
-    const picked = await dialog.showSaveDialog(window, {
-      defaultPath: defaultName || "bab4-semora.docx",
-      filters: [{ name: "Word Document", extensions: ["docx"] }],
-    });
-    return picked.canceled ? null : (picked.filePath ?? null);
-  });
+  }
+  ipcMain.handle("dialog:save-project", (_event, defaultName?: string) =>
+    pickSavePath(defaultName || "project.semproj", [{ name: "SEMora Project", extensions: ["semproj"] }]),
+  );
+  ipcMain.handle("dialog:save-docx", (_event, defaultName?: string) =>
+    pickSavePath(defaultName || "bab4-semora.docx", [{ name: "Word Document", extensions: ["docx"] }]),
+  );
   ipcMain.handle("dialog:save-diagnostics", async () => {
     if (!window) return null;
     const stamp = new Date().toISOString().slice(0, 10);
@@ -117,14 +117,9 @@ function registerIpc(): void {
     });
     return picked.canceled ? null : (picked.filePath ?? null);
   });
-  ipcMain.handle("dialog:save-xlsx", async (_event, defaultName?: string) => {
-    if (!window) return null;
-    const picked = await dialog.showSaveDialog(window, {
-      defaultPath: defaultName || "hasil-semora.xlsx",
-      filters: [{ name: "Excel Workbook", extensions: ["xlsx"] }],
-    });
-    return picked.canceled ? null : (picked.filePath ?? null);
-  });
+  ipcMain.handle("dialog:save-xlsx", (_event, defaultName?: string) =>
+    pickSavePath(defaultName || "hasil-semora.xlsx", [{ name: "Excel Workbook", extensions: ["xlsx"] }]),
+  );
   ipcMain.handle(
     "dialog:save-export",
     async (
@@ -156,8 +151,10 @@ async function runSmoke(win: BrowserWindow): Promise<void> {
   let report: Record<string, unknown>;
   try {
     const dataPath = JSON.stringify(process.env.SEMORA_SMOKE_DATA ?? "");
+    const example = process.env.SEMORA_SMOKE_EXAMPLE ?? "";
+    const examplePath = JSON.stringify(example && existsSync(example) ? example : "");
     const summary: unknown = await win.webContents.executeJavaScript(
-      `window.__semoraSmoke(${dataPath})`,
+      `window.__semoraSmoke(${dataPath}, ${examplePath})`,
       true,
     );
     await new Promise((resolve) => setTimeout(resolve, 500));

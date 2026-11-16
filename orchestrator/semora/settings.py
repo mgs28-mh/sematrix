@@ -97,8 +97,13 @@ class CbSettings:
     bootstrap: int = 200
     bollen_stine: bool = False
     seed: int = 1234
+    # Treat every indicator of the model as ordinal (lavaan `ordered =`, polychoric correlations).
+    # Sent to R as the explicit indicator list or FALSE (docs/05 §2, ADR-039). Needs WLSMV.
+    ordered: bool = False
 
     def __post_init__(self) -> None:
+        if self.ordered and self.estimator != "WLSMV":
+            raise SemoraError("SETTING_INVALID", "ordinal indicators require the WLSMV estimator")
         if self.estimator not in ("ML", "MLR", "WLSMV"):
             raise SemoraError("SETTING_INVALID", f"unknown CB estimator: {self.estimator}")
         if self.missing not in ("fiml", "listwise"):

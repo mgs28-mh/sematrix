@@ -45,7 +45,9 @@ DIMENSIONS = {"COMP": 0.880, "LIKE": 0.930}
 def result(
     worker: RWorker, corp_rep: pd.DataFrame, tmp_path_factory: pytest.TempPathFactory
 ) -> dict[str, Any]:
-    return run_pls(worker, corp_rep, ModelSpec.from_dict(SPEC), tmp_dir=tmp_path_factory.mktemp("hoc"))
+    return run_pls(
+        worker, corp_rep, ModelSpec.from_dict(SPEC), tmp_dir=tmp_path_factory.mktemp("hoc")
+    )
 
 
 def test_hoc_paths_and_dimension_loadings(result: dict[str, Any]) -> None:
@@ -74,7 +76,10 @@ def test_latent_correlations(result: dict[str, Any]) -> None:
 
 def test_hoc_bootstrap_and_bca(worker: RWorker, corp_rep: pd.DataFrame, tmp_path: Path) -> None:
     boot = run_pls_bootstrap(
-        worker, corp_rep, ModelSpec.from_dict(SPEC), boot=BootstrapSettings(nboot=200, ci="bca"),
+        worker,
+        corp_rep,
+        ModelSpec.from_dict(SPEC),
+        boot=BootstrapSettings(nboot=200, ci="bca"),
         tmp_dir=tmp_path,
     )
     for dim in DIMENSIONS:

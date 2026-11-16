@@ -600,6 +600,12 @@
                 "type": "null"
               }
             ]
+          },
+          "autosave_key": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -621,6 +627,197 @@
       },
       "result": {
         "$ref": "ProjectOpenResult"
+      }
+    },
+    "project.autosave": {
+      "params": {
+        "type": "object",
+        "required": [
+          "autosave_key"
+        ],
+        "properties": {
+          "autosave_key": {
+            "type": "string"
+          },
+          "project_path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "base_revision": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "project_uuid": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dataset_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "model": {
+            "$ref": "ProjectModel"
+          },
+          "result_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "narrative": {
+            "oneOf": [
+              {
+                "$ref": "NarrativeResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_dataset_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "transforms": {
+            "type": "array",
+            "items": {
+              "$ref": "TransformOperation"
+            }
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "key",
+          "project_path",
+          "base_revision",
+          "project_uuid",
+          "saved_at",
+          "app_version",
+          "autosave_path"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "project_path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "base_revision": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "project_uuid": {
+            "type": "string"
+          },
+          "saved_at": {
+            "type": "string"
+          },
+          "app_version": {
+            "type": "string"
+          },
+          "autosave_path": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "project.recovery_list": {
+      "params": {
+        "type": "object",
+        "properties": {}
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "key",
+                "project_path",
+                "base_revision",
+                "project_uuid",
+                "saved_at",
+                "app_version",
+                "autosave_path"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "project_path": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "base_revision": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "project_uuid": {
+                  "type": "string"
+                },
+                "saved_at": {
+                  "type": "string"
+                },
+                "app_version": {
+                  "type": "string"
+                },
+                "autosave_path": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "project.recovery_discard": {
+      "params": {
+        "type": "object",
+        "required": [
+          "autosave_key"
+        ],
+        "properties": {
+          "autosave_key": {
+            "type": "string"
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        }
       }
     },
     "diagnostics.export": {

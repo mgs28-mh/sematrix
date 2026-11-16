@@ -22,6 +22,7 @@ Python sebagai orkestrator, dan Electron + React sebagai UI.
 | 15 | [Keputusan (ADR)](15-decisions.md) | Log keputusan (ADR-001 s.d. ADR-034) |
 | 16 | [Katalog tabel & glosarium](16-result-tables.md) | Bentuk tabel Result, susunan report ala SmartPLS/AMOS, istilah |
 | 17 | [Serah-terima agen](17-handoff-agen.md) | Kondisi terakhir, pola kerja per fitur, checklist, jebakan, backlog |
+| 18 | [Panduan pengguna](18-panduan-pengguna.md) | Panduan singkat untuk tim: alur PLS/CB-SEM, autosave, glosarium, contoh proyek |
 
 Urutan baca untuk developer baru: 01 → 02 → 03 → 09 → 16 → 04/05 → 11 → 15.
 Agen yang melanjutkan pekerjaan: CLAUDE.md → 17 → 12 → 15.

@@ -17,6 +17,7 @@ import { DiagnosticsButton } from "./features/DiagnosticsDialog";
 import { IndicatorTray } from "./features/IndicatorTray";
 import { Inspector } from "./features/Inspector";
 import { NarrativeView } from "./features/NarrativeView";
+import { RecoveryDialog } from "./features/RecoveryDialog";
 import { ResultView } from "./features/ResultView";
 import { RunMenu } from "./features/RunMenu";
 import { formatDuration } from "./lib/format";
@@ -278,6 +279,7 @@ export function App() {
         </main>
       )}
       <StatusBar />
+      <RecoveryDialog />
       {projectConflict && (
         <div className="modal-backdrop" role="dialog" aria-modal="true">
           <div className="modal-card">

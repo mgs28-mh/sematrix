@@ -41,14 +41,53 @@ def _lock_path(path: Path) -> Path:
     return path.with_name(f"{path.name}.lock")
 
 
+LOCK_STALE_HOURS = 12  # docs/10: a lock older than this is ignored
+
+
+def _owned_by_us(info: dict[str, Any]) -> bool:
+    return bool(info.get("pid") == os.getpid() and info.get("host") == socket.gethostname())
+
+
+def _is_stale(info: dict[str, Any]) -> bool:
+    try:
+        opened = datetime.fromisoformat(str(info.get("opened_at")))
+    except ValueError:
+        return True
+    if opened.tzinfo is None:
+        opened = opened.replace(tzinfo=UTC)
+    return (datetime.now(UTC) - opened).total_seconds() > LOCK_STALE_HOURS * 3600
+
+
+def release_lock(path: Path) -> bool:
+    """Remove `<name>.semproj.lock` when this process wrote it (docs/10: removed on close).
+
+    A lock written by another process or host is left alone. Returns True when a file was removed.
+    """
+    lp = _lock_path(path)
+    try:
+        info = json.loads(lp.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if not isinstance(info, dict) or not _owned_by_us(info):
+        return False
+    try:
+        lp.unlink()
+    except OSError:
+        return False
+    return True
+
+
 def _read_and_touch_lock(path: Path) -> dict[str, Any] | None:
-    """Write an informative `.semproj.lock`; return prior lock info if held by another PID/host."""
+    """Write an informative `.semproj.lock`; return prior lock info if held by another PID/host.
+
+    A prior lock older than LOCK_STALE_HOURS (crash, forgotten session) gives no warning.
+    """
     lp = _lock_path(path)
     prior: dict[str, Any] | None = None
     if lp.is_file():
         try:
             existing = json.loads(lp.read_text(encoding="utf-8"))
-            if existing.get("pid") != os.getpid() or existing.get("host") != socket.gethostname():
+            if not _owned_by_us(existing) and not _is_stale(existing):
                 prior = existing
         except Exception:  # noqa: BLE001
             prior = None

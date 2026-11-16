@@ -14,7 +14,7 @@ createRoot(root).render(
 );
 
 // Used by `npm run smoke`: drives the same store actions as the buttons do.
-window.__semoraSmoke = async (dataPath: string) => {
+window.__semoraSmoke = async (dataPath: string, examplePath = "") => {
   const store = useStore.getState;
   await store().init();
   if (store().engine !== "ready") throw new Error(`engine: ${store().error?.message ?? "not ready"}`);
@@ -74,6 +74,48 @@ window.__semoraSmoke = async (dataPath: string) => {
   const firstCell = document.querySelector("table tbody td")?.textContent ?? null;
   if (firstCell !== "0.162") throw new Error(`unexpected first cell on screen: ${firstCell}`);
   const headerOnScreen = document.querySelector(".report-title")?.textContent ?? null;
+  // CB-SEM on the same model (lavaan).
+  const cb = await store().run("cb.run", { estimator: "ML" });
+  if (!cb) throw new Error(`cb.run failed: ${store().error?.message ?? ""}`);
+  const cbFit = cb.tables.cb_fit_measures;
+  if (cbFit?.kind !== "list" || !cbFit.data.some((row) => row[0] === "cfi"))
+    throw new Error("cb.run: no CFI in cb_fit_measures");
+  // Interpretation, Chapter IV narrative, DOCX and XLSX (save dialogs answer themselves in smoke).
+  await store().evaluateResult(algorithm.result_id);
+  if (!store().interpretations[algorithm.result_id]) throw new Error("interpret.evaluate failed");
+  await store().generateNarrative("id");
+  const narrativeChars = store().narrativeText.length;
+  if (narrativeChars < 200) throw new Error(`narrative too short: ${narrativeChars} chars`);
+  await store().exportDocx("Smoke test");
+  if (store().notice !== "narrative.exported")
+    throw new Error(`export.docx failed: ${store().error?.message ?? store().notice}`);
+  await store().exportXlsx();
+  if (store().notice !== "results.exported_xlsx")
+    throw new Error(`export.xlsx failed: ${store().error?.message ?? store().notice}`);
+  // Save the project, open it again: model and results must come back.
+  const resultsBefore = store().results.length;
+  const constructsBefore = store().constructs.length;
+  await store().saveProject(true);
+  const projectPath = store().projectPath;
+  if (!projectPath) throw new Error(`project.save failed: ${store().error?.message ?? ""}`);
+  await store().openProject(projectPath);
+  if (store().constructs.length !== constructsBefore || store().results.length !== resultsBefore)
+    throw new Error(
+      `project.open: ${store().constructs.length}/${constructsBefore} constructs, ${store().results.length}/${resultsBefore} results`,
+    );
+  // The example project (scripts/make-example.py) has no saved layout: it must open with every
+  // construct at its own place, then the smoke project is opened again.
+  let exampleConstructs: number | null = null;
+  if (examplePath) {
+    await store().openProject(examplePath);
+    const spots = new Set(Object.values(store().layout).map((p) => `${p.x},${p.y}`));
+    exampleConstructs = store().constructs.length;
+    if (exampleConstructs !== 8 || spots.size !== 8 || store().results.length !== 2)
+      throw new Error(
+        `example: ${exampleConstructs} constructs at ${spots.size} places, ${store().results.length} results`,
+      );
+    await store().openProject(projectPath);
+  }
   // Leave the canvas on screen for the screenshot, with fresh numbers.
   const rerun = await store().run("pls.run");
   if (!rerun) throw new Error("re-run failed");
@@ -91,6 +133,10 @@ window.__semoraSmoke = async (dataPath: string) => {
     results: store().results.length,
     firstCellOnScreen: firstCell,
     headerOnScreen,
+    cbTables: Object.keys(cb.tables),
+    narrativeChars,
+    projectSaved: projectPath,
+    exampleConstructs,
     edgeLabels,
     r2OnCanvas,
     nodesOnCanvas,

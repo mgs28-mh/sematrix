@@ -82,6 +82,8 @@ const COLUMN_LABELS: Record<string, string> = {
   srmr: "SRMR",
   delta_cfi: "ΔCFI",
   delta_chisq: "ΔChi-square",
+  delta_df: "Δdf",
+  delta_p: "p (ΔChi-square)",
 };
 
 /** Labels that differ in one report: SmartPLS calls the mean "Mean" in Descriptives. */

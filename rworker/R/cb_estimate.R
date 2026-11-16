@@ -39,15 +39,71 @@ cb_build_syntax <- function(model) {
   paste(lines, collapse = "\n")
 }
 
+# Missing-data method actually passed to lavaan.
+#
+# FIML (`missing = "ml"`) always adds a mean structure. On complete data this leaves chi-square,
+# CFI, TLI and RMSEA unchanged but shifts SRMR, AGFI, AIC/BIC and the standard errors (observed
+# instead of expected information): HolzingerSwineford1939 CFA gives SRMR 0.060 / AGFI 0.991
+# instead of the 0.065 / 0.894 printed by Rosseel (2012, lavaan tutorial). AMOS likewise
+# estimates means only when data are missing. So "fiml" is used only when an observed variable
+# of the model has a missing value; otherwise "listwise", which drops nothing on complete data.
+# WLSMV has no FIML in lavaan and always uses "listwise".
+cb_missing_method <- function(df, syn, est, miss) {
+  if (est == "WLSMV") {
+    return("listwise")
+  }
+  if (miss != "fiml") {
+    return(miss)
+  }
+  ov <- intersect(lavaan::lavNames(lavaan::lavaanify(syn), "ov"), names(df))
+  if (length(ov) > 0 && !anyNA(df[, ov, drop = FALSE])) "listwise" else "fiml"
+}
+
+# `ordered` argument for lavaan, always explicit (docs/05 §2): the model's observed variables
+# when settings$ordered is TRUE, otherwise FALSE (so DWLS/WLSMV on continuous data still runs).
+cb_ordered <- function(df, syn, settings) {
+  if (!isTRUE(settings$ordered)) {
+    return(FALSE)
+  }
+  intersect(lavaan::lavNames(lavaan::lavaanify(syn), "ov"), names(df))
+}
+
+# Fit measures under their plain names. For MLR and WLSMV lavaan reports a scaled test statistic
+# and robust indices next to the naive ML ones; the robust values are the ones to interpret
+# (lavaan summary, Rosseel 2012; Savalei 2018 for robust CFI/RMSEA), so they are returned under
+# the plain names. Falls back to the `.scaled` value when lavaan gives no robust one.
+cb_fit_values <- function(fit, est, names) {
+  robust <- est %in% c("MLR", "WLSMV")
+  alt <- c(
+    chisq = "chisq.scaled", df = "df.scaled", pvalue = "pvalue.scaled",
+    cfi = "cfi.robust", tli = "tli.robust", rmsea = "rmsea.robust",
+    rmsea.ci.lower = "rmsea.ci.lower.robust", rmsea.ci.upper = "rmsea.ci.upper.robust"
+  )
+  scaled <- c(cfi = "cfi.scaled", tli = "tli.scaled", rmsea = "rmsea.scaled",
+              rmsea.ci.lower = "rmsea.ci.lower.scaled", rmsea.ci.upper = "rmsea.ci.upper.scaled")
+  wanted <- if (robust) {
+    unique(c(names, unname(alt[intersect(names, names(alt))]), unname(scaled[intersect(names, names(scaled))])))
+  } else {
+    names
+  }
+  all <- lavaan::fitMeasures(fit, wanted)
+  get <- function(key) if (key %in% names(all)) unname(as.numeric(all[[key]])) else NA_real_
+  out <- vapply(names, function(nm) {
+    if (!robust || !(nm %in% names(alt))) return(get(nm))
+    v <- get(alt[[nm]])
+    if (is.na(v) && nm %in% names(scaled)) v <- get(scaled[[nm]])
+    v
+  }, numeric(1))
+  stats::setNames(out, names)
+}
+
 cb_run <- function(args) {
   settings <- args$settings
   df <- read_data(args$data_path)
   syn <- cb_build_syntax(args$model)
   est <- if (!is.null(settings$estimator)) settings$estimator else "ML"
-  miss <- if (!is.null(settings$missing)) settings$missing else "fiml"
-  if (est == "WLSMV" && miss == "fiml") {
-    miss <- "listwise"
-  }
+  miss_requested <- if (!is.null(settings$missing)) settings$missing else "fiml"
+  miss <- cb_missing_method(df, syn, est, miss_requested)
   se_opt <- if (!is.null(settings$se)) settings$se else "standard"
   nboot <- as.integer(if (!is.null(settings$bootstrap)) settings$bootstrap else 200L)
   seed <- as.integer(if (!is.null(settings$seed)) settings$seed else 1234L)
@@ -58,6 +114,7 @@ cb_run <- function(args) {
     data = df,
     estimator = est,
     missing = miss,
+    ordered = cb_ordered(df, syn, settings),
     se = if (bollen) "bootstrap" else se_opt
   )
   if (se_opt == "bootstrap" || bollen) {
@@ -77,7 +134,7 @@ cb_run <- function(args) {
   n_used <- as.integer(lavaan::lavInspect(fit, "nobs"))
 
   fm_names <- c("chisq", "df", "pvalue", "cfi", "tli", "rmsea", "rmsea.ci.lower", "rmsea.ci.upper", "srmr", "gfi", "agfi", "aic", "bic", "nfi")
-  fm_raw <- lavaan::fitMeasures(fit, fm_names)
+  fm_raw <- cb_fit_values(fit, est, fm_names)
   fm_rows <- lapply(names(fm_raw), function(nm) list(nm, unname(as.numeric(fm_raw[[nm]]))))
 
   pe <- lavaan::parameterEstimates(fit, standardized = TRUE)
@@ -155,6 +212,7 @@ cb_run <- function(args) {
       iterations = iters,
       converged = conv,
       estimator = est,
+      missing = miss,
       seed = seed
     )
   )

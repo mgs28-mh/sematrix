@@ -86,7 +86,8 @@ def build_result(
         "cells_replaced": meta.get("cells_replaced"),
         "run_info": {
             key: meta[key]
-            for key in ("nboot_requested", "nboot", "chunks", "cores", "elapsed_seconds")
+            # `missing`: missing-data method lavaan actually used (CB-SEM, cb_missing_method in R).
+            for key in ("nboot_requested", "nboot", "chunks", "cores", "elapsed_seconds", "missing")
             if key in meta
         },
         "tables": tables,

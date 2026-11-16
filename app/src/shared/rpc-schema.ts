@@ -459,6 +459,7 @@ export interface RpcMethods {
       model?: ProjectModel;
       result_ids?: string[];
       narrative?: NarrativeResult | null;
+      autosave_key?: string | null;
     };
     result: ProjectSaveResult;
   };
@@ -467,6 +468,51 @@ export interface RpcMethods {
       path: string;
     };
     result: ProjectOpenResult;
+  };
+  "project.autosave": {
+    params: {
+      autosave_key: string;
+      project_path?: string | null;
+      base_revision?: string | null;
+      project_uuid?: string | null;
+      dataset_id?: string | null;
+      model?: ProjectModel;
+      result_ids?: string[];
+      narrative?: NarrativeResult | null;
+      source_dataset_id?: string | null;
+      transforms?: TransformOperation[];
+    };
+    result: {
+      key: string;
+      project_path: string | null;
+      base_revision: string | null;
+      project_uuid: string;
+      saved_at: string;
+      app_version: string;
+      autosave_path: string;
+    };
+  };
+  "project.recovery_list": {
+    params: Record<string, unknown>;
+    result: {
+      items: {
+        key: string;
+        project_path: string | null;
+        base_revision: string | null;
+        project_uuid: string;
+        saved_at: string;
+        app_version: string;
+        autosave_path: string;
+      }[];
+    };
+  };
+  "project.recovery_discard": {
+    params: {
+      autosave_key: string;
+    };
+    result: {
+      ok: boolean;
+    };
   };
   "diagnostics.export": {
     params: {

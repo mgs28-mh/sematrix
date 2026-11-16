@@ -25,6 +25,7 @@ from semora.analysis import (
     run_pls_predict,
     run_pls_redundancy,
 )
+from semora.autosave import discard_autosave, list_autosaves, write_autosave
 from semora.data.importers import Dataset, import_data
 from semora.data.transform import transform_dataset
 from semora.diagnostics import export_diagnostics
@@ -40,7 +41,7 @@ from semora.model.syntax import from_lavaan_syntax, to_lavaan_syntax
 from semora.model.validate import validate_pls
 from semora.narrative.generator import generate_narrative
 from semora.paths import rscript_path, rworker_dir
-from semora.project import open_project, save_project
+from semora.project import open_project, release_lock, save_project
 from semora.settings import BootstrapSettings, CbSettings, PlsSettings, PredictSettings
 from semora.update_check import check_shared_update
 
@@ -67,6 +68,7 @@ CAPABILITIES = [
     "export.xlsx",
     "project.save",
     "project.open",
+    "project.autosave",
     "diagnostics.export",
 ]
 
@@ -119,6 +121,10 @@ class Server:
         self._lock = threading.Lock()
         self._datasets: dict[str, Dataset] = {}
         self._results: dict[str, dict[str, Any]] = {}
+        # Project whose .semproj.lock this engine wrote; released on close (docs/10).
+        self._open_project: Path | None = None
+        # Autosave snapshots written by this engine; removed on a clean shutdown (ADR-040).
+        self._autosave_keys: set[str] = set()
         self.running = True
         factory = worker_factory or (lambda: RWorker(rscript_path(), rworker_dir()))
         self._jobs = JobManager(factory, self._notify, self._store_result)
@@ -152,6 +158,9 @@ class Server:
             "export.xlsx": self._export_xlsx,
             "project.save": self._project_save,
             "project.open": self._project_open,
+            "project.autosave": self._project_autosave,
+            "project.recovery_list": self._project_recovery_list,
+            "project.recovery_discard": self._project_recovery_discard,
             "diagnostics.export": self._diagnostics_export,
             "app.check_update": self._app_check_update,
         }
@@ -195,6 +204,12 @@ class Server:
     def close(self) -> None:
         self.running = False
         self._jobs.shutdown()
+        if self._open_project is not None:
+            release_lock(self._open_project)
+            self._open_project = None
+        for key in list(self._autosave_keys):
+            discard_autosave(key)
+        self._autosave_keys.clear()
 
     def _error(self, request_id: Any, code: int, message: str, data: dict[str, Any] | None) -> None:
         error: dict[str, Any] = {"code": code, "message": message}
@@ -571,8 +586,8 @@ class Server:
         out = export_xlsx(path, results=results)
         return {"path": str(out)}
 
-    def _project_save(self, params: dict[str, Any]) -> dict[str, Any]:
-        path = Path(self._param(params, "path", str))
+    def _project_state(self, params: dict[str, Any]) -> dict[str, Any]:
+        """Project content named by a save/autosave request (datasets and results held here)."""
         dataset_id = params.get("dataset_id")
         source_dataset_id = params.get("source_dataset_id")
         result_ids = params.get("result_ids", [])
@@ -584,22 +599,60 @@ class Server:
                 else None
             )
             results = [self._results[rid] for rid in result_ids if rid in self._results]
-        return save_project(
+        return {
+            "dataset": dataset,
+            "model": params.get("model", {"constructs": [], "paths": [], "layout": {}}),
+            "results": results,
+            "narrative": params.get("narrative"),
+            "source_dataset": source_dataset,
+            "transforms": params.get("transforms"),
+        }
+
+    def _project_save(self, params: dict[str, Any]) -> dict[str, Any]:
+        path = Path(self._param(params, "path", str))
+        saved = save_project(
             path,
             project_uuid=params.get("project_uuid"),
             expected_revision=params.get("expected_revision"),
             overwrite=bool(params.get("overwrite", False)),
-            dataset=dataset,
-            model=params.get("model", {"constructs": [], "paths": [], "layout": {}}),
-            results=results,
-            narrative=params.get("narrative"),
-            source_dataset=source_dataset,
-            transforms=params.get("transforms"),
+            **self._project_state(params),
         )
+        # The project on disk is now current: its crash snapshot is no longer needed.
+        key = params.get("autosave_key")
+        if isinstance(key, str) and key:
+            discard_autosave(key)
+            self._autosave_keys.discard(key)
+        return saved
+
+    def _project_autosave(self, params: dict[str, Any]) -> dict[str, Any]:
+        key = self._param(params, "autosave_key", str)
+        project_path = params.get("project_path")
+        base_revision = params.get("base_revision")
+        info = write_autosave(
+            key,
+            project_path=project_path if isinstance(project_path, str) else None,
+            base_revision=base_revision if isinstance(base_revision, str) else None,
+            project_uuid=params.get("project_uuid"),
+            **self._project_state(params),
+        )
+        self._autosave_keys.add(key)
+        return info
+
+    def _project_recovery_list(self, params: dict[str, Any]) -> dict[str, Any]:
+        """Snapshots left by an engine that did not shut down cleanly (not this session's own)."""
+        return {"items": list_autosaves(exclude=self._autosave_keys)}
+
+    def _project_recovery_discard(self, params: dict[str, Any]) -> dict[str, bool]:
+        key = self._param(params, "autosave_key", str)
+        self._autosave_keys.discard(key)
+        return {"ok": discard_autosave(key)}
 
     def _project_open(self, params: dict[str, Any]) -> dict[str, Any]:
         path = Path(self._param(params, "path", str))
         loaded = open_project(path)
+        if self._open_project is not None and self._open_project.resolve() != path.resolve():
+            release_lock(self._open_project)
+        self._open_project = path
         dataset: Dataset | None = loaded["dataset"]
         source_dataset: Dataset | None = loaded["source_dataset"]
         results: list[dict[str, Any]] = loaded["results"]
@@ -614,9 +667,7 @@ class Server:
             "manifest": loaded["manifest"],
             "dataset": {"dataset_id": dataset.id, **dataset.meta} if dataset else None,
             "source_dataset": (
-                {"dataset_id": source_dataset.id, **source_dataset.meta}
-                if source_dataset
-                else None
+                {"dataset_id": source_dataset.id, **source_dataset.meta} if source_dataset else None
             ),
             "transforms": loaded["transforms"],
             "lock_warning": loaded["lock_warning"],

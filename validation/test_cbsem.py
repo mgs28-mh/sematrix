@@ -26,9 +26,7 @@ SPEC_CB = {
 }
 
 
-def test_cb_sem_and_auto_mediation(
-    worker: RWorker, corp_rep: pd.DataFrame, tmp_path: Path
-) -> None:
+def test_cb_sem_and_auto_mediation(worker: RWorker, corp_rep: pd.DataFrame, tmp_path: Path) -> None:
     spec = ModelSpec.from_dict(SPEC_CB)
     res = run_cb_sem(worker, corp_rep, spec, CbSettings(estimator="ML"), tmp_dir=tmp_path)
     assert res["converged"] is True
@@ -60,3 +58,20 @@ def test_cb_invariance_configural_metric_scalar(
     res = run_cb_invariance(worker, corp_rep, spec, CbSettings(estimator="ML"), tmp_dir=tmp_path)
     rows = res["tables"]["cb_invariance"]["data"]
     assert [r[0] for r in rows] == ["Configural", "Metric", "Scalar"]
+
+
+def test_cb_wlsmv_ordered_uses_polychoric(
+    worker: RWorker, corp_rep: pd.DataFrame, tmp_path: Path
+) -> None:
+    spec = ModelSpec.from_dict(SPEC_CB)
+    data = corp_rep.dropna(subset=[i for c in SPEC_CB["constructs"] for i in c["indicators"]])
+    cont = run_cb_sem(worker, data, spec, CbSettings(estimator="WLSMV"), tmp_dir=tmp_path)
+    ordi = run_cb_sem(
+        worker, data, spec, CbSettings(estimator="WLSMV", ordered=True), tmp_dir=tmp_path
+    )
+    assert ordi["converged"] is True
+    assert ordi["settings"]["ordered"] is True
+    chisq = {
+        r["settings"]["ordered"]: r["tables"]["cb_fit_measures"]["data"][0][1] for r in (cont, ordi)
+    }
+    assert chisq[True] != chisq[False]

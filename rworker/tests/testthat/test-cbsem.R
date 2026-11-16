@@ -22,9 +22,16 @@ test_that("cb_run matches lavaan HolzingerSwineford1939 CFA", {
     vapply(out$tables$cb_fit_measures$data, function(r) as.numeric(r[[2]]), numeric(1)),
     vapply(out$tables$cb_fit_measures$data, function(r) as.character(r[[1]]), character(1))
   )
-  expect_equal(unname(fm[["chisq"]]), 85.306, tolerance = 0.01)
-  expect_equal(unname(fm[["cfi"]]), 0.931, tolerance = 0.002)
-  expect_equal(unname(fm[["gfi"]]), 0.959, tolerance = 0.005)
+  # Rosseel (2012), lavaan tutorial. Absolute tolerance: relative tolerance let a fiml-shifted
+  # GFI (0.957) and AGFI (0.991) pass before cb_missing_method existed.
+  near <- function(got, want) expect_lt(abs(unname(got) - want), 0.0015)
+  near(fm[["chisq"]], 85.306)
+  near(fm[["cfi"]], 0.931)
+  near(fm[["srmr"]], 0.065)
+  near(fm[["gfi"]], 0.959)
+  near(fm[["agfi"]], 0.894)
+  near(fm[["aic"]], 7517.490)
+  expect_identical(out$meta$missing, "listwise")
   expect_true(out$meta$converged)
 
   inv <- cb_invariance(list(
@@ -32,5 +39,19 @@ test_that("cb_run matches lavaan HolzingerSwineford1939 CFA", {
     model = c(model, list(groups = list(variable = "school", levels = list("Pasteur", "Grant-White")))),
     settings = list(estimator = "ML", missing = "fiml")
   ))
-  expect_length(inv$tables$cb_invariance$data, 3)
+  rows <- inv$tables$cb_invariance$data
+  expect_length(rows, 3)
+  near(rows[[2]][[8]], 8.192)  # delta_chisq Metric vs Configural (lavTestLRT)
+  expect_identical(rows[[2]][[9]], 6L)
+  near(rows[[3]][[2]], 164.103)
+})
+
+test_that("cb_missing_method uses FIML only when model variables are missing", {
+  df <- data.frame(a = c(1, 2, 3), b = c(2, 3, 4), z = c(NA, 1, 2))
+  syn <- "f =~ a + b"
+  expect_identical(cb_missing_method(df, syn, "ML", "fiml"), "listwise")
+  df$a[1] <- NA
+  expect_identical(cb_missing_method(df, syn, "ML", "fiml"), "fiml")
+  expect_identical(cb_missing_method(df, syn, "WLSMV", "fiml"), "listwise")
+  expect_identical(cb_missing_method(df, syn, "ML", "listwise"), "listwise")
 })

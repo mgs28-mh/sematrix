@@ -14,7 +14,20 @@
     "open": "Open project (.semproj)",
     "save": "Save project (Ctrl+S)",
     "saved": "Project saved.",
-    "opened": "Project opened."
+    "opened": "Project opened.",
+    "lock_warning": "Project opened (an active lock file from another session or host was detected).",
+    "conflict_title": "Project save conflict",
+    "conflict_body": "\"{{path}}\" changed on disk since you opened it. Save a copy or overwrite?",
+    "save_copy": "Save as copy",
+    "overwrite": "Overwrite",
+    "cancel": "Cancel",
+    "recovered": "Project recovered from autosave. Save (Ctrl+S) to write it to the original file.",
+    "recovery_title": "Recover unsaved work?",
+    "recovery_body": "SEMora did not close normally. There is an autosave of \"{{name}}\" from {{when}}.",
+    "recovery_untitled": "untitled project",
+    "recovery_restore": "Recover",
+    "recovery_discard": "Discard",
+    "recovery_later": "Later"
   },
   "data": {
     "heading": "Data",
@@ -281,16 +294,6 @@
     "step_compute": "{{name}} = {{fn}}({{columns}})",
     "demographics": "Demographic columns (respondent profile)",
     "demographics_hint": "Counted when you run Descriptive statistics."
-  },
-  "project": {
-    "saved": "Project saved.",
-    "opened": "Project opened.",
-    "lock_warning": "Project opened (an active lock file from another session or host was detected).",
-    "conflict_title": "Project save conflict",
-    "conflict_body": "\"{{path}}\" changed on disk since you opened it. Save a copy or overwrite?",
-    "save_copy": "Save as copy",
-    "overwrite": "Overwrite",
-    "cancel": "Cancel"
   },
   "about": {
     "button": "About",

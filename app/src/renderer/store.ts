@@ -27,7 +27,7 @@ import { autoGroup, pruneHypotheses, pruneModerations, toModelSpec, uniqueId } f
 declare global {
   interface Window {
     semora: SemoraBridge;
-    __semoraSmoke?: (dataPath: string) => Promise<unknown>;
+    __semoraSmoke?: (dataPath: string, examplePath?: string) => Promise<unknown>;
   }
 }
 
@@ -89,6 +89,20 @@ export interface RecommendResult {
   sample_size: RecommendSampleSize | null;
 }
 
+/** A crash snapshot found at start (`project.recovery_list`, ADR-040). */
+export interface RecoveryItem {
+  key: string;
+  project_path: string | null;
+  base_revision: string | null;
+  project_uuid: string;
+  saved_at: string;
+  app_version: string;
+  autosave_path: string;
+}
+
+/** Autosave interval (ADR-025: every 2 minutes). */
+export const AUTOSAVE_MS = 120_000;
+
 interface State {
   engine: "starting" | "ready" | "failed";
   hello: Hello | null;
@@ -132,6 +146,10 @@ interface State {
   projectUuid: string | null;
   projectRevision: string | null;
   projectConflict: { path: string } | null;
+  /** Names this session's crash snapshot: the project uuid once known, else a session id. */
+  autosaveKey: string;
+  /** Crash snapshots left by an earlier session, offered once at start. */
+  recovery: RecoveryItem[];
   updateInfo: {
     available: boolean;
     current_version: string;
@@ -186,6 +204,10 @@ interface State {
   saveProject: (saveAs?: boolean, forceOverwrite?: boolean) => Promise<void>;
   dismissConflict: () => void;
   openProject: (path: string) => Promise<void>;
+  /** Write a crash snapshot when something changed since the last one (ADR-040). */
+  autosave: () => Promise<void>;
+  recover: (item: RecoveryItem) => Promise<void>;
+  discardRecovery: (key: string) => Promise<void>;
   setView: (view: View) => void;
   dismiss: () => void;
 }
@@ -194,6 +216,19 @@ const HISTORY_LIMIT = 60;
 const waiters = new Map<string, (result: AnalysisResult | null) => void>();
 const jobRevisions = new Map<string, number>();
 let subscribed = false;
+let autosaveTimer: ReturnType<typeof setInterval> | null = null;
+/** What the last autosave wrote; an unchanged project is not written again. */
+let lastAutosave = "";
+
+/** A saved layout, with auto-layout positions for constructs it does not place (e.g. a project made by a script). */
+function withPositions(
+  constructs: ConstructSpec[],
+  paths: PathSpec[],
+  saved: Record<string, Point>,
+): Record<string, Point> {
+  if (constructs.every((c) => saved[c.id])) return saved;
+  return { ...autoLayout(constructs, paths), ...saved };
+}
 
 function toError(failure: RpcFailure): AppError {
   return { code: failure.dataCode ?? "unknown", message: failure.message };
@@ -216,6 +251,25 @@ export const useStore = create<State>((set, get) => {
     if (reply.ok) return reply.result;
     set({ error: toError(reply.error) });
     return null;
+  }
+
+  /** What `project.save` and `project.autosave` write (docs/10). */
+  function projectContent(): Record<string, unknown> {
+    const s = get();
+    return {
+      dataset_id: s.dataset?.dataset_id ?? null,
+      source_dataset_id: s.sourceDataset?.dataset_id ?? null,
+      transforms: s.transforms,
+      model: {
+        constructs: s.constructs,
+        paths: s.paths,
+        moderations: s.moderations,
+        hypotheses: s.hypotheses,
+        layout: s.layout,
+      },
+      result_ids: s.results.map((r) => r.result_id),
+      narrative: s.narrativeText ? { language: s.narrativeLang, text: s.narrativeText } : null,
+    };
   }
 
   async function validate(): Promise<void> {
@@ -384,6 +438,8 @@ export const useStore = create<State>((set, get) => {
     projectUuid: null,
     projectRevision: null,
     projectConflict: null,
+    autosaveKey: `s-${crypto.randomUUID()}`,
+    recovery: [],
     updateInfo: null,
     view: "model",
     error: null,
@@ -405,6 +461,9 @@ export const useStore = create<State>((set, get) => {
           installer?: string;
         }>("app.check_update", {});
         if (upd.ok) set({ updateInfo: upd.result });
+        const found = await window.semora.call<{ items: RecoveryItem[] }>("project.recovery_list", {});
+        if (found.ok) set({ recovery: found.result.items });
+        autosaveTimer ??= setInterval(() => void get().autosave(), AUTOSAVE_MS);
       } else set({ engine: "failed", error: toError(reply.error) });
     },
 
@@ -758,20 +817,7 @@ export const useStore = create<State>((set, get) => {
       if (res) set({ notice: "diagnostics.exported" });
     },
     saveProject: async (saveAs = false, forceOverwrite = false) => {
-      const {
-        projectPath,
-        projectUuid,
-        projectRevision,
-        dataset,
-        sourceDataset,
-        transforms,
-        constructs,
-        paths,
-        layout,
-        results,
-        narrativeText,
-        narrativeLang,
-      } = get();
+      const { projectPath, projectUuid, projectRevision, autosaveKey } = get();
       const target = !saveAs && projectPath ? projectPath : await window.semora.saveProjectFile();
       if (!target) return;
       const reply = await window.semora.call<ProjectSaveResult>("project.save", {
@@ -779,12 +825,8 @@ export const useStore = create<State>((set, get) => {
         project_uuid: projectUuid,
         expected_revision: projectRevision,
         overwrite: saveAs || forceOverwrite,
-        dataset_id: dataset?.dataset_id ?? null,
-        source_dataset_id: sourceDataset?.dataset_id ?? null,
-        transforms,
-        model: { constructs, paths, moderations: get().moderations, hypotheses: get().hypotheses, layout },
-        result_ids: results.map((r) => r.result_id),
-        narrative: narrativeText ? { language: narrativeLang, text: narrativeText } : null,
+        autosave_key: autosaveKey,
+        ...projectContent(),
       });
       if (!reply.ok) {
         if (reply.error.dataCode === "PROJECT_CONFLICT") {
@@ -794,13 +836,49 @@ export const useStore = create<State>((set, get) => {
         set({ error: toError(reply.error) });
         return;
       }
+      lastAutosave = "";
       set({
         projectPath: reply.result.path,
         projectUuid: reply.result.project_uuid,
         projectRevision: reply.result.revision,
         projectConflict: null,
+        autosaveKey: reply.result.project_uuid,
         notice: "project.saved",
       });
+    },
+    autosave: async () => {
+      const { dataset, constructs, autosaveKey, projectPath, projectRevision, projectUuid } = get();
+      if (!dataset && constructs.length === 0) return;
+      const content = projectContent();
+      const signature = JSON.stringify(content);
+      if (signature === lastAutosave) return;
+      const reply = await window.semora.call("project.autosave", {
+        autosave_key: autosaveKey,
+        project_path: projectPath,
+        base_revision: projectRevision,
+        project_uuid: projectUuid,
+        ...content,
+      });
+      // Autosave is silent: a failure is logged by the engine and retried on the next tick.
+      if (reply.ok) lastAutosave = signature;
+    },
+    recover: async (item) => {
+      await get().openProject(item.autosave_path);
+      if (get().projectPath !== item.autosave_path) return;
+      set({
+        // Save goes back to the original file, checked against the revision the user had opened.
+        projectPath: item.project_path,
+        projectRevision: item.base_revision,
+        autosaveKey: item.key,
+        recovery: get().recovery.filter((r) => r.key !== item.key),
+        notice: "project.recovered",
+      });
+      lastAutosave = "";
+      await get().autosave();
+    },
+    discardRecovery: async (key) => {
+      await window.semora.call("project.recovery_discard", { autosave_key: key });
+      set({ recovery: get().recovery.filter((r) => r.key !== key) });
     },
     dismissConflict: () => set({ projectConflict: null }),
     openProject: async (path) => {
@@ -823,6 +901,7 @@ export const useStore = create<State>((set, get) => {
         projectUuid: loaded.manifest.project_uuid,
         projectRevision: loaded.manifest.revision,
         projectConflict: null,
+        autosaveKey: loaded.manifest.project_uuid,
         dataset: loaded.dataset,
         sourceDataset: loaded.source_dataset ?? loaded.dataset,
         transforms: loaded.transforms ?? [],
@@ -832,7 +911,11 @@ export const useStore = create<State>((set, get) => {
         paths: loaded.model.paths ?? [],
         moderations: loaded.model.moderations ?? [],
         hypotheses: loaded.model.hypotheses ?? [],
-        layout: loaded.model.layout ?? {},
+        layout: withPositions(
+          loaded.model.constructs ?? [],
+          loaded.model.paths ?? [],
+          loaded.model.layout ?? {},
+        ),
         modelRevision: 1,
         results: loaded.results,
         activeResultId: loaded.results[0]?.result_id ?? null,
@@ -849,6 +932,8 @@ export const useStore = create<State>((set, get) => {
         fitRequest: get().fitRequest + 1,
         notice: loaded.lock_warning ? "project.lock_warning" : "project.opened",
       });
+      // Just opened = same as on disk: nothing to autosave until something changes.
+      lastAutosave = JSON.stringify(projectContent());
       await validate();
       if (loaded.results[0]) void get().evaluateResult(loaded.results[0].result_id);
     },

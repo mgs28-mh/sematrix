@@ -18,6 +18,8 @@ const env = {
   SEMORA_SMOKE: "1",
   SEMORA_SMOKE_OUT: outDir,
   SEMORA_SMOKE_DATA: path.join(repo, "validation", "datasets", "corp_rep.csv"),
+  // Built by scripts/make-example.py; skipped when absent.
+  SEMORA_SMOKE_EXAMPLE: path.join(repo, "examples", "corporate-reputation.semproj"),
 };
 // Terminals inside VS Code set this, which makes Electron behave like plain Node.
 delete env.ELECTRON_RUN_AS_NODE;

@@ -17,17 +17,22 @@ jebakan yang sudah ditemukan, dan backlog berurutan. Status per 2026-11-16.
   `.semproj.lock`, migrasi `format_version`, simpan/pulihkan `transforms.json` untuk undo setelah reopen, About + lisensi +
   sitasi, cek update offline `latest.json` (`app.check_update`), serta **i18n penuh ID/EN** (292 kunci sinkron + persistensi
   `localStorage` + 38 tooltip `interpret.hints.*`).
-- **Tes terakhir:** unit Python **100** lulus, `ruff` & `mypy` (44 file) bersih, `tsgen --check` sinkron, `testthat.R` lulus
-  seluruh suite (`bca`, `cbsem`, `describe`, `extras`, `mediation`, `plsc`, `prepare-tables`, `resample`), `validation/`
-  lulus penuh setelah perbaikan `tbl_matrix()` di `rworker/R/tables.R` (matriks 0×0 pada HOC & moderasi), `npm run check`
-  (`tsc`, `oxlint` 0 warnings/errors, `prettier`, 29 Vitest) lulus, dan `smoke.mjs` lulus (`ok: true`).
-- **Installer terbaru sudah dibangun (2026-11-16):** `build\installer\SEMora-Setup-0.1.0.exe` (283 MB, SHA-256
-  `ab343b54953151571b37ba993d0a808a6fd02678716b805136d67575c3a25e0a`), lolos `scripts\check-packaged.py`
+- **Tes terakhir (2026-11-16 malam):** unit Python **111** lulus, `ruff` & `mypy` (45 file) bersih, `tsgen --check`
+  sinkron, `testthat.R` lulus seluruh suite, `validation/` **63** lulus (± 22 menit, termasuk `test_cbsem_literature.py`),
+  `npm run check` (`tsc`, `oxlint`, `prettier`, **32** Vitest termasuk `i18n.test.ts`) lulus, dan `smoke.mjs` lulus
+  (`ok: true`; PLS, bootstrap, kanvas, CB-SEM, interpretasi, narasi, DOCX, XLSX, simpan/buka, contoh proyek).
+- **Installer terbaru sudah dibangun (2026-11-16 23:19, setelah ADR-039/040):** `build\installer\SEMora-Setup-0.1.0.exe`
+  (283 MB, SHA-256 `5e29371c9c8dab116fc22b08ddb2faea382bc05105b1e8e53dc59be0a12b2418`), lolos `scripts\check-packaged.py`
   (`engine 0.1.0, R 4.4.3, seminr 2.6.0`). Catatan rilis: belum ada code-signing certificate; tabel fitur baru berstatus
   `r_only` (ADR-030); uji instalasi di mesin Windows bersih tanpa R/Python disarankan sebelum distribusi luas.
-- **Git belum dibenahi** (sengaja ditunda pemilik proyek): repo git saat ini berakar di `D:\project` (folder induk berisi
-  banyak proyek lain) dan belum ada commit. **Jangan** `git init`, commit, atau memindah `.git` tanpa izin eksplisit.
-  Workflow CI (`.github/workflows/ci.yml`) sudah ditulis tetapi baru aktif setelah repo dibenahi.
+- **Git:** repo sendiri di `D:\project\sem` (dibuat pemilik proyek 2026-11-16), commit awal `cdc793e`. Belum ada remote,
+  jadi workflow CI (`.github/workflows/ci.yml`) belum pernah jalan. Commit hanya bila diminta; push/remote butuh izin.
+- **2026-11-16 (lanjutan):** CB-SEM dicocokkan dengan angka tercetak lavaan (ADR-039; 4 bug diperbaiki: FIML pada data
+  lengkap, indeks naif untuk MLR/WLSMV, `ordered` tidak dikirim, Δχ² manual). Smoke diperluas ke CB-SEM, narasi, DOCX, XLSX,
+  dan simpan/buka proyek (dialog simpan menjawab sendiri saat `SEMORA_SMOKE=1`). `.semproj.lock` kini dilepas saat
+  proyek ditutup atau engine berhenti. Autosave 2 menit + dialog pemulihan saat start (ADR-040). `id.json`/`en.json` dulu
+  punya dua blok `project` (yang kedua menimpa yang pertama), sudah digabung dan dijaga `i18n.test.ts`. Proyek tanpa layout
+  kini ditata otomatis saat dibuka. Panduan pengguna: docs/18.
 
 ## 2. Aturan lingkungan (wajib)
 - **Jangan menulis ke drive C.** Selalu dot-source `scripts\dev-env.ps1` sebelum npm/pytest/R/PyInstaller/electron-builder.
@@ -68,7 +73,7 @@ mediasi (`result/mediation.py`), deskriptif (`rworker/R/describe.R`).
 8. **Tes**: unit Python (`orchestrator/tests`), validasi dengan R + literatur (`validation/`, marker `literature`),
    testthat (`rworker/tests/testthat`), vitest (`*.test.ts`). Tambahkan silang-cek ke fungsi paket R bila Anda mereplikasi
    definisinya (contoh: `test-mediation.R` vs `seminr::specific_effect_significance`).
-9. **Docs**: catat keputusan di `docs/15-decisions.md` (ADR baru, nomor berikutnya: ADR-035), centang `docs/12-roadmap.md`,
+9. **Docs**: catat keputusan di `docs/15-decisions.md` (ADR baru, nomor berikutnya: ADR-041), centang `docs/12-roadmap.md`,
    perbarui ringkasan status di CLAUDE.md.
 
 ## 4. Checklist sebelum menyatakan selesai
@@ -92,6 +97,7 @@ ulang seluruh repo. Format TS: `npx prettier --write src` (lebar 110). Laporkan 
 | ESLint tidak bisa dipasang | TypeScript 7 tidak punya JS API lama; pakai oxlint (ADR-031) |
 | PowerShell 5.1 mem-pipe string ke exe dengan encoding salah | tulis input ke file ASCII lalu `cmd /c "exe < file"` (lihat `build-engine.ps1`) |
 | `.ps1` dengan huruf non-ASCII rusak | simpan sebagai UTF-8 **dengan BOM** |
+| `build-installer.ps1` gagal diam-diam di langkah PyInstaller | jangan pakai `*>&1` / `2>&1` di PowerShell 5.1 (baris INFO di stderr menjadi error fatal); alihkan lewat `cmd /c "powershell ... > log 2>&1"` |
 | Kode R multi-baris lewat `Rscript -e` gagal | tulis ke file `.R` sementara (lihat `Invoke-R` di `build-r-portable.ps1`) |
 | Heredoc Bash berisi Python panjang gagal parse | tulis script ke `.cache\rtmp\*.py` lalu jalankan |
 | Prettier mengubah bentuk baris sehingga patch string tidak cocok | baca ulang file sebelum mengganti teks |
@@ -126,6 +132,17 @@ ulang seluruh repo. Format TS: `npx prettier --write src` (lebar 110). Laporkan 
 - ~~`lavaan` + `semTools` (`cb.run`, `cb.invariance`), fit measures + GFI, MI, residuals, CR/AVE, HTMT, bootstrap + Bollen-Stine,
   `:=` mediasi otomatis, multi-group invariance, parser/renderer sintaks lavaan (`model.to_lavaan`, `model.from_lavaan`),
   aturan interpretasi CB di `hair2022.yaml`, katalog `cb_sem.json` & `cb_invariance.json`, UI `RunMenu` & `tables.ts`~~ — selesai.
+
+**D. Menuju rilis v1.0 internal (berurutan)**
+1. Bangun ulang installer (`build-installer.ps1 -RSource Local`), lalu `test-sandbox.ps1`. Fitur Sandbox perlu diaktifkan
+   admin + restart (minta pemilik proyek). Setelah itu uji di satu laptop tim tanpa R/Python + checklist manual docs/11.
+2. ~~Autosave + recovery~~ — selesai (ADR-040: `project.autosave`, `project.recovery_list`, `project.recovery_discard`).
+3. ~~Panduan + glosarium + contoh proyek~~ — selesai (docs/18, `examples/corporate-reputation.semproj` dari `scripts/make-example.py`).
+4. Fase 4: compare PLS vs CB / model A vs B, kalkulator ukuran sampel (mis. inverse square root, Kock & Hadaya 2018),
+   export PDF.
+5. Pool > 1 worker + timeout per job (docs/12 Fase 1).
+6. Acuan SmartPLS tercetak untuk tabel `r_only` (PLSc, MGA, CVPAT, redundancy, one-tailed) bila ditemukan.
+7. Remote GitHub (izin pemilik) agar `ci.yml` jalan.
 
 ## 7. Komunikasi dengan pemilik proyek
 - Bahasa: Indonesia. Pemilik proyek ingin laporan jujur: apa yang lulus, apa yang belum, dan bug yang ditemukan.

@@ -13,11 +13,13 @@ Skema sumber kebenaran: JSON Schema di `orchestrator/semora/rpc/schemas/`, lalu 
 - Error JSON-RPC: `code` standar, ditambah `data.code` stabil (`DATA_COLUMN_NOT_FOUND`, `MODEL_CYCLE`, `MODEL_NOT_IDENTIFIED`, ...).
 - Versi protokol diperiksa saat start lewat `engine.hello` → `{app_version, protocol_version, r_version, r_packages: {seminr, cSEM, lavaan, ...}, capabilities[]}`.
 
-## Status implementasi (2026-11-15)
+## Status implementasi (2026-11-16)
 Sudah ada: `engine.hello`, `engine.shutdown`, `data.import` (CSV/TXT/XLSX/XLS/SAV, sinkron), `data.preview`, `data.describe` (job),
 `model.validate` (PLS), `pls.run`, `pls.bootstrap`, `pls.predict`, `job.cancel`, `result.get`, `result.release`,
 `interpret.evaluate`, `narrative.generate`, `export.docx`, `export.xlsx` (sinkron), `project.save`, `project.open`,
-`diagnostics.export` (ADR-027). Skema setiap method ada di `schemas/methods.json`; tipe TS di-generate ke
+`diagnostics.export` (ADR-027), `data.transform`, `pls.plsc`, `pls.plsc_bootstrap`, `pls.mga`, `pls.redundancy`,
+`pls.cvpat`, `cb.run`, `cb.invariance`, `model.to_lavaan`, `model.from_lavaan`, `interpret.recommend`, `app.check_update`,
+`project.autosave`, `project.recovery_list`, `project.recovery_discard` (ADR-040). Daftar lengkap = `schemas/methods.json`. Skema setiap method ada di `schemas/methods.json`; tipe TS di-generate ke
 `app/src/shared/rpc-schema.ts` dengan `python -m semora.rpc.tsgen` (ADR-032). Perbedaan dari tabel di bawah:
 - `data.import` saat ini sinkron dan mengembalikan `dataset_id`, `rows`, `columns[{name, type, missing}]`, `options`.
 - `job.progress` membawa `{job_id, fraction, eta_seconds}`.

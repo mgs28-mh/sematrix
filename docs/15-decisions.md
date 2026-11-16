@@ -426,3 +426,43 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
 - **Keputusan:** SEMora hanya menyediakan `weighting: "path" | "factor"` pada `PlsSettings` (`settings.py` dan UI). Jika di
   kemudian hari diperlukan untuk replikasi studi lama, opsi `"centroid"` dapat ditambahkan ke `Weighting` dan
   `pls_estimate.R` tanpa mengubah format proyek.
+
+## ADR-039 — Missing data, indeks robust, `ordered`, dan Δχ² pada CB-SEM (Accepted, 2026-11-16)
+- **Konteks:** tes CB-SEM sebelumnya hanya memeriksa bentuk tabel. Saat dicocokkan dengan angka tercetak lavaan (Rosseel,
+  2012; CFA Holzinger–Swineford) ditemukan empat masalah: (1) default `missing = "fiml"` selalu menambah mean structure, sehingga
+  pada data lengkap SRMR 0.060 (seharusnya 0.065), AGFI 0.991 (0.894), AIC/BIC, dan SE (informasi observed) bergeser;
+  (2) MLR/WLSMV melaporkan χ² dan CFI/TLI/RMSEA naif ML; (3) `ordered` tidak pernah dikirim, sehingga "WLSMV (Ordinal)"
+  memperlakukan Likert sebagai kontinu, padahal docs/05 meminta `ordered` eksplisit; (4) Δχ² invariance dihitung sebagai
+  selisih biasa, yang tidak sah untuk MLR/WLSMV.
+- **Keputusan:**
+  1. `cb_missing_method()` (R): FIML hanya bila ada nilai hilang pada variabel teramati model; selain itu `listwise`
+     (tidak membuang apa pun pada data lengkap). Sama dengan AMOS, yang memperkirakan mean hanya bila data hilang. WLSMV
+     selalu `listwise`. Metode yang benar-benar dipakai dicatat di `Result.run_info.missing`.
+  2. `cb_fit_values()`: untuk MLR/WLSMV, nama `chisq/df/pvalue/cfi/tli/rmsea(+CI)` berisi nilai scaled/robust dari lavaan
+     (fallback `.scaled`). Nama ukuran tidak berubah, jadi aturan interpretasi tetap berlaku. Ukuran diminta eksplisit
+     (`fitMeasures(fit, names)`), karena tanpa argumen lavaan tidak mengembalikan AGFI.
+  3. `CbSettings.ordered` (default `False`, hanya dengan WLSMV): semua indikator model dikirim sebagai `ordered = c(...)`,
+     selain itu `ordered = FALSE`. UI mengirim `ordered = true` saat memilih WLSMV. Invariance ordinal memakai `thresholds`
+     sebagai pengganti `intercepts` pada langkah Scalar.
+  4. `cb_invariance`: Δχ², Δdf, dan p diambil dari `lavaan::lavTestLRT` (ML: selisih biasa; MLR: Satorra–Bentler 2001;
+     WLSMV: Satorra 2000). Kolom baru `delta_df`, `delta_p` di katalog.
+- **Bukti:** `validation/test_cbsem_literature.py` (χ², df, CFI, TLI, RMSEA + CI, SRMR, AIC, BIC, loading/SE/std.all dalam
+  0.0015; invariance χ²/df/CFI dan Δχ² 8.192, p .224), `rworker/tests/testthat/test-cbsem.R` (toleransi absolut). Status
+  tabel tetap `r_only` (acuan = lavaan, bukan SmartPLS; ADR-030).
+
+## ADR-040 — Autosave sebagai snapshot `.semproj` + recovery saat start (Accepted, 2026-11-16)
+- **Konteks:** ADR-025 meminta autosave setiap 2 menit ke direktori kerja dan recovery setelah crash. Model data di app
+  hidup di memori engine (dataset, result) dan renderer (model, layout, narasi), belum ada direktori kerja yang diekstrak.
+- **Keputusan:**
+  - Snapshot = arsip `.semproj` lengkap (`save_project`) di `<work>\<key>\autosave.semproj` + `info.json` (path proyek asli,
+    `base_revision` yang dibuka user, waktu, versi app). `<work>` = `SEMORA_WORK` atau `%LOCALAPPDATA%\SEMora\work`; dev dan tes
+    memakai `.cache\work`. Satu format untuk save dan autosave lebih sederhana daripada direktori ekstrak; ukuran proyek
+    tipikal (< 5 MB) membuat ZIP ulang tiap 2 menit murah.
+  - `key` = `project_uuid` proyek yang dibuka/disimpan, atau `s-<uuid sesi>` untuk proyek tanpa nama. Renderer hanya menulis
+    bila isi berubah sejak autosave terakhir (tanda tangan JSON isi proyek).
+  - Snapshot dihapus saat `project.save` berhasil (param `autosave_key`) dan saat engine berhenti normal (`Server.close`).
+    Snapshot yang tersisa berarti crash. Saat start, `project.recovery_list` menawarkannya (dialog Pulihkan / Buang / Nanti).
+  - Pulihkan = buka snapshot, lalu `projectPath` dan `projectRevision` dikembalikan ke file asli dan `base_revision`, sehingga
+    Save menulis ke file asli dan cek konflik (ADR-025) tetap berlaku.
+- **RPC baru:** `project.autosave`, `project.recovery_list`, `project.recovery_discard`. **Tes:** `tests/test_autosave.py`
+  (crash → recovery → save, close membersihkan, key aman), smoke (start dengan recovery list).

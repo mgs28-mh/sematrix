@@ -80,7 +80,7 @@ Estimasi untuk 1–2 developer: **± 4,5–5 bulan sampai v1.0**, dengan rilis i
 - [x] `data.import` XLSX/SAV (kode missing numerik seperti -99 juga dikenali di XLSX)
 - [x] `data.describe`: deskriptif per indikator (psych, type 2), Cramér-von Mises (nortest), Mardia, ringkasan missing;
   tombol di tab Data. Kecocokan skewness/kurtosis dengan SmartPLS belum terverifikasi (`r_only`)
-- [ ] `data.transform`
+- [x] `data.transform` (reverse code, skor, log + undo; `transforms.json` di `.semproj`)
 - [x] Interpretasi berbasis aturan (`interpret/rules/hair2022.yaml`), narasi Bab IV ID/EN, export DOCX dan XLSX, simpan/buka
   `.semproj` dengan cek `revision`. Tes memastikan setiap aturan, tabel narasi, dan tabel DOCX ada di katalog (2026-11-15:
   7 dari 12 aturan sebelumnya tidak pernah aktif karena nama tabel salah)
@@ -95,9 +95,9 @@ Estimasi untuk 1–2 developer: **± 4,5–5 bulan sampai v1.0**, dengan rilis i
   overlay koefisien / p / loading / weight / R² (rincian di 07). Tes: 11 vitest (tata letak, overlay) dan smoke yang
   memeriksa label di kanvas serta hilangnya angka saat model berubah
 - [x] Undo/redo kanvas, export diagram SVG/PNG, heatmap tabel hasil, simpan proyek `.semproj`
-- [ ] Kanvas lanjutan: moderasi, HOC
+- [x] Kanvas lanjutan: moderasi, HOC
 - [x] Tes unit R (testthat 3.3.2 di `renv.lock`: `rworker/tests/testthat.R`), workflow CI Windows
-  (`.github/workflows/ci.yml`; aktif setelah repo git dibenahi)
+  (`.github/workflows/ci.yml`; repo git sendiri di `D:\project\sem` sejak 2026-11-16, aktif setelah ada remote GitHub)
 - [x] Lint/format app: oxlint + Prettier (ADR-031), `npm run check`
 - [x] Log dan paket diagnostik (ADR-027): `engine.log` + `app.log`, rotasi 5 × 10 MB, ZIP tanpa data kecuali dicentang
 - [x] R portable (`scripts/build-r-portable.ps1`, ± 311 MB, hanya paket runtime), engine PyInstaller one-folder
@@ -105,7 +105,7 @@ Estimasi untuk 1–2 developer: **± 4,5–5 bulan sampai v1.0**, dengan rilis i
   cek pasca-build `scripts/check-packaged.py` (PLS lewat engine beku + R portable = angka SmartPLS 4)
 - [x] Uji installer otomatis di Windows Sandbox (`scripts/test-sandbox.ps1`, docs/11); [ ] dijalankan (fitur Sandbox perlu
   diaktifkan admin), checklist manual di laptop tim
-- [ ] Cek `latest.json` saat start (ADR-026)
+- [x] Cek `latest.json` saat start (`app.check_update`, ADR-026)
 
 - Monorepo, lint, CI Windows
 - Electron ↔ Python ↔ R worker (NDJSON), pool warm, cancel (kill & respawn), log
@@ -129,9 +129,25 @@ Estimasi untuk 1–2 developer: **± 4,5–5 bulan sampai v1.0**, dengan rilis i
 - [x] Status verifikasi per tabel (ADR-030) di katalog dan UI; α dari bootstrap dipakai di kanvas, Inspector, tabel
 - [x] Folder job sisa crash dibersihkan saat engine start
 - [x] PLSc & PLSc bootstrapping (`pls.plsc`, `pls.plsc_bootstrap`, ADR-035)
-- [ ] MGA/MICOM, redundancy analysis, HTMT2, CVPAT dua model, rekomendasi perbaikan, chart, tab kode R, About,
-  `latest.json`, label nilai SPSS, pilih sheet XLSX di UI, dialog konflik proyek, CB-SEM
+- [x] MGA/MICOM, redundancy analysis, HTMT2, CVPAT dua model (ADR-036/037), rekomendasi perbaikan, chart, tab kode R, About,
+  `latest.json`, label nilai SPSS, pilih sheet XLSX di UI, dialog konflik proyek, CB-SEM (2026-11-16)
 
+**Status rilis & verifikasi (2026-11-16):**
+- [x] Repo git sendiri di `D:\project\sem` + commit awal; `.gitattributes` (LF di repo, `.ps1` CRLF)
+- [x] CB-SEM dicocokkan dengan angka tercetak lavaan (Rosseel 2012, tutorial): CFA Holzinger–Swineford (χ², CFI, TLI,
+  RMSEA + CI, SRMR, AIC/BIC, loading, SE, std.all) dan invariance per sekolah (χ², df, CFI, Δχ² Satorra-Bentler/LRT)
+  (`validation/test_cbsem_literature.py`, ADR-039). Perbaikan: FIML hanya bila ada missing, indeks robust untuk MLR/WLSMV,
+  `ordered` eksplisit, Δχ² dari `lavTestLRT`
+- [x] Smoke end-to-end diperluas: CB-SEM, interpretasi, narasi, DOCX, XLSX, simpan + buka `.semproj`
+- [x] `.semproj.lock` dihapus saat proyek ditutup / engine berhenti; lock > 12 jam diabaikan (docs/10)
+- [ ] Uji installer di Windows Sandbox (`scripts/test-sandbox.ps1`): fitur Sandbox perlu diaktifkan admin + restart
+- [ ] Uji instal di laptop tim tanpa R/Python + checklist manual docs/11
+- [ ] Code-signing (opsional untuk internal; tanpa itu SmartScreen memberi peringatan)
+- [ ] Fase 4 tersisa: export PDF, compare PLS vs CB / model A vs B, kalkulator ukuran sampel
+- [x] Autosave 2 menit + recovery saat start (ADR-025, ADR-040); i18n: dua blok `project` di id/en.json digabung (tombol Buka/Simpan tampil sebagai key)
+- [x] Panduan singkat internal + glosarium (docs/18), contoh proyek `examples/corporate-reputation.semproj` (`scripts/make-example.py`, dibuka di smoke)
+- [ ] Fase 5 tersisa: uji pakai tim pada 2–3 proyek nyata
+- [ ] Remote GitHub agar `ci.yml` jalan
 ## Fase 2a — PLS inti + UI minimum (± 4 minggu)
 - PLS algorithm, quality criteria, model fit (cSEM), bootstrap berpotongan (ADR-013/014), efek, PLSpredict
 - Kanvas PLS (auto-group indikator, auto-layout, validasi live), dialog run, report ala SmartPLS, overlay kanvas, export XLSX

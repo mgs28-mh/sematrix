@@ -14,7 +14,20 @@
     "open": "Buka proyek (.semproj)",
     "save": "Simpan proyek (Ctrl+S)",
     "saved": "Proyek tersimpan.",
-    "opened": "Proyek dibuka."
+    "opened": "Proyek dibuka.",
+    "lock_warning": "Proyek dibuka (terdeteksi file kunci dari sesi atau komputer lain).",
+    "conflict_title": "Konflik penyimpanan proyek",
+    "conflict_body": "File \"{{path}}\" di disk telah berubah sejak terakhir dibuka. Simpan sebagai salinan atau timpa?",
+    "save_copy": "Simpan sebagai salinan",
+    "overwrite": "Timpa",
+    "cancel": "Batal",
+    "recovered": "Proyek dipulihkan dari simpanan otomatis. Simpan (Ctrl+S) untuk menulis ke file aslinya.",
+    "recovery_title": "Pulihkan pekerjaan yang belum tersimpan?",
+    "recovery_body": "SEMora tidak ditutup dengan normal. Ada simpanan otomatis \"{{name}}\" dari {{when}}.",
+    "recovery_untitled": "proyek tanpa nama",
+    "recovery_restore": "Pulihkan",
+    "recovery_discard": "Buang",
+    "recovery_later": "Nanti"
   },
   "data": {
     "heading": "Data",
@@ -281,16 +294,6 @@
     "step_compute": "{{name}} = {{fn}}({{columns}})",
     "demographics": "Kolom demografi (gambaran responden)",
     "demographics_hint": "Dihitung frekuensinya saat Statistik deskriptif."
-  },
-  "project": {
-    "saved": "Proyek tersimpan.",
-    "opened": "Proyek dibuka.",
-    "lock_warning": "Proyek dibuka (terdeteksi file kunci dari sesi atau komputer lain).",
-    "conflict_title": "Konflik penyimpanan proyek",
-    "conflict_body": "File \"{{path}}\" di disk telah berubah sejak terakhir dibuka. Simpan sebagai salinan atau timpa?",
-    "save_copy": "Simpan sebagai salinan",
-    "overwrite": "Timpa",
-    "cancel": "Batal"
   },
   "about": {
     "button": "Tentang",

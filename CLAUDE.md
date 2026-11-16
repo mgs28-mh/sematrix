@@ -14,7 +14,11 @@ SmartPLS 4 dan LISREL/AMOS, ditambah interpretasi otomatis berbahasa Indonesia, 
 > (`scripts/build-installer.ps1`) dan diuji otomatis di Windows Sandbox (`scripts/test-sandbox.ps1`). Juga sudah ada: statistik
 > deskriptif + gambaran responden, transformasi data (reverse code, skor), BCa, moderasi + simple slope, specific indirect +
 > klasifikasi mediasi, hipotesis H1..Hn, HOC two-stage, model fit (cSEM), tabel APA 7 di DOCX, status verifikasi per tabel
-> (ADR-030/034), PLSc + PLSc bootstrapping via cSEM (ADR-035). Belum ada: MGA/MICOM, redundancy analysis, CVPAT, rekomendasi perbaikan, CB-SEM.
+> (ADR-030/034), PLSc + PLSc bootstrapping via cSEM (ADR-035), MGA/MICOM (ADR-036), redundancy analysis, HTMT2, CVPAT dua
+> model (ADR-037), rekomendasi perbaikan, dan CB-SEM via lavaan + semTools (`cb.run`, `cb.invariance`, ADR-028/039; dicocokkan
+> dengan angka tercetak lavaan). Autosave + recovery (ADR-040). Repo git sendiri di `D:\project\sem` (sejak 2026-11-16). Belum ada: export PDF, compare model,
+> kalkulator ukuran sampel; installer belum diuji di Windows Sandbox/laptop bersih.
+> Status rinci dan backlog: docs/17 dan docs/12.
 >
 > **Jangan menulis ke drive C.** Sebelum menjalankan npm, pytest, atau aplikasi, dot-source `scripts\dev-env.ps1`: cache npm,
 > unduhan Electron, file job, dan temp pytest diarahkan ke `.cache\` di repo. Aplikasi dev menyimpan profil Chromium di
@@ -125,5 +129,6 @@ Log dev ada di `.cache\logs` (`app.log`, `engine.log`). Aplikasi terpasang menul
 ## Indeks dokumen
 - [docs/17-handoff-agen.md](docs/17-handoff-agen.md): **mulai di sini bila melanjutkan pekerjaan** (pola kerja, checklist, jebakan, backlog)
 - [docs/README.md](docs/README.md): daftar isi
+- [docs/18-panduan-pengguna.md](docs/18-panduan-pengguna.md): panduan untuk anggota tim (pengguna)
 - [docs/12-roadmap.md](docs/12-roadmap.md): fase & milestone
 - [docs/15-decisions.md](docs/15-decisions.md): log keputusan (ADR)

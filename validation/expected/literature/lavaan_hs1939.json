@@ -1,0 +1,28 @@
+{
+  "source": "Rosseel, Y. (2012). lavaan: An R package for structural equation modeling. Journal of Statistical Software, 48(2), 1-36; lavaan tutorial 'A first example: CFA' (lavaan.ugent.be/tutorial/cfa.html) and 'Measurement invariance' (lavaan.ugent.be/tutorial/groups.html). Data: lavaan::HolzingerSwineford1939 (n = 301), exported to validation/datasets/hs1939.csv.",
+  "model": {
+    "visual": ["x1", "x2", "x3"],
+    "textual": ["x4", "x5", "x6"],
+    "speed": ["x7", "x8", "x9"]
+  },
+  "cfa_ml": {
+    "fit": {
+      "chisq": 85.306, "df": 24, "cfi": 0.931, "tli": 0.896, "rmsea": 0.092,
+      "rmsea.ci.lower": 0.071, "rmsea.ci.upper": 0.114, "srmr": 0.065,
+      "aic": 7517.490, "bic": 7595.339
+    },
+    "loadings": {
+      "x2": {"est": 0.554, "se": 0.100, "std_all": 0.424},
+      "x3": {"est": 0.729, "se": 0.109, "std_all": 0.581},
+      "x5": {"est": 1.113, "se": 0.065, "std_all": 0.855},
+      "x6": {"est": 0.926, "se": 0.055, "std_all": 0.838},
+      "x8": {"est": 1.180, "se": 0.165, "std_all": 0.723},
+      "x9": {"est": 1.082, "se": 0.151, "std_all": 0.665}
+    }
+  },
+  "invariance_school": {
+    "Configural": {"chisq": 115.851, "df": 48, "cfi": 0.923},
+    "Metric": {"chisq": 124.044, "df": 54, "cfi": 0.921, "delta_chisq": 8.192, "delta_df": 6, "delta_p": 0.224},
+    "Scalar": {"chisq": 164.103, "df": 60, "cfi": 0.882, "delta_chisq": 40.059, "delta_df": 6}
+  }
+}

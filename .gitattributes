@@ -1,0 +1,14 @@
+# Store text with LF in the repository; Windows tools get their native endings on checkout.
+* text=auto
+# PowerShell 5.1 scripts stay CRLF (they are saved as UTF-8 with BOM, docs/17 §5).
+*.ps1 text eol=crlf
+*.psm1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+*.png binary
+*.ico binary
+*.xlsx binary
+*.sav binary
+*.parquet binary
+*.docx binary

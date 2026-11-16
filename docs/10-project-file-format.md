@@ -22,8 +22,10 @@ rules/
   `ModelSpec.version` punya migrasinya sendiri, terpisah dari `format_version` (ADR-020).
 - Result menyimpan versi app, versi R, versi paket, dan settings lengkap. Membuka proyek lama **tidak** menjalankan ulang analisis secara otomatis,
   tetapi ada tombol "Re-run dengan versi app terbaru" yang membuat result baru.
-- **Direktori kerja** (ADR-025): saat dibuka, proyek diekstrak ke `%LOCALAPPDATA%\SEMora\work\<project_uuid>\`.
-  Autosave (setiap 2 menit) hanya menulis ke direktori ini, dan recovery saat crash juga membaca dari sini.
+- **Direktori kerja** (ADR-025, ADR-040): autosave (setiap 2 menit, hanya bila isi berubah) menulis snapshot `.semproj`
+  ke `%LOCALAPPDATA%\SEMora\work\<key>\autosave.semproj` + `info.json`; `key` = `project_uuid` atau id sesi untuk proyek
+  tanpa nama. Snapshot dihapus saat Save berhasil dan saat aplikasi ditutup normal; yang tersisa ditawarkan untuk dipulihkan
+  saat start.
 - **Save:** pack ke `<nama>.semproj.tmp` di folder tujuan, lalu rename menimpa file lama. Sebelum itu, `revision` di disk
   dibandingkan dengan `revision` saat dibuka. Bila berbeda, user memilih "Simpan sebagai salinan" atau "Timpa".
   Setiap save menghasilkan `revision` (UUID) baru.
