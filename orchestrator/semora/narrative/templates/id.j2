@@ -1,0 +1,107 @@
+{% set R2 = {"substantial": "substansial", "moderate": "moderat", "weak": "lemah", "very_weak": "sangat lemah"} %}
+{% set F2 = {"large": "besar", "medium": "sedang", "small": "kecil", "negligible": "sangat kecil (dapat diabaikan)"} %}
+{% set Q2 = {"large": "besar", "medium": "sedang", "small": "kecil", "none": "tidak ada"} %}
+{% set MED = {"complementary": "mediasi parsial (complementary)", "competitive": "mediasi parsial (competitive)", "indirect_only": "mediasi penuh (indirect-only)", "direct_only": "tidak terjadi mediasi (direct-only)", "no_effect": "tidak terjadi mediasi (no effect)"} %}
+{% set DEC = {"supported": "diterima", "not_supported": "ditolak", "not_available": "tidak dapat diuji"} %}
+{% set DIR = {"positive": "positif", "negative": "negatif", "none": "tanpa arah"} %}
+{% set test_kind = "satu arah (one-tailed)" if tails == 1 else "dua arah (two-tailed)" %}
+[Draf Otomatis — wajib ditinjau kembali oleh peneliti sebelum digunakan.]
+{% if describe %}
+
+1. Gambaran Data dan Statistik Deskriptif
+Data penelitian terdiri atas {{ describe.rows }} responden dengan {{ describe.items }} indikator. {% if describe.missing_cells %}Terdapat {{ describe.missing_cells }} sel data kosong; {{ describe.complete }} responden memiliki data lengkap.{% else %}Tidak terdapat data kosong.{% endif %}
+{% for variable, cats in profile.items() %}
+Karakteristik responden berdasarkan {{ variable }}: {% for c in cats %}{{ c.category if c.category is not none else "tidak menjawab" }} {{ c.n }} ({{ pct(c.share) }}){{ "; " if not loop.last else "." }}{% endfor %}
+
+{% endfor %}
+{% if describe.skew_max is not none %}
+Nilai absolut skewness tertinggi sebesar {{ num(describe.skew_max) }} dan excess kurtosis tertinggi sebesar {{ num(describe.kurt_max) }}.{% if describe.mardia_skew_p is not none %} Uji normalitas multivariat Mardia menghasilkan p = {{ pval(describe.mardia_skew_p) }} (skewness) dan p = {{ pval(describe.mardia_kurt_p) }} (kurtosis){% if describe.mardia_skew_p < 0.05 or describe.mardia_kurt_p < 0.05 %}, sehingga data tidak berdistribusi normal multivariat; hal ini sejalan dengan penggunaan PLS-SEM yang tidak mensyaratkan normalitas data{% else %}, sehingga asumsi normalitas multivariat tidak ditolak{% endif %}.{% endif %}
+
+{% endif %}
+{% endif %}
+
+{{ "2" if describe else "1" }}. Evaluasi Model Pengukuran (Outer Model)
+Analisis dilakukan terhadap n = {{ n }} responden menggunakan pendekatan PLS-SEM dengan paket seminr versi {{ seminr_version }} pada R versi {{ r_version }}.
+{% if loadings_total %}
+Berdasarkan uji validitas konvergen, terdapat {{ loadings_total }} indikator yang diuji. Sebanyak {{ loadings_pass }} indikator memiliki nilai outer loading >= {{ thr(th.loading_min) }} (Hair et al., 2022){% if loadings_low %}, sedangkan {{ loadings_low | length }} indikator memiliki loading di bawah {{ thr(th.loading_min) }} ({{ loadings_low | join(', ') }}){% endif %}.
+{% endif %}
+{% if reliability %}
+Pengujian reliabilitas dan validitas konstruk menunjukkan nilai Cronbach's alpha, rho_A, rho_C, dan Average Variance Extracted (AVE) sebagai berikut:
+{% for row in reliability %}
+- {{ row.construct }}: Cronbach's alpha = {{ num(row.alpha) }}, rho_A = {{ num(row.rho_a) }}, rho_C = {{ num(row.rho_c) }}, AVE = {{ num(row.ave) }}{% if row.reliable and row.ave_ok %} (memenuhi kriteria reliabilitas >= {{ thr(th.rel_min) }} dan AVE >= {{ thr(th.ave_min) }}{% if row.redundant %}, namun nilai > {{ thr(th.rel_max) }} mengindikasikan redundansi indikator{% endif %}){% else %} (belum memenuhi kriteria{% if not row.reliable %} reliabilitas >= {{ thr(th.rel_min) }}{% endif %}{% if not row.ave_ok %} AVE >= {{ thr(th.ave_min) }}{% endif %}){% endif %}.
+{% endfor %}
+{% endif %}
+{% if htmt_max is not none %}
+Validitas diskriminan diuji menggunakan rasio Heterotrait-Monotrait (HTMT). Nilai HTMT tertinggi antar konstruk tercatat sebesar {{ num(htmt_max) }} ({{ "memenuhi batas ketat < " ~ thr(th.htmt_strict) if htmt_max < th.htmt_strict else ("memenuhi batas < " ~ thr(th.htmt_liberal) if htmt_max < th.htmt_liberal else "melebihi batas " ~ thr(th.htmt_liberal) ~ " dan perlu perhatian") }}, Henseler et al., 2015).
+{% endif %}
+
+{{ "3" if describe else "2" }}. Evaluasi Model Struktural (Inner Model)
+{% if vif_inner_max is not none %}
+Pemeriksaan kolinearitas antar konstruk prediktor menunjukkan nilai VIF tertinggi sebesar {{ num(vif_inner_max) }}{% if vif_inner_max < th.vif_ideal %}, di bawah {{ thr(th.vif_ideal) }}, sehingga tidak terdapat masalah kolinearitas{% elif vif_inner_max < th.vif_max %}, di bawah batas {{ thr(th.vif_max) }}, sehingga kolinearitas masih dapat diterima{% else %}, melebihi batas {{ thr(th.vif_max) }}, sehingga terdapat indikasi kolinearitas yang perlu ditangani{% endif %} (Hair et al., 2022).
+{% endif %}
+{% if srmr is not none %}
+Kecocokan model diukur dengan SRMR; nilai SRMR model estimasi sebesar {{ num(srmr) }}{% if srmr < th.srmr_max %}, di bawah {{ thr(th.srmr_max) }}, sehingga model memiliki kecocokan yang baik{% else %}, di atas {{ thr(th.srmr_max) }}, sehingga kecocokan model perlu diperhatikan{% endif %} (Henseler et al., 2016).
+{% endif %}
+{% if r2_rows %}
+Koefisien determinasi (R-square) untuk konstruk endogen adalah sebagai berikut:
+{% for row in r2_rows %}
+- {{ row.construct }}: R-square = {{ num(row.r2) }} (R-square adjusted = {{ num(row.r2_adj) }}), tergolong {{ R2.get(row.band, row.band) }} (Hair et al., 2011).
+{% endfor %}
+{% endif %}
+{% if f2_rows %}
+Ukuran efek (f-square) masing-masing jalur:
+{% for row in f2_rows %}
+- {{ row.from }} -> {{ row.to }}: f-square = {{ num(row.value) }} ({{ F2.get(row.band, row.band) }}; Cohen, 1988).
+{% endfor %}
+{% endif %}
+{% if predict_rows %}
+Evaluasi daya prediksi out-of-sample menggunakan PLSpredict (10-fold, 10 repetisi) menunjukkan nilai Q²predict pada rentang {{ num(predict_min) }} hingga {{ num(predict_max) }}; relevansi prediktif terendah tergolong {{ Q2.get(q2_band, q2_band) }} (Shmueli et al., 2019).
+{% endif %}
+
+{{ "4" if describe else "3" }}. Pengujian Hipotesis
+{% if hypotheses %}
+Pengujian hipotesis dilakukan dengan bootstrapping, uji {{ test_kind }} pada taraf signifikansi alpha = {{ num2(alpha) }}. Hipotesis diterima apabila p < {{ num2(alpha) }} dan arah koefisien sesuai hipotesis.
+{% for h in hypotheses %}
+- {{ h.hypothesis }} ({{ h.relation }}, arah {{ DIR.get(h.direction, h.direction) }}): koefisien = {{ num(h.original) }}{% if h.t is not none %}, T statistics = {{ num(h.t) }}, p = {{ pval(h.p) }}{% endif %}{% if h.ci_lo is not none %}, CI [{{ num(h.ci_lo) }}; {{ num(h.ci_hi) }}]{% endif %}. Hipotesis {{ DEC.get(h.decision, h.decision) }}.
+{% endfor %}
+{% elif path_rows %}
+Hasil estimasi koefisien jalur struktural disajikan sebagai berikut{% if path_rows[0].t is not none %} (uji {{ test_kind }}, alpha = {{ num2(alpha) }}){% endif %}:
+{% for row in path_rows %}
+- {{ row.from }} -> {{ row.to }}: koefisien jalur (O) = {{ num(row.value) }}{% if row.t is not none %}, T statistics = {{ num(row.t) }}, p = {{ pval(row.p) }} ({{ "signifikan" if row.sig else "tidak signifikan" }}){% endif %}.
+{% endfor %}
+{% else %}
+Belum ada tabel koefisien jalur yang tersedia pada hasil ini.
+{% endif %}
+{% if mediation %}
+
+{{ "5" if describe else "4" }}. Analisis Mediasi
+Klasifikasi mediasi mengikuti Zhao et al. (2010) sebagaimana diuraikan Hair et al. (2022):
+{% for m in mediation %}
+- {{ m.route }}: efek tidak langsung spesifik = {{ num(m.indirect) }} (p = {{ pval(m.indirect_p) }}){% if m.direct is not none %}, efek langsung = {{ num(m.direct) }} (p = {{ pval(m.direct_p) }}){% else %}, tanpa jalur langsung pada model{% endif %}, sehingga tergolong {{ MED.get(m.type, m.type) }}.
+{% endfor %}
+{% endif %}
+{% if slopes %}
+
+Analisis Moderasi
+Efek moderasi dianalisis dengan pendekatan two-stage; simple slope menunjukkan pengaruh variabel independen pada tingkat moderator rendah (-1 SD), rata-rata, dan tinggi (+1 SD):
+{% for s in slopes %}
+- {{ s.moderator }} pada {{ s.iv }} -> {{ s.dv }}, moderator {{ "-1 SD" if s.level < 0 else ("+1 SD" if s.level > 0 else "rata-rata") }}: slope = {{ num(s.slope) }}.
+{% endfor %}
+{% endif %}
+
+Daftar Pustaka Acuan Metode
+- Hair, J. F., Hult, G. T. M., Ringle, C. M., & Sarstedt, M. (2022). A Primer on Partial Least Squares Structural Equation Modeling (PLS-SEM) (3rd ed.). Sage.
+- Henseler, J., Ringle, C. M., & Sarstedt, M. (2015). A new criterion for assessing discriminant validity in variance-based structural equation modeling. Journal of the Academy of Marketing Science, 43(1), 115-135.
+- Ray, S., Danks, N. P., & Calero Valdez, A. (2022). seminr: Building and Estimating Structural Equation Models (Version {{ seminr_version }}) [R package].
+{% if srmr is not none %}
+- Henseler, J., Hubona, G., & Ray, P. A. (2016). Using PLS path modeling in new technology research: Updated guidelines. Industrial Management & Data Systems, 116(1), 2-20.
+{% endif %}
+{% if mediation %}
+- Zhao, X., Lynch, J. G., & Chen, Q. (2010). Reconsidering Baron and Kenny: Myths and truths about mediation analysis. Journal of Consumer Research, 37(2), 197-206.
+{% endif %}
+{% if describe %}
+- Revelle, W. (2025). psych: Procedures for Psychological, Psychometric, and Personality Research{% if packages.psych %} (Version {{ packages.psych }}){% endif %} [R package].
+{% endif %}
+{% if predict_rows %}
+- Shmueli, G., Sarstedt, M., Hair, J. F., Cheah, J.-H., Ting, H., Vaithilingam, S., & Ringle, C. M. (2019). Predictive model assessment in PLS-SEM: Guidelines for using PLSpredict. European Journal of Marketing, 53(11), 2322-2347.
+{% endif %}

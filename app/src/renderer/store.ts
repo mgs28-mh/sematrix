@@ -1,0 +1,858 @@
+// Application state. All numbers come from the engine; this store only moves them around.
+import { create } from "zustand";
+import type {
+  AnalysisResult,
+  ConstructMode,
+  ConstructSpec,
+  DatasetInfo,
+  Hello,
+  InterpretResult,
+  JobKind,
+  NarrativeResult,
+  PathSpec,
+  ProjectOpenResult,
+  ProjectSaveResult,
+  RpcFailure,
+  RpcNotification,
+  SemoraBridge,
+  ValidationReport,
+  HypothesisSpec,
+  TransformOperation,
+  ModerationMethod,
+  ModerationSpec,
+} from "../shared/rpc-types";
+import { type Point, autoLayout, nextFreePosition } from "./lib/layout";
+import { autoGroup, pruneHypotheses, pruneModerations, toModelSpec, uniqueId } from "./lib/model";
+
+declare global {
+  interface Window {
+    semora: SemoraBridge;
+    __semoraSmoke?: (dataPath: string) => Promise<unknown>;
+  }
+}
+
+export interface AppError {
+  code: string;
+  message: string;
+}
+
+interface RunningJob {
+  id: string;
+  kind: JobKind;
+  fraction: number | null;
+  etaSeconds: number | null;
+}
+
+export type View = "data" | "model" | "results" | "narrative";
+export type Tool = "select" | "path";
+
+interface Snapshot {
+  constructs: ConstructSpec[];
+  paths: PathSpec[];
+  moderations: ModerationSpec[];
+  hypotheses: HypothesisSpec[];
+  layout: Record<string, Point>;
+}
+
+export interface RecommendWhatIf {
+  indicator: string;
+  construct: string;
+  loading: number;
+  ave_before: number | null;
+  ave_after: number | null;
+  rho_c_before: number | null;
+  rho_c_after: number | null;
+  max_htmt_before: number | null;
+  max_htmt_after: number | null;
+}
+
+export interface RecommendDiscriminant {
+  construct_a: string;
+  construct_b: string;
+  htmt: number;
+  threshold: number;
+  top_indicator: string | null;
+  top_cross_loading: number | null;
+}
+
+export interface RecommendSampleSize {
+  n: number;
+  min_path: number;
+  min_n_required: number;
+  adequate: boolean;
+  method: string;
+}
+
+export interface RecommendResult {
+  what_if: RecommendWhatIf[];
+  discriminant: RecommendDiscriminant[];
+  sample_size: RecommendSampleSize | null;
+}
+
+interface State {
+  engine: "starting" | "ready" | "failed";
+  hello: Hello | null;
+  dataset: DatasetInfo | null;
+  /** The imported data set; `dataset` is it with `transforms` applied (docs/06). */
+  sourceDataset: DatasetInfo | null;
+  transforms: TransformOperation[];
+  /** Categorical columns for the respondent profile; null = the text columns. */
+  demographics: string[] | null;
+  dataPath: string | null;
+  missingMarkers: string;
+  constructs: ConstructSpec[];
+  paths: PathSpec[];
+  /** Moderators on paths (two-stage by default); pruned when their path or moderator goes. */
+  moderations: ModerationSpec[];
+  /** Stated hypotheses H1..Hn; pruned like moderations. Tested by bootstrapping (docs/08). */
+  hypotheses: HypothesisSpec[];
+  /** Top-left corner of each construct on the canvas. */
+  layout: Record<string, Point>;
+  /** Changes whenever constructs or paths change; results remember the revision they used. */
+  modelRevision: number;
+  resultRevisions: Record<string, number>;
+  resultTimes: Record<string, number>;
+  selectedConstruct: string | null;
+  selectedPath: PathSpec | null;
+  editingConstruct: string | null;
+  tool: Tool;
+  /** Incremented when the canvas should zoom to show the whole model. */
+  fitRequest: number;
+  past: Snapshot[];
+  future: Snapshot[];
+  validation: ValidationReport | null;
+  job: RunningJob | null;
+  results: AnalysisResult[];
+  activeResultId: string | null;
+  interpretations: Record<string, InterpretResult>;
+  recommendations: Record<string, RecommendResult>;
+  narrativeText: string;
+  narrativeLang: "id" | "en";
+  projectPath: string | null;
+  projectUuid: string | null;
+  projectRevision: string | null;
+  projectConflict: { path: string } | null;
+  updateInfo: {
+    available: boolean;
+    current_version: string;
+    latest_version?: string;
+    notes?: string;
+    installer?: string;
+  } | null;
+  view: View;
+  error: AppError | null;
+  notice: string | null;
+
+  init: () => Promise<void>;
+  setMissingMarkers: (value: string) => void;
+  importData: (path: string, options?: { sheet?: string; headerRow?: number }) => Promise<void>;
+  setModel: (constructs: ConstructSpec[], paths: PathSpec[]) => Promise<void>;
+  setTransforms: (transforms: TransformOperation[]) => Promise<void>;
+  /** Make a construct higher-order with these dimensions, or ordinary again (null). */
+  setHigherOrder: (id: string, children: string[] | null) => Promise<void>;
+  setDemographics: (demographics: string[] | null) => void;
+  autoGroup: () => Promise<void>;
+  autoLayout: () => void;
+  addConstruct: (name: string, indicators: string[], position?: Point) => Promise<string>;
+  addIndicators: (id: string, indicators: string[]) => Promise<void>;
+  removeIndicator: (id: string, indicator: string) => Promise<void>;
+  renameConstruct: (id: string, name: string) => Promise<void>;
+  removeConstruct: (id: string) => Promise<void>;
+  setMode: (id: string, mode: ConstructMode) => Promise<void>;
+  addPath: (from: string, to: string) => Promise<void>;
+  removePath: (from: string, to: string) => Promise<void>;
+  addModeration: (moderator: string, from: string, to: string, method?: ModerationMethod) => Promise<void>;
+  removeModeration: (id: string) => Promise<void>;
+  setHypotheses: (hypotheses: HypothesisSpec[]) => Promise<void>;
+  moveConstruct: (id: string, position: Point) => void;
+  /** Remember the current model so the next change can be undone (used before a drag). */
+  checkpoint: () => void;
+  undo: () => Promise<void>;
+  redo: () => Promise<void>;
+  selectConstruct: (id: string | null) => void;
+  selectPath: (path: PathSpec | null) => void;
+  setEditing: (id: string | null) => void;
+  setTool: (tool: Tool) => void;
+  run: (kind: JobKind, settings?: Record<string, unknown>) => Promise<AnalysisResult | null>;
+  cancel: () => Promise<void>;
+  selectResult: (id: string) => void;
+  evaluateResult: (id: string) => Promise<void>;
+  loadRecommendations: (id: string, withWhatIf?: boolean) => Promise<void>;
+  setNarrativeText: (text: string) => void;
+  generateNarrative: (language: "id" | "en", apaStrict?: boolean) => Promise<void>;
+  exportDocx: (title: string) => Promise<void>;
+  exportXlsx: () => Promise<void>;
+  exportDiagnostics: (includeData: boolean) => Promise<void>;
+  saveProject: (saveAs?: boolean, forceOverwrite?: boolean) => Promise<void>;
+  dismissConflict: () => void;
+  openProject: (path: string) => Promise<void>;
+  setView: (view: View) => void;
+  dismiss: () => void;
+}
+
+const HISTORY_LIMIT = 60;
+const waiters = new Map<string, (result: AnalysisResult | null) => void>();
+const jobRevisions = new Map<string, number>();
+let subscribed = false;
+
+function toError(failure: RpcFailure): AppError {
+  return { code: failure.dataCode ?? "unknown", message: failure.message };
+}
+
+/** Keeps the mode sensible when the number of indicators changes. */
+function withMode(construct: ConstructSpec): ConstructSpec {
+  if (construct.indicators.length === 1 && construct.mode === "reflective") {
+    return { ...construct, mode: "single_item" };
+  }
+  if (construct.indicators.length > 1 && construct.mode === "single_item") {
+    return { ...construct, mode: "reflective" };
+  }
+  return construct;
+}
+
+export const useStore = create<State>((set, get) => {
+  async function call<T>(method: string, params?: Record<string, unknown>): Promise<T | null> {
+    const reply = await window.semora.call<T>(method, params);
+    if (reply.ok) return reply.result;
+    set({ error: toError(reply.error) });
+    return null;
+  }
+
+  async function validate(): Promise<void> {
+    const { constructs, paths, moderations, hypotheses } = get();
+    if (constructs.length === 0) {
+      set({ validation: null });
+      return;
+    }
+    const model = toModelSpec(constructs, paths, moderations, hypotheses);
+    const reply = await window.semora.call<ValidationReport>("model.validate", { model });
+    // Ignore the answer if the model changed while we were waiting.
+    if (
+      reply.ok &&
+      get().constructs === constructs &&
+      get().paths === paths &&
+      get().moderations === moderations &&
+      get().hypotheses === hypotheses
+    ) {
+      set({ validation: reply.result });
+    }
+  }
+
+  function snapshot(): Snapshot {
+    const { constructs, paths, moderations, hypotheses, layout } = get();
+    return { constructs, paths, moderations, hypotheses, layout };
+  }
+
+  function remember(): void {
+    set((state) => ({ past: [...state.past, snapshot()].slice(-HISTORY_LIMIT), future: [] }));
+  }
+
+  async function restore(target: Snapshot): Promise<void> {
+    const known = new Set(target.constructs.map((construct) => construct.id));
+    set((state) => ({
+      constructs: target.constructs,
+      paths: target.paths,
+      moderations: target.moderations,
+      hypotheses: target.hypotheses,
+      layout: target.layout,
+      modelRevision: state.modelRevision + 1,
+      selectedConstruct:
+        state.selectedConstruct && known.has(state.selectedConstruct) ? state.selectedConstruct : null,
+      selectedPath: null,
+      editingConstruct: null,
+    }));
+    await validate();
+  }
+
+  async function onNotification(notification: RpcNotification): Promise<void> {
+    const { job_id: jobId } = notification.params;
+    if (notification.method === "job.progress") {
+      const job = get().job;
+      if (job?.id === jobId) {
+        set({
+          job: {
+            ...job,
+            fraction: notification.params.fraction ?? null,
+            etaSeconds: notification.params.eta_seconds ?? null,
+          },
+        });
+      }
+      return;
+    }
+    let result: AnalysisResult | null = null;
+    if (notification.method === "job.done" && notification.params.result_id) {
+      result = await call<AnalysisResult>("result.get", { result_id: notification.params.result_id });
+      if (result) {
+        const done = result;
+        const revision = jobRevisions.get(jobId) ?? -1;
+        set((state) => ({
+          results: [done, ...state.results],
+          activeResultId: done.result_id,
+          resultRevisions: { ...state.resultRevisions, [done.result_id]: revision },
+          resultTimes: { ...state.resultTimes, [done.result_id]: Date.now() },
+          // PLSpredict has nothing to draw on the canvas, so show its tables.
+          view: done.kind === "pls.predict" ? "results" : state.view,
+        }));
+        void get().evaluateResult(done.result_id);
+      }
+    } else if (notification.method === "job.failed") {
+      const error = notification.params.error;
+      if (error?.code === "JOB_CANCELLED") set({ notice: "run.cancelled" });
+      else set({ error: { code: error?.code ?? "unknown", message: error?.message ?? "" } });
+    }
+    jobRevisions.delete(jobId);
+    if (get().job?.id === jobId) set({ job: null });
+    waiters.get(jobId)?.(result);
+    waiters.delete(jobId);
+  }
+
+  /** Apply a model change. `record` is false when the caller already made a checkpoint. */
+  async function applyModel(
+    constructs: ConstructSpec[],
+    paths: PathSpec[],
+    record = true,
+    wanted: ModerationSpec[] = get().moderations,
+    wantedHypotheses: HypothesisSpec[] = get().hypotheses,
+  ): Promise<void> {
+    if (record) remember();
+    const moderations = pruneModerations(wanted, constructs, paths);
+    const hypotheses = pruneHypotheses(wantedHypotheses, paths, moderations);
+    const previous = get().layout;
+    const known = new Set(constructs.map((construct) => construct.id));
+    const layout: Record<string, Point> = {};
+    let fallback: Record<string, Point> | null = null;
+    for (const construct of constructs) {
+      const existing = previous[construct.id];
+      if (existing) {
+        layout[construct.id] = existing;
+      } else {
+        fallback ??= autoLayout(constructs, paths);
+        layout[construct.id] = fallback[construct.id] ?? nextFreePosition(layout);
+      }
+    }
+    set((state) => {
+      const path = state.selectedPath;
+      const pathStillThere = path !== null && paths.some((p) => p.from === path.from && p.to === path.to);
+      return {
+        constructs,
+        paths,
+        moderations,
+        hypotheses,
+        layout,
+        modelRevision: state.modelRevision + 1,
+        selectedConstruct:
+          state.selectedConstruct && known.has(state.selectedConstruct) ? state.selectedConstruct : null,
+        selectedPath: pathStillThere ? path : null,
+      };
+    });
+    await validate();
+  }
+
+  return {
+    engine: "starting",
+    hello: null,
+    dataset: null,
+    sourceDataset: null,
+    transforms: [],
+    demographics: null,
+    dataPath: null,
+    missingMarkers: "-99",
+    constructs: [],
+    paths: [],
+    moderations: [],
+    hypotheses: [],
+    layout: {},
+    modelRevision: 0,
+    resultRevisions: {},
+    resultTimes: {},
+    selectedConstruct: null,
+    selectedPath: null,
+    editingConstruct: null,
+    tool: "select",
+    fitRequest: 0,
+    past: [],
+    future: [],
+    validation: null,
+    job: null,
+    results: [],
+    activeResultId: null,
+    interpretations: {},
+    recommendations: {},
+    narrativeText: "",
+    narrativeLang: "id",
+    projectPath: null,
+    projectUuid: null,
+    projectRevision: null,
+    projectConflict: null,
+    updateInfo: null,
+    view: "model",
+    error: null,
+    notice: null,
+
+    init: async () => {
+      if (!subscribed) {
+        subscribed = true;
+        window.semora.onNotification((notification) => void onNotification(notification));
+      }
+      const reply = await window.semora.call<Hello>("engine.hello");
+      if (reply.ok) {
+        set({ engine: "ready", hello: reply.result });
+        const upd = await window.semora.call<{
+          available: boolean;
+          current_version: string;
+          latest_version?: string;
+          notes?: string;
+          installer?: string;
+        }>("app.check_update", {});
+        if (upd.ok) set({ updateInfo: upd.result });
+      } else set({ engine: "failed", error: toError(reply.error) });
+    },
+
+    setMissingMarkers: (value) => set({ missingMarkers: value }),
+
+    importData: async (path, options) => {
+      const markers = get()
+        .missingMarkers.split(",")
+        .map((marker) => marker.trim())
+        .filter((marker) => marker.length > 0);
+      const dataset = await call<DatasetInfo>("data.import", {
+        path,
+        missing_markers: markers,
+        ...(options?.sheet !== undefined ? { sheet: options.sheet } : {}),
+        ...(options?.headerRow !== undefined ? { header_row: options.headerRow } : {}),
+      });
+      if (!dataset) return;
+      const sameColumns =
+        get()
+          .dataset?.columns.map((c) => c.name)
+          .join("\u0000") === dataset.columns.map((c) => c.name).join("\u0000");
+      // New data makes earlier results stale for the canvas, even if the model is unchanged.
+      set((state) => ({
+        dataset,
+        sourceDataset: dataset,
+        transforms: [],
+        demographics: null,
+        dataPath: path,
+        error: null,
+        modelRevision: state.modelRevision + 1,
+      }));
+      if (!sameColumns) {
+        await applyModel([], [], false);
+        set({ past: [], future: [] });
+      }
+    },
+
+    setTransforms: async (transforms) => {
+      const source = get().sourceDataset;
+      if (!source) return;
+      const dataset = await call<DatasetInfo>("data.transform", {
+        source_dataset_id: source.dataset_id,
+        operations: transforms,
+      });
+      if (!dataset) return;
+      // Changed data makes earlier results stale for the canvas.
+      set((state) => ({ dataset, transforms, modelRevision: state.modelRevision + 1 }));
+    },
+
+    setDemographics: (demographics) => set({ demographics }),
+
+    setHigherOrder: async (id, children) => {
+      const { constructs, paths } = get();
+      await applyModel(
+        constructs.map((c) => {
+          if (c.id !== id) return c;
+          const { higher_order: _old, ...rest } = c;
+          return children
+            ? { ...rest, indicators: [], higher_order: { children, method: "two_stage" as const } }
+            : rest;
+        }),
+        paths,
+      );
+    },
+
+    setModel: (constructs, paths) => applyModel(constructs, paths),
+
+    autoGroup: async () => {
+      const dataset = get().dataset;
+      if (!dataset) return;
+      remember();
+      set({ layout: {} });
+      await applyModel(autoGroup(dataset.columns), [], false);
+      set((state) => ({ fitRequest: state.fitRequest + 1 }));
+    },
+
+    autoLayout: () => {
+      remember();
+      set((state) => ({
+        layout: autoLayout(state.constructs, state.paths),
+        fitRequest: state.fitRequest + 1,
+      }));
+    },
+
+    addConstruct: async (name, indicators, position) => {
+      const { constructs, paths, layout } = get();
+      const id = uniqueId(name, constructs);
+      const construct = withMode({ id, indicators, mode: "reflective" });
+      remember();
+      set({ layout: { ...layout, [id]: position ?? nextFreePosition(layout) } });
+      await applyModel([...constructs, construct], paths, false);
+      set({ selectedConstruct: id, selectedPath: null });
+      return id;
+    },
+
+    addIndicators: async (id, indicators) => {
+      const { constructs, paths } = get();
+      const used = new Set(constructs.flatMap((construct) => construct.indicators));
+      const fresh = indicators.filter((indicator) => !used.has(indicator));
+      if (fresh.length === 0) return;
+      await applyModel(
+        constructs.map((construct) =>
+          construct.id === id
+            ? withMode({ ...construct, indicators: [...construct.indicators, ...fresh] })
+            : construct,
+        ),
+        paths,
+      );
+    },
+
+    removeIndicator: async (id, indicator) => {
+      const { constructs, paths } = get();
+      await applyModel(
+        constructs.map((construct) =>
+          construct.id === id
+            ? withMode({
+                ...construct,
+                indicators: construct.indicators.filter((i) => i !== indicator),
+              })
+            : construct,
+        ),
+        paths,
+      );
+    },
+
+    renameConstruct: async (id, name) => {
+      const { constructs, paths, layout } = get();
+      const wanted = name.trim();
+      set({ editingConstruct: null });
+      if (!wanted || wanted === id) return;
+      const next = uniqueId(
+        wanted,
+        constructs.filter((construct) => construct.id !== id),
+      );
+      remember();
+      const position = layout[id];
+      const moved = { ...layout };
+      delete moved[id];
+      if (position) moved[next] = position;
+      set({ layout: moved, selectedConstruct: next });
+      await applyModel(
+        constructs.map((construct) => (construct.id === id ? { ...construct, id: next } : construct)),
+        paths.map((path) => ({
+          from: path.from === id ? next : path.from,
+          to: path.to === id ? next : path.to,
+        })),
+        false,
+        get().moderations.map((m) => ({
+          ...m,
+          moderator: m.moderator === id ? next : m.moderator,
+          path: m.path.map((end) => (end === id ? next : end)),
+        })),
+        get().hypotheses.map((h) => ({ ...h, path: h.path?.map((end) => (end === id ? next : end)) })),
+      );
+      set({ selectedConstruct: next });
+    },
+
+    removeConstruct: async (id) => {
+      const { constructs, paths } = get();
+      await applyModel(
+        constructs.filter((construct) => construct.id !== id),
+        paths.filter((path) => path.from !== id && path.to !== id),
+      );
+    },
+
+    setMode: async (id, mode) => {
+      const { constructs, paths } = get();
+      await applyModel(
+        constructs.map((construct) => (construct.id === id ? { ...construct, mode } : construct)),
+        paths,
+      );
+    },
+
+    addPath: async (from, to) => {
+      const { constructs, paths } = get();
+      if (!from || !to || from === to) return;
+      if (paths.some((path) => path.from === from && path.to === to)) return;
+      await applyModel(constructs, [...paths, { from, to }]);
+    },
+
+    removePath: async (from, to) => {
+      const { constructs, paths } = get();
+      await applyModel(
+        constructs,
+        paths.filter((path) => !(path.from === from && path.to === to)),
+      );
+    },
+
+    addModeration: async (moderator, from, to, method = "two_stage") => {
+      const { constructs, paths, moderations } = get();
+      if (moderations.some((m) => m.moderator === moderator && m.path[0] === from && m.path[1] === to))
+        return;
+      const taken = new Set(moderations.map((m) => m.id));
+      let n = moderations.length + 1;
+      while (taken.has(`M${n}`)) n += 1;
+      await applyModel(constructs, paths, true, [
+        ...moderations,
+        { id: `M${n}`, moderator, path: [from, to], method },
+      ]);
+    },
+
+    removeModeration: async (id) => {
+      const { constructs, paths, moderations } = get();
+      await applyModel(
+        constructs,
+        paths,
+        true,
+        moderations.filter((m) => m.id !== id),
+      );
+    },
+
+    setHypotheses: async (hypotheses) => {
+      const { constructs, paths, moderations } = get();
+      await applyModel(constructs, paths, true, moderations, hypotheses);
+    },
+
+    moveConstruct: (id, position) => set((state) => ({ layout: { ...state.layout, [id]: position } })),
+
+    checkpoint: () => remember(),
+
+    undo: async () => {
+      const { past, future } = get();
+      const target = past[past.length - 1];
+      if (!target) return;
+      set({ past: past.slice(0, -1), future: [...future, snapshot()] });
+      await restore(target);
+    },
+
+    redo: async () => {
+      const { past, future } = get();
+      const target = future[future.length - 1];
+      if (!target) return;
+      set({ future: future.slice(0, -1), past: [...past, snapshot()] });
+      await restore(target);
+    },
+
+    selectConstruct: (id) =>
+      set((state) => ({ selectedConstruct: id, selectedPath: id ? null : state.selectedPath })),
+    selectPath: (path) =>
+      set((state) => ({ selectedPath: path, selectedConstruct: path ? null : state.selectedConstruct })),
+    setEditing: (id) => set({ editingConstruct: id }),
+    setTool: (tool) => set({ tool }),
+
+    run: async (kind, settings = {}) => {
+      const { dataset, constructs, paths, moderations, hypotheses, job, modelRevision } = get();
+      if (!dataset || job) return null;
+      set({ error: null, notice: null });
+      const demographics = get().demographics;
+      const {
+        groups: rawGroups,
+        pairs: rawPairs,
+        model2: rawModel2,
+        ...cleanSettings
+      } = settings as Record<string, unknown> & {
+        groups?: { variable: string; levels: string[] };
+        pairs?: { construct: string; indicators: string[]; global_item: string }[];
+        model2?: unknown;
+      };
+      const baseModel = toModelSpec(constructs, paths, moderations, hypotheses);
+      const model = rawGroups ? { ...baseModel, groups: rawGroups } : baseModel;
+      const params: Record<string, unknown> =
+        kind === "pls.redundancy"
+          ? { dataset_id: dataset.dataset_id, pairs: rawPairs ?? [], settings: cleanSettings }
+          : {
+              dataset_id: dataset.dataset_id,
+              model,
+              ...(rawModel2 ? { model2: rawModel2 } : {}),
+              settings: cleanSettings,
+              ...(kind === "data.describe" && demographics ? { demographics } : {}),
+            };
+      const started = await call<{ job_id: string }>(kind, params);
+      if (!started) return null;
+      jobRevisions.set(started.job_id, modelRevision);
+      set({ job: { id: started.job_id, kind, fraction: null, etaSeconds: null } });
+      return new Promise((resolve) => waiters.set(started.job_id, resolve));
+    },
+
+    cancel: async () => {
+      const job = get().job;
+      if (job) await call("job.cancel", { job_id: job.id });
+    },
+
+    selectResult: (id) => {
+      set({ activeResultId: id });
+      if (!get().interpretations[id]) void get().evaluateResult(id);
+    },
+    evaluateResult: async (id) => {
+      const res = await call<InterpretResult>("interpret.evaluate", { result_id: id, profile: "hair2022" });
+      if (res) {
+        set((state) => ({ interpretations: { ...state.interpretations, [id]: res } }));
+      }
+      await get().loadRecommendations(id, false);
+    },
+    loadRecommendations: async (id, withWhatIf = false) => {
+      const { dataset, constructs, paths, moderations, hypotheses } = get();
+      const params: Record<string, unknown> = { result_id: id };
+      if (withWhatIf && dataset) {
+        params.dataset_id = dataset.dataset_id;
+        params.model = toModelSpec(constructs, paths, moderations, hypotheses);
+      }
+      const rec = await call<RecommendResult>("interpret.recommend", params);
+      if (rec) {
+        set((state) => ({ recommendations: { ...state.recommendations, [id]: rec } }));
+      }
+    },
+    setNarrativeText: (text) => set({ narrativeText: text }),
+    generateNarrative: async (language, apaStrict = false) => {
+      const { results } = get();
+      if (results.length === 0) return;
+      const out = await call<NarrativeResult>("narrative.generate", {
+        result_ids: results.map((r) => r.result_id),
+        language,
+        apa_strict: apaStrict,
+      });
+      if (out) set({ narrativeText: out.text, narrativeLang: language });
+    },
+    exportDocx: async (title) => {
+      const { narrativeText, narrativeLang, results } = get();
+      const path = await window.semora.saveDocxFile();
+      if (!path) return;
+      const res = await call<{ path: string }>("export.docx", {
+        path,
+        title,
+        narrative_text: narrativeText,
+        language: narrativeLang,
+        result_ids: results.map((r) => r.result_id),
+      });
+      if (res) set({ notice: "narrative.exported" });
+    },
+    exportXlsx: async () => {
+      const { results } = get();
+      if (results.length === 0) return;
+      const path = await window.semora.saveXlsxFile();
+      if (!path) return;
+      const res = await call<{ path: string }>("export.xlsx", {
+        path,
+        result_ids: results.map((r) => r.result_id),
+      });
+      if (res) set({ notice: "results.exported_xlsx" });
+    },
+    exportDiagnostics: async (includeData) => {
+      const { dataset, constructs, paths } = get();
+      const path = await window.semora.saveDiagnosticsFile();
+      if (!path) return;
+      const res = await call<{ path: string }>("diagnostics.export", {
+        path,
+        include_data: includeData,
+        dataset_id: dataset?.dataset_id ?? null,
+        model: { constructs, paths, moderations: get().moderations, hypotheses: get().hypotheses },
+      });
+      if (res) set({ notice: "diagnostics.exported" });
+    },
+    saveProject: async (saveAs = false, forceOverwrite = false) => {
+      const {
+        projectPath,
+        projectUuid,
+        projectRevision,
+        dataset,
+        sourceDataset,
+        transforms,
+        constructs,
+        paths,
+        layout,
+        results,
+        narrativeText,
+        narrativeLang,
+      } = get();
+      const target = !saveAs && projectPath ? projectPath : await window.semora.saveProjectFile();
+      if (!target) return;
+      const reply = await window.semora.call<ProjectSaveResult>("project.save", {
+        path: target,
+        project_uuid: projectUuid,
+        expected_revision: projectRevision,
+        overwrite: saveAs || forceOverwrite,
+        dataset_id: dataset?.dataset_id ?? null,
+        source_dataset_id: sourceDataset?.dataset_id ?? null,
+        transforms,
+        model: { constructs, paths, moderations: get().moderations, hypotheses: get().hypotheses, layout },
+        result_ids: results.map((r) => r.result_id),
+        narrative: narrativeText ? { language: narrativeLang, text: narrativeText } : null,
+      });
+      if (!reply.ok) {
+        if (reply.error.dataCode === "PROJECT_CONFLICT") {
+          set({ projectConflict: { path: target }, error: null });
+          return;
+        }
+        set({ error: toError(reply.error) });
+        return;
+      }
+      set({
+        projectPath: reply.result.path,
+        projectUuid: reply.result.project_uuid,
+        projectRevision: reply.result.revision,
+        projectConflict: null,
+        notice: "project.saved",
+      });
+    },
+    dismissConflict: () => set({ projectConflict: null }),
+    openProject: async (path) => {
+      const loaded = await call<
+        ProjectOpenResult & {
+          source_dataset?: DatasetInfo | null;
+          transforms?: TransformOperation[];
+          lock_warning?: { user?: string; host?: string } | null;
+        }
+      >("project.open", { path });
+      if (!loaded) return;
+      const revs: Record<string, number> = {};
+      const times: Record<string, number> = {};
+      for (const r of loaded.results) {
+        revs[r.result_id] = 1;
+        times[r.result_id] = Date.now();
+      }
+      set({
+        projectPath: loaded.path,
+        projectUuid: loaded.manifest.project_uuid,
+        projectRevision: loaded.manifest.revision,
+        projectConflict: null,
+        dataset: loaded.dataset,
+        sourceDataset: loaded.source_dataset ?? loaded.dataset,
+        transforms: loaded.transforms ?? [],
+        demographics: null,
+        dataPath: loaded.dataset?.file ?? null,
+        constructs: loaded.model.constructs ?? [],
+        paths: loaded.model.paths ?? [],
+        moderations: loaded.model.moderations ?? [],
+        hypotheses: loaded.model.hypotheses ?? [],
+        layout: loaded.model.layout ?? {},
+        modelRevision: 1,
+        results: loaded.results,
+        activeResultId: loaded.results[0]?.result_id ?? null,
+        resultRevisions: revs,
+        resultTimes: times,
+        interpretations: {},
+        recommendations: {},
+        narrativeText: loaded.narrative?.text ?? "",
+        narrativeLang: loaded.narrative?.language === "en" ? "en" : "id",
+        selectedConstruct: null,
+        selectedPath: null,
+        past: [],
+        future: [],
+        fitRequest: get().fitRequest + 1,
+        notice: loaded.lock_warning ? "project.lock_warning" : "project.opened",
+      });
+      await validate();
+      if (loaded.results[0]) void get().evaluateResult(loaded.results[0].result_id);
+    },
+    setView: (view) => set({ view }),
+    dismiss: () => set({ error: null, notice: null }),
+  };
+});

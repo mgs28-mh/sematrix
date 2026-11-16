@@ -1,0 +1,91 @@
+{
+  "source": {
+    "title": "A Primer on PLS-SEM (3rd ed.), case study chapters published by SmartPLS",
+    "software": "SmartPLS 4 (Ringle, Wende, & Becker, 2022)",
+    "dataset": "Corporate reputation, n = 344 (seminr::corp_rep_data), missing marker -99, mean replacement",
+    "settings": "path weighting, max 3000 iterations, stop criterion 1e-7",
+    "urls": {
+      "chap3": "https://www.smartpls.com/primer-book-case-studies/primer_3e_chap3_case_new.pdf",
+      "chap4": "https://www.smartpls.com/primer-book-case-studies/primer_3e_chap4_case_new.pdf",
+      "chap5": "https://www.smartpls.com/primer-book-case-studies/primer_3e_chap5_case_new.pdf",
+      "chap6": "https://www.smartpls.com/primer-book-case-studies/primer_3e_chap6_case_new.pdf",
+      "chap7": "https://www.smartpls.com/primer-book-case-studies/primer_3e_chap7_case_new.pdf"
+    },
+    "retrieved": "2026-11-14",
+    "printed_decimals": 3
+  },
+  "simple_model": {
+    "where": "chap3, text after Exhibit A3.6",
+    "paths": {"CUSA->CUSL": 0.504, "LIKE->CUSL": 0.342, "COMP->CUSL": 0.009},
+    "r2": {"CUSL": 0.562, "CUSA": 0.295}
+  },
+  "reflective": {
+    "where": "chap4, Exhibit 4.10 and text",
+    "loadings": {
+      "comp_1": 0.858, "comp_2": 0.798, "comp_3": 0.818,
+      "cusl_1": 0.833, "cusl_2": 0.917, "cusl_3": 0.843,
+      "like_1": 0.879, "like_2": 0.870, "like_3": 0.843
+    },
+    "ave": {"COMP": 0.681, "CUSL": 0.748, "LIKE": 0.747},
+    "alpha": {"COMP": 0.776, "CUSL": 0.831, "LIKE": 0.831},
+    "rho_a": {"COMP": 0.832, "CUSL": 0.839, "LIKE": 0.836},
+    "rho_c": {"COMP": 0.865, "CUSL": 0.899, "LIKE": 0.899},
+    "sqrt_ave": {"COMP": 0.825, "CUSL": 0.865, "LIKE": 0.864},
+    "htmt": {"CUSA-COMP": 0.465}
+  },
+  "formative": {
+    "where": "chap5, results summary table (10,000 subsamples, bias-corrected CI)",
+    "columns": ["weight", "loading", "t", "p"],
+    "indicators": {
+      "attr_1": [0.414, 0.755, 5.884, 0.000], "attr_2": [0.201, 0.506, 3.070, 0.002],
+      "attr_3": [0.658, 0.891, 10.391, 0.000],
+      "csor_1": [0.306, 0.771, 3.638, 0.000], "csor_2": [0.037, 0.571, 0.550, 0.583],
+      "csor_3": [0.406, 0.838, 4.688, 0.000], "csor_4": [0.080, 0.617, 1.062, 0.288],
+      "csor_5": [0.416, 0.848, 4.700, 0.000],
+      "perf_1": [0.468, 0.846, 6.785, 0.000], "perf_2": [0.177, 0.690, 2.616, 0.009],
+      "perf_3": [0.194, 0.573, 3.447, 0.001], "perf_4": [0.340, 0.717, 4.854, 0.000],
+      "perf_5": [0.199, 0.638, 2.946, 0.003],
+      "qual_1": [0.202, 0.741, 3.330, 0.001], "qual_2": [0.041, 0.570, 0.787, 0.431],
+      "qual_3": [0.106, 0.749, 1.689, 0.091], "qual_4": [-0.005, 0.664, 0.084, 0.933],
+      "qual_5": [0.160, 0.787, 2.769, 0.006], "qual_6": [0.398, 0.856, 6.146, 0.000],
+      "qual_7": [0.229, 0.722, 4.000, 0.000], "qual_8": [0.190, 0.627, 3.192, 0.001]
+    },
+    "max_vif_indicator": 2.269
+  },
+  "extended_model": {
+    "where": "chap6, Exhibits A6.7-A6.12 and text; bootstrap 10,000 subsamples, percentile, two-tailed, fixed seed",
+    "columns": ["estimate", "t", "p", "ci_bc_lo", "ci_bc_hi"],
+    "paths": {
+      "ATTR->COMP": [0.086, 1.579, 0.114, -0.016, 0.195], "ATTR->LIKE": [0.167, 2.666, 0.008, 0.044, 0.292],
+      "COMP->CUSA": [0.146, 2.173, 0.030, 0.012, 0.279], "COMP->CUSL": [0.006, 0.103, 0.918, -0.100, 0.114],
+      "CSOR->COMP": [0.059, 1.086, 0.278, -0.048, 0.164], "CSOR->LIKE": [0.178, 3.200, 0.001, 0.067, 0.284],
+      "CUSA->CUSL": [0.505, 11.960, 0.000, 0.420, 0.584], "LIKE->CUSA": [0.436, 7.381, 0.000, 0.316, 0.545],
+      "LIKE->CUSL": [0.344, 6.207, 0.000, 0.236, 0.451], "PERF->COMP": [0.295, 4.457, 0.000, 0.162, 0.418],
+      "PERF->LIKE": [0.117, 1.684, 0.092, -0.022, 0.252], "QUAL->COMP": [0.430, 6.400, 0.000, 0.299, 0.558],
+      "QUAL->LIKE": [0.380, 5.834, 0.000, 0.246, 0.500]
+    },
+    "indirect_note": "Exhibit A6.8 is titled total effects; for COMP->CUSL and LIKE->CUSL the printed values are the indirect effects (see chap7, Exhibit A7.2).",
+    "total_indirect": {
+      "ATTR->CUSA": [0.086, 2.817, 0.005, 0.029, 0.149], "ATTR->CUSL": [0.101, 2.740, 0.006, 0.030, 0.176],
+      "COMP->CUSL": [0.074, 2.117, 0.034, 0.006, 0.145], "CSOR->CUSA": [0.086, 3.142, 0.002, 0.035, 0.143],
+      "CSOR->CUSL": [0.105, 3.107, 0.002, 0.042, 0.175], "LIKE->CUSL": [0.220, 6.282, 0.000, 0.153, 0.292],
+      "PERF->CUSA": [0.094, 2.454, 0.014, 0.016, 0.168], "PERF->CUSL": [0.089, 2.034, 0.042, -0.001, 0.174],
+      "QUAL->CUSA": [0.228, 6.189, 0.000, 0.155, 0.301], "QUAL->CUSL": [0.248, 5.788, 0.000, 0.160, 0.331]
+    },
+    "r2": {"COMP": 0.631, "CUSL": 0.562, "LIKE": 0.558, "CUSA": 0.292},
+    "f2": {"LIKE->CUSA": 0.159, "LIKE->CUSL": 0.138, "COMP->CUSA": 0.018, "COMP->CUSL": 0.000},
+    "bic": {"CUSL": -261.602},
+    "plspredict": {
+      "settings": "10 folds, 10 repetitions, fixed seed",
+      "rmse_pls": {"cusl_1": 1.300, "cusl_2": 1.523, "cusl_3": 1.531},
+      "rmse_lm": {"cusl_1": 1.310, "cusl_2": 1.542, "cusl_3": 1.569}
+    }
+  },
+  "moderation": {
+    "where": "chap7, Exhibit A7.4 and text; extended model plus SC (switch_1..switch_4), two-stage",
+    "paths": {"CUSA*SC->CUSL": -0.071, "CUSA->CUSL": 0.467},
+    "sc": {"ave": 0.705, "rho_a": 0.858},
+    "interaction_p": 0.024,
+    "interaction_ci_bc": [-0.134, -0.010]
+  }
+}

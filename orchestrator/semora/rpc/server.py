@@ -1,0 +1,659 @@
+"""JSON-RPC 2.0 server over NDJSON (docs/09-rpc-api.md)."""
+
+from __future__ import annotations
+
+import dataclasses
+import json
+import logging
+import math
+import threading
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+from semora import __version__
+from semora.analysis import (
+    run_cb_invariance,
+    run_cb_sem,
+    run_describe,
+    run_pls,
+    run_pls_bootstrap,
+    run_pls_cvpat,
+    run_pls_mga,
+    run_pls_plsc,
+    run_pls_plsc_bootstrap,
+    run_pls_predict,
+    run_pls_redundancy,
+)
+from semora.data.importers import Dataset, import_data
+from semora.data.transform import transform_dataset
+from semora.diagnostics import export_diagnostics
+from semora.errors import ModelError, SemoraError
+from semora.export.docx_export import export_docx
+from semora.export.xlsx_export import export_xlsx
+from semora.interpret.engine import evaluate_result
+from semora.interpret.recommend import generate_recommendations
+from semora.jobs.queue import JobFn, JobManager
+from semora.jobs.rworker_client import RWorker
+from semora.model.spec import ModelSpec
+from semora.model.syntax import from_lavaan_syntax, to_lavaan_syntax
+from semora.model.validate import validate_pls
+from semora.narrative.generator import generate_narrative
+from semora.paths import rscript_path, rworker_dir
+from semora.project import open_project, save_project
+from semora.settings import BootstrapSettings, CbSettings, PlsSettings, PredictSettings
+from semora.update_check import check_shared_update
+
+log = logging.getLogger("semora.rpc")
+
+PROTOCOL_VERSION = 1
+CAPABILITIES = [
+    "data.import:csv",
+    "data.import:xlsx",
+    "data.import:sav",
+    "data.preview",
+    "data.describe",
+    "data.transform",
+    "model.validate:pls",
+    "pls.run",
+    "pls.bootstrap",
+    "pls.predict",
+    "pls.plsc",
+    "pls.plsc_bootstrap",
+    "pls.mga",
+    "interpret.evaluate",
+    "narrative.generate",
+    "export.docx",
+    "export.xlsx",
+    "project.save",
+    "project.open",
+    "diagnostics.export",
+]
+
+PARSE_ERROR = -32700
+INVALID_REQUEST = -32600
+METHOD_NOT_FOUND = -32601
+INVALID_PARAMS = -32602
+APP_ERROR = -32000
+
+
+class RpcError(Exception):
+    def __init__(self, code: int, message: str, data: dict[str, Any] | None = None) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.data = data
+
+
+def _clean(value: Any) -> Any:
+    """JSON has no NaN/Infinity: they become null, like `NA` from R."""
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    if isinstance(value, dict):
+        return {k: _clean(v) for k, v in value.items()}
+    if isinstance(value, list | tuple):
+        return [_clean(v) for v in value]
+    return value
+
+
+def _settings[T](cls: type[T], raw: dict[str, Any]) -> T:
+    """Build a settings dataclass from the fields of `raw` that belong to it."""
+    names = {f.name for f in dataclasses.fields(cls)}  # type: ignore[arg-type]
+    try:
+        return cls(**{k: v for k, v in raw.items() if k in names})
+    except TypeError as exc:
+        raise SemoraError("SETTING_INVALID", str(exc)) from exc
+
+
+class Server:
+    """Dispatches requests. Heavy methods return a job id and report through notifications."""
+
+    def __init__(
+        self,
+        send: Callable[[dict[str, Any]], None],
+        worker_factory: Callable[[], RWorker] | None = None,
+        tmp_dir: Path | None = None,
+    ) -> None:
+        self._send = send
+        self._tmp_dir = tmp_dir
+        self._lock = threading.Lock()
+        self._datasets: dict[str, Dataset] = {}
+        self._results: dict[str, dict[str, Any]] = {}
+        self.running = True
+        factory = worker_factory or (lambda: RWorker(rscript_path(), rworker_dir()))
+        self._jobs = JobManager(factory, self._notify, self._store_result)
+        self._methods: dict[str, Callable[[dict[str, Any]], Any]] = {
+            "engine.hello": self._hello,
+            "engine.shutdown": self._shutdown,
+            "data.import": self._data_import,
+            "data.preview": self._data_preview,
+            "data.describe": self._data_describe,
+            "data.transform": self._data_transform,
+            "model.validate": self._model_validate,
+            "pls.run": self._pls_run,
+            "pls.bootstrap": self._pls_bootstrap,
+            "pls.predict": self._pls_predict,
+            "pls.plsc": self._pls_plsc,
+            "pls.plsc_bootstrap": self._pls_plsc_bootstrap,
+            "pls.mga": self._pls_mga,
+            "pls.redundancy": self._pls_redundancy,
+            "pls.cvpat": self._pls_cvpat,
+            "cb.run": self._cb_run,
+            "cb.invariance": self._cb_invariance,
+            "model.to_lavaan": self._model_to_lavaan,
+            "model.from_lavaan": self._model_from_lavaan,
+            "job.cancel": self._job_cancel,
+            "result.get": self._result_get,
+            "result.release": self._result_release,
+            "interpret.evaluate": self._interpret_evaluate,
+            "interpret.recommend": self._interpret_recommend,
+            "narrative.generate": self._narrative_generate,
+            "export.docx": self._export_docx,
+            "export.xlsx": self._export_xlsx,
+            "project.save": self._project_save,
+            "project.open": self._project_open,
+            "diagnostics.export": self._diagnostics_export,
+            "app.check_update": self._app_check_update,
+        }
+
+    # ---- transport -------------------------------------------------------------------------
+
+    def handle_line(self, line: str) -> None:
+        """Handle one request line. Never raises: every failure becomes a JSON-RPC error."""
+        request_id: Any = None
+        try:
+            try:
+                request = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise RpcError(PARSE_ERROR, "Parse error") from exc
+            if not isinstance(request, dict) or request.get("jsonrpc") != "2.0":
+                raise RpcError(INVALID_REQUEST, "Invalid Request")
+            request_id = request.get("id")
+            method = request.get("method")
+            params = request.get("params", {})
+            if not isinstance(method, str) or not isinstance(params, dict):
+                raise RpcError(INVALID_REQUEST, "Invalid Request")
+            handler = self._methods.get(method)
+            if handler is None:
+                raise RpcError(METHOD_NOT_FOUND, f"Method not found: {method}")
+            result = handler(params)
+            if "id" in request:
+                self._send({"jsonrpc": "2.0", "id": request_id, "result": _clean(result)})
+        except RpcError as exc:
+            self._error(request_id, exc.code, exc.message, exc.data)
+        except SemoraError as exc:
+            self._error(
+                request_id,
+                APP_ERROR,
+                exc.message,
+                {"code": exc.code, "detail": exc.detail},
+            )
+        except Exception as exc:  # noqa: BLE001 - the server must survive any handler bug
+            log.exception("rpc.handler_crashed")
+            self._error(request_id, APP_ERROR, str(exc), {"code": "INTERNAL_ERROR"})
+
+    def close(self) -> None:
+        self.running = False
+        self._jobs.shutdown()
+
+    def _error(self, request_id: Any, code: int, message: str, data: dict[str, Any] | None) -> None:
+        error: dict[str, Any] = {"code": code, "message": message}
+        if data is not None:
+            error["data"] = data
+        self._send({"jsonrpc": "2.0", "id": request_id, "error": error})
+
+    def _notify(self, method: str, params: dict[str, Any]) -> None:
+        self._send({"jsonrpc": "2.0", "method": method, "params": _clean(params)})
+
+    def _store_result(self, result: dict[str, Any]) -> str:
+        with self._lock:
+            self._results[result["result_id"]] = result
+        return str(result["result_id"])
+
+    # ---- helpers ---------------------------------------------------------------------------
+
+    @staticmethod
+    def _param(params: dict[str, Any], name: str, kind: type | tuple[type, ...]) -> Any:
+        if name not in params or not isinstance(params[name], kind):
+            raise RpcError(INVALID_PARAMS, f"Invalid params: {name}")
+        return params[name]
+
+    def _dataset(self, params: dict[str, Any]) -> Dataset:
+        dataset_id = self._param(params, "dataset_id", str)
+        with self._lock:
+            dataset = self._datasets.get(dataset_id)
+        if dataset is None:
+            raise SemoraError("DATA_NOT_FOUND", f"unknown dataset: {dataset_id}")
+        return dataset
+
+    def _submit(
+        self, kind: str, params: dict[str, Any], make: Callable[..., JobFn]
+    ) -> dict[str, str]:
+        dataset = self._dataset(params)
+        spec = ModelSpec.from_dict(self._param(params, "model", dict))
+        validate_pls(spec)
+        settings = params.get("settings", {})
+        if not isinstance(settings, dict):
+            raise RpcError(INVALID_PARAMS, "Invalid params: settings")
+        return {"job_id": self._jobs.submit(kind, make(dataset, spec, settings))}
+
+    # ---- methods ---------------------------------------------------------------------------
+
+    def _hello(self, params: dict[str, Any]) -> dict[str, Any]:
+        versions = self._jobs.ensure_worker().versions
+        return {
+            "app_version": __version__,
+            "protocol_version": PROTOCOL_VERSION,
+            "r_version": versions.get("r"),
+            "r_packages": versions.get("packages", {}),
+            "capabilities": CAPABILITIES,
+        }
+
+    def _shutdown(self, params: dict[str, Any]) -> dict[str, bool]:
+        self.running = False
+        return {"ok": True}
+
+    def _data_import(self, params: dict[str, Any]) -> dict[str, Any]:
+        path = Path(self._param(params, "path", str))
+        dataset = import_data(
+            path,
+            missing_markers=params.get("missing_markers"),
+            delimiter=params.get("delimiter"),
+            decimal=params.get("decimal"),
+            sheet=params.get("sheet"),
+            header_row=int(params.get("header_row", 0)),
+        )
+        with self._lock:
+            self._datasets[dataset.id] = dataset
+        return {"dataset_id": dataset.id, **dataset.meta}
+
+    def _data_preview(self, params: dict[str, Any]) -> dict[str, Any]:
+        dataset = self._dataset(params)
+        offset = max(0, int(params.get("offset", 0)))
+        limit = max(1, min(200, int(params.get("limit", 50))))
+        slice_df = dataset.frame.iloc[offset : offset + limit]
+        rows = [
+            [None if v is None else v for v in row]
+            for row in slice_df.where(slice_df.notna(), None).values.tolist()
+        ]
+        return {
+            "total_rows": int(len(dataset.frame)),
+            "offset": offset,
+            "limit": limit,
+            "columns": dataset.meta["columns"],
+            "rows": rows,
+        }
+
+    def _data_describe(self, params: dict[str, Any]) -> dict[str, str]:
+        dataset = self._dataset(params)
+        columns = self._names(params, "columns")
+        demographics = self._names(params, "demographics")
+        return {
+            "job_id": self._jobs.submit(
+                "data.describe",
+                lambda worker, _progress: run_describe(
+                    worker, dataset.frame, columns, tmp_dir=self._tmp_dir, demographics=demographics
+                ),
+            )
+        }
+
+    @staticmethod
+    def _names(params: dict[str, Any], name: str) -> list[str] | None:
+        value = params.get(name)
+        if value is not None and not (
+            isinstance(value, list) and all(isinstance(c, str) for c in value)
+        ):
+            raise RpcError(INVALID_PARAMS, f"Invalid params: {name}")
+        return value
+
+    def _data_transform(self, params: dict[str, Any]) -> dict[str, Any]:
+        """New dataset = the source (root) dataset with all `operations` applied (docs/06)."""
+        source = self._dataset({"dataset_id": self._param(params, "source_dataset_id", str)})
+        operations = self._param(params, "operations", list)
+        if not all(isinstance(op, dict) for op in operations):
+            raise RpcError(INVALID_PARAMS, "Invalid params: operations")
+        try:
+            dataset = transform_dataset(source, operations)
+        except KeyError as exc:
+            raise SemoraError("DATA_TRANSFORM_INVALID", f"operation is missing {exc}") from exc
+        with self._lock:
+            self._datasets[dataset.id] = dataset
+        return {"dataset_id": dataset.id, **dataset.meta}
+
+    def _model_validate(self, params: dict[str, Any]) -> dict[str, Any]:
+        try:
+            validate_pls(ModelSpec.from_dict(self._param(params, "model", dict)))
+        except ModelError as exc:
+            return {"valid": False, "errors": [{"code": exc.code, "message": exc.message}]}
+        return {"valid": True, "errors": []}
+
+    def _pls_run(self, params: dict[str, Any]) -> dict[str, str]:
+        def make(dataset: Dataset, spec: ModelSpec, settings: dict[str, Any]) -> JobFn:
+            pls = _settings(PlsSettings, settings)
+            return lambda worker, _progress: run_pls(
+                worker, dataset.frame, spec, pls, tmp_dir=self._tmp_dir
+            )
+
+        return self._submit("pls.run", params, make)
+
+    def _pls_bootstrap(self, params: dict[str, Any]) -> dict[str, str]:
+        def make(dataset: Dataset, spec: ModelSpec, settings: dict[str, Any]) -> JobFn:
+            pls = _settings(PlsSettings, settings)
+            boot = _settings(BootstrapSettings, settings)
+            return lambda worker, progress: run_pls_bootstrap(
+                worker, dataset.frame, spec, pls, boot, tmp_dir=self._tmp_dir, on_progress=progress
+            )
+
+        return self._submit("pls.bootstrap", params, make)
+
+    def _pls_predict(self, params: dict[str, Any]) -> dict[str, str]:
+        def make(dataset: Dataset, spec: ModelSpec, settings: dict[str, Any]) -> JobFn:
+            pls = _settings(PlsSettings, settings)
+            predict = _settings(PredictSettings, settings)
+            return lambda worker, _progress: run_pls_predict(
+                worker, dataset.frame, spec, pls, predict, tmp_dir=self._tmp_dir
+            )
+
+        return self._submit("pls.predict", params, make)
+
+    def _pls_plsc(self, params: dict[str, Any]) -> dict[str, str]:
+        def make(dataset: Dataset, spec: ModelSpec, settings: dict[str, Any]) -> JobFn:
+            pls = _settings(PlsSettings, settings)
+            return lambda worker, _progress: run_pls_plsc(
+                worker, dataset.frame, spec, pls, tmp_dir=self._tmp_dir
+            )
+
+        return self._submit("pls.plsc", params, make)
+
+    def _pls_plsc_bootstrap(self, params: dict[str, Any]) -> dict[str, str]:
+        def make(dataset: Dataset, spec: ModelSpec, settings: dict[str, Any]) -> JobFn:
+            pls = _settings(PlsSettings, settings)
+            boot = _settings(BootstrapSettings, settings)
+            return lambda worker, progress: run_pls_plsc_bootstrap(
+                worker, dataset.frame, spec, pls, boot, tmp_dir=self._tmp_dir, on_progress=progress
+            )
+
+        return self._submit("pls.plsc_bootstrap", params, make)
+
+    def _pls_mga(self, params: dict[str, Any]) -> dict[str, str]:
+        def make(dataset: Dataset, spec: ModelSpec, settings: dict[str, Any]) -> JobFn:
+            pls = _settings(PlsSettings, settings)
+            boot = _settings(BootstrapSettings, settings)
+            return lambda worker, progress: run_pls_mga(
+                worker, dataset.frame, spec, pls, boot, tmp_dir=self._tmp_dir, on_progress=progress
+            )
+
+        return self._submit("pls.mga", params, make)
+
+    def _pls_redundancy(self, params: dict[str, Any]) -> dict[str, str]:
+        dataset = self._dataset(params)
+        pairs = self._param(params, "pairs", list)
+        if not all(isinstance(p, dict) for p in pairs):
+            raise RpcError(INVALID_PARAMS, "Invalid params: pairs")
+        settings = params.get("settings", {})
+        if not isinstance(settings, dict):
+            raise RpcError(INVALID_PARAMS, "Invalid params: settings")
+        pls = _settings(PlsSettings, settings)
+        return {
+            "job_id": self._jobs.submit(
+                "pls.redundancy",
+                lambda worker, _progress: run_pls_redundancy(
+                    worker, dataset.frame, pairs, pls, tmp_dir=self._tmp_dir
+                ),
+            )
+        }
+
+    def _pls_cvpat(self, params: dict[str, Any]) -> dict[str, str]:
+        dataset = self._dataset(params)
+        spec1 = ModelSpec.from_dict(self._param(params, "model", dict))
+        spec2 = ModelSpec.from_dict(self._param(params, "model2", dict))
+        settings = params.get("settings", {})
+        if not isinstance(settings, dict):
+            raise RpcError(INVALID_PARAMS, "Invalid params: settings")
+        pls = _settings(PlsSettings, settings)
+        predict = _settings(PredictSettings, settings)
+        return {
+            "job_id": self._jobs.submit(
+                "pls.cvpat",
+                lambda worker, _progress: run_pls_cvpat(
+                    worker, dataset.frame, spec1, spec2, pls, predict, tmp_dir=self._tmp_dir
+                ),
+            )
+        }
+
+    def _cb_run(self, params: dict[str, Any]) -> dict[str, str]:
+        dataset = self._dataset(params)
+        spec = ModelSpec.from_dict(self._param(params, "model", dict))
+        settings = params.get("settings", {})
+        if not isinstance(settings, dict):
+            raise RpcError(INVALID_PARAMS, "Invalid params: settings")
+        cb = _settings(CbSettings, settings)
+        return {
+            "job_id": self._jobs.submit(
+                "cb.run",
+                lambda worker, _progress: run_cb_sem(
+                    worker, dataset.frame, spec, cb, tmp_dir=self._tmp_dir
+                ),
+            )
+        }
+
+    def _cb_invariance(self, params: dict[str, Any]) -> dict[str, str]:
+        dataset = self._dataset(params)
+        spec = ModelSpec.from_dict(self._param(params, "model", dict))
+        settings = params.get("settings", {})
+        if not isinstance(settings, dict):
+            raise RpcError(INVALID_PARAMS, "Invalid params: settings")
+        cb = _settings(CbSettings, settings)
+        return {
+            "job_id": self._jobs.submit(
+                "cb.invariance",
+                lambda worker, _progress: run_cb_invariance(
+                    worker, dataset.frame, spec, cb, tmp_dir=self._tmp_dir
+                ),
+            )
+        }
+
+    def _model_to_lavaan(self, params: dict[str, Any]) -> dict[str, str]:
+        spec = ModelSpec.from_dict(self._param(params, "model", dict))
+        return {"syntax": to_lavaan_syntax(spec)}
+
+    def _model_from_lavaan(self, params: dict[str, Any]) -> dict[str, Any]:
+        syntax = self._param(params, "syntax", str)
+        spec = from_lavaan_syntax(syntax)
+        return {
+            "version": spec.version,
+            "paradigm": spec.paradigm,
+            "constructs": [
+                {"id": c.id, "indicators": list(c.indicators), "mode": c.mode}
+                for c in spec.constructs
+            ],
+            "paths": [{"from": p.source, "to": p.target} for p in spec.paths],
+        }
+
+    def _job_cancel(self, params: dict[str, Any]) -> dict[str, bool]:
+        return {"cancelled": self._jobs.cancel(self._param(params, "job_id", str))}
+
+    def _result_get(self, params: dict[str, Any]) -> dict[str, Any]:
+        result_id = self._param(params, "result_id", str)
+        with self._lock:
+            result = self._results.get(result_id)
+        if result is None:
+            raise SemoraError("RESULT_NOT_FOUND", f"unknown result: {result_id}")
+        wanted = params.get("tables")
+        if wanted is None:
+            return result
+        if not isinstance(wanted, list):
+            raise RpcError(INVALID_PARAMS, "Invalid params: tables")
+        missing = [name for name in wanted if name not in result["tables"]]
+        if missing:
+            raise SemoraError("RESULT_TABLE_NOT_FOUND", f"no such table: {', '.join(missing)}")
+        return {**result, "tables": {name: result["tables"][name] for name in wanted}}
+
+    def _result_release(self, params: dict[str, Any]) -> dict[str, bool]:
+        result_id = self._param(params, "result_id", str)
+        with self._lock:
+            return {"released": self._results.pop(result_id, None) is not None}
+
+    def _interpret_evaluate(self, params: dict[str, Any]) -> dict[str, Any]:
+        result_id = self._param(params, "result_id", str)
+        profile = str(params.get("profile", "hair2022"))
+        with self._lock:
+            result = self._results.get(result_id)
+        if result is None:
+            raise SemoraError("RESULT_NOT_FOUND", f"unknown result: {result_id}")
+        return evaluate_result(result, profile_name=profile)
+
+    def _interpret_recommend(self, params: dict[str, Any]) -> dict[str, Any]:
+        result_id = self._param(params, "result_id", str)
+        with self._lock:
+            result = self._results.get(result_id)
+        if result is None:
+            raise SemoraError("RESULT_NOT_FOUND", f"unknown result: {result_id}")
+        htmt_threshold = float(params.get("htmt_threshold", 0.85))
+        dataset_id = params.get("dataset_id")
+        raw_model = params.get("model")
+        if isinstance(dataset_id, str) and isinstance(raw_model, dict):
+            dataset = self._dataset({"dataset_id": dataset_id})
+            spec = ModelSpec.from_dict(raw_model)
+            worker = RWorker(rscript_path(), rworker_dir())
+            try:
+                return generate_recommendations(
+                    result,
+                    worker=worker,
+                    data=dataset.frame,
+                    spec=spec,
+                    tmp_dir=self._tmp_dir,
+                    htmt_threshold=htmt_threshold,
+                )
+            finally:
+                worker.close()
+        return generate_recommendations(result, htmt_threshold=htmt_threshold)
+
+    def _narrative_generate(self, params: dict[str, Any]) -> dict[str, str]:
+        result_ids = self._param(params, "result_ids", list)
+        language = str(params.get("language", "id"))
+        apa_strict = bool(params.get("apa_strict", False))
+        decimal_sep = str(params.get("decimal_sep", "."))
+        with self._lock:
+            results = [self._results[rid] for rid in result_ids if rid in self._results]
+        if not results:
+            raise SemoraError("RESULT_NOT_FOUND", "no matching results")
+        return generate_narrative(
+            results,
+            language=language,
+            apa_strict=apa_strict,
+            decimal_sep=decimal_sep,
+        )
+
+    def _export_docx(self, params: dict[str, Any]) -> dict[str, str]:
+        path = Path(self._param(params, "path", str))
+        title = str(params.get("title", "Laporan Analisis SEMora"))
+        narrative_text = str(params.get("narrative_text", ""))
+        result_ids = params.get("result_ids", [])
+        with self._lock:
+            results = [self._results[rid] for rid in result_ids if rid in self._results]
+        out = export_docx(
+            path,
+            title=title,
+            narrative_text=narrative_text,
+            results=results,
+            language=str(params.get("language", "id")),
+            decimal_sep=str(params.get("decimal_sep", ".")),
+            apa_strict=bool(params.get("apa_strict", False)),
+        )
+        return {"path": str(out)}
+
+    def _export_xlsx(self, params: dict[str, Any]) -> dict[str, str]:
+        path = Path(self._param(params, "path", str))
+        result_ids = params.get("result_ids", [])
+        with self._lock:
+            results = [self._results[rid] for rid in result_ids if rid in self._results]
+        out = export_xlsx(path, results=results)
+        return {"path": str(out)}
+
+    def _project_save(self, params: dict[str, Any]) -> dict[str, Any]:
+        path = Path(self._param(params, "path", str))
+        dataset_id = params.get("dataset_id")
+        source_dataset_id = params.get("source_dataset_id")
+        result_ids = params.get("result_ids", [])
+        with self._lock:
+            dataset = self._datasets.get(dataset_id) if isinstance(dataset_id, str) else None
+            source_dataset = (
+                self._datasets.get(source_dataset_id)
+                if isinstance(source_dataset_id, str)
+                else None
+            )
+            results = [self._results[rid] for rid in result_ids if rid in self._results]
+        return save_project(
+            path,
+            project_uuid=params.get("project_uuid"),
+            expected_revision=params.get("expected_revision"),
+            overwrite=bool(params.get("overwrite", False)),
+            dataset=dataset,
+            model=params.get("model", {"constructs": [], "paths": [], "layout": {}}),
+            results=results,
+            narrative=params.get("narrative"),
+            source_dataset=source_dataset,
+            transforms=params.get("transforms"),
+        )
+
+    def _project_open(self, params: dict[str, Any]) -> dict[str, Any]:
+        path = Path(self._param(params, "path", str))
+        loaded = open_project(path)
+        dataset: Dataset | None = loaded["dataset"]
+        source_dataset: Dataset | None = loaded["source_dataset"]
+        results: list[dict[str, Any]] = loaded["results"]
+        with self._lock:
+            if dataset is not None:
+                self._datasets[dataset.id] = dataset
+            if source_dataset is not None:
+                self._datasets[source_dataset.id] = source_dataset
+            for res in results:
+                self._results[str(res["result_id"])] = res
+        return {
+            "manifest": loaded["manifest"],
+            "dataset": {"dataset_id": dataset.id, **dataset.meta} if dataset else None,
+            "source_dataset": (
+                {"dataset_id": source_dataset.id, **source_dataset.meta}
+                if source_dataset
+                else None
+            ),
+            "transforms": loaded["transforms"],
+            "lock_warning": loaded["lock_warning"],
+            "model": loaded["model"],
+            "results": results,
+            "narrative": loaded["narrative"],
+            "path": loaded["path"],
+        }
+
+    def _diagnostics_export(self, params: dict[str, Any]) -> dict[str, Any]:
+        """ADR-027: logs, versions, ModelSpec, settings, recent warnings; data only on request."""
+        path = Path(self._param(params, "path", str))
+        include_data = bool(params.get("include_data", False))
+        dataset_id = params.get("dataset_id")
+        with self._lock:
+            dataset = self._datasets.get(dataset_id) if isinstance(dataset_id, str) else None
+        try:
+            worker = self._jobs.ensure_worker().versions
+            versions: dict[str, Any] = {
+                "r_version": worker.get("r"),
+                "r_packages": worker.get("packages", {}),
+            }
+        except Exception as exc:  # noqa: BLE001 - a broken R must not block the diagnostic package
+            log.warning("diagnostics.r_unavailable: %s", exc)
+            versions = {"r_version": None, "r_error": str(exc)}
+        model = params.get("model")
+        settings = params.get("settings")
+        return export_diagnostics(
+            path,
+            versions=versions,
+            model=model if isinstance(model, dict) else None,
+            settings=settings if isinstance(settings, dict) else None,
+            dataset=dataset,
+            include_data=include_data,
+        )
+
+    def _app_check_update(self, params: dict[str, Any]) -> dict[str, Any]:
+        raw = params.get("manifest_path")
+        path = Path(raw) if isinstance(raw, str) and raw.strip() else None
+        return check_shared_update(__version__, path)

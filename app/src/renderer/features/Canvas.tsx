@@ -1,0 +1,743 @@
+// Model canvas, drawn like a path diagram in a journal: constructs are ovals, indicators are
+// boxes, arrows end on the outline of the shape they point at.
+// Drawing only. Every number shown here was looked up from a Result and formatted by format.ts.
+import {
+  Background,
+  BackgroundVariant,
+  BaseEdge,
+  type Connection,
+  ConnectionLineType,
+  Controls,
+  type Edge,
+  type EdgeChange,
+  EdgeLabelRenderer,
+  type EdgeProps,
+  Handle,
+  type InternalNode,
+  MarkerType,
+  type Node,
+  type NodeChange,
+  type NodeProps,
+  Position,
+  ReactFlow,
+  ReactFlowProvider,
+  useConnection,
+  useInternalNode,
+  useReactFlow,
+} from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
+import { type DragEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  IconCursor,
+  IconDownload,
+  IconFit,
+  IconGrid,
+  IconGroup,
+  IconLayout,
+  IconPath,
+  IconPlusCircle,
+  IconRedo,
+  IconTrash,
+  IconUndo,
+} from "../components/Icons";
+import { buildDiagramSvg, svgToPngDataUrl } from "../lib/exportDiagram";
+import { formatNumber } from "../lib/format";
+import { type Box, along, centre, outlinePoint } from "../lib/geometry";
+import {
+  CONSTRUCT_H,
+  CONSTRUCT_W,
+  INDICATOR_H,
+  INDICATOR_W,
+  indicatorPositions,
+  indicatorSide,
+} from "../lib/layout";
+import { interactionTerm } from "../lib/model";
+import { buildOverlay, isSignificant, pathKey } from "../lib/overlay";
+import { useStore } from "../store";
+
+export const DRAG_TYPE = "application/x-semora-indicators";
+
+type ConstructData = {
+  label: string;
+  endogenous: boolean;
+  r2: string | null;
+  empty: boolean;
+  dropping: boolean;
+};
+type IndicatorData = { label: string };
+type ConstructNodeType = Node<ConstructData, "construct">;
+type IndicatorNodeType = Node<IndicatorData, "indicator">;
+type LinkData = {
+  text: string | null;
+  kind: "path" | "outer" | "moderation";
+  dashed: boolean;
+  weight: number;
+};
+type LinkEdge = Edge<LinkData, "link">;
+
+function ConstructNode({ id, data, selected }: NodeProps<ConstructNodeType>) {
+  const tool = useStore((s) => s.tool);
+  const editing = useStore((s) => s.editingConstruct === id);
+  const rename = useStore((s) => s.renameConstruct);
+  const setEditing = useStore((s) => s.setEditing);
+  const connection = useConnection();
+  const [draftState, setDraftState] = useState<{ label: string; value: string } | null>(null);
+  const draft = editing ? (draftState?.label === data.label ? draftState.value : data.label) : data.label;
+  const setDraft = (value: string) => setDraftState({ label: data.label, value });
+  const isTarget = connection.inProgress && connection.fromNode.id !== id;
+
+  const classes = ["construct", data.endogenous ? "endogenous" : "exogenous"];
+  if (selected) classes.push("selected");
+  if (data.empty) classes.push("empty");
+  if (data.dropping || isTarget) classes.push("accepting");
+
+  return (
+    <div className={classes.join(" ")} data-construct-id={id}>
+      {editing ? (
+        <input
+          className="construct-edit nodrag"
+          value={draft}
+          autoFocus
+          onFocus={(e) => e.currentTarget.select()}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={() => {
+            setDraftState(null);
+            void rename(id, draft);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.currentTarget.blur();
+            if (e.key === "Escape") {
+              setDraftState(null);
+              setEditing(null);
+            }
+            e.stopPropagation();
+          }}
+        />
+      ) : (
+        <span className="construct-name">{data.label}</span>
+      )}
+      {data.r2 !== null && !editing && (
+        <span className="r2-badge">
+          <span className="r2-prefix" aria-hidden="true">
+            R²
+          </span>
+          <span className="construct-r2">{data.r2}</span>
+        </span>
+      )}
+      {/* In path mode the whole oval starts a path; otherwise only the dot on the right does. */}
+      <Handle
+        type="source"
+        position={Position.Right}
+        className={tool === "path" ? "handle-cover" : "handle-dot"}
+        style={connection.inProgress ? { pointerEvents: "none" } : undefined}
+      />
+      <Handle
+        type="target"
+        position={Position.Left}
+        className="handle-cover"
+        isConnectableStart={false}
+        style={{ pointerEvents: connection.inProgress ? "all" : "none" }}
+      />
+    </div>
+  );
+}
+
+function IndicatorNode({ data }: NodeProps<IndicatorNodeType>) {
+  return (
+    <div className="indicator" title={data.label}>
+      <Handle type="target" position={Position.Left} className="handle-none" isConnectable={false} />
+      {data.label}
+      <Handle type="source" position={Position.Right} className="handle-none" isConnectable={false} />
+    </div>
+  );
+}
+
+function boxOf(node: InternalNode): Box {
+  const construct = node.type === "construct";
+  return {
+    x: node.internals.positionAbsolute.x,
+    y: node.internals.positionAbsolute.y,
+    width: node.measured.width ?? (construct ? CONSTRUCT_W : INDICATOR_W),
+    height: node.measured.height ?? (construct ? CONSTRUCT_H : INDICATOR_H),
+  };
+}
+
+/** A straight arrow from outline to outline, with its number set on the line. */
+function LinkEdgeView({ id, source, target, markerEnd, data, selected }: EdgeProps<LinkEdge>) {
+  const from = useInternalNode(source);
+  const to = useInternalNode(target);
+  if (!from || !to) return null;
+  const a = boxOf(from);
+  const b = boxOf(to);
+  const start = outlinePoint(a, from.type === "construct" ? "ellipse" : "rect", centre(b));
+  const end = outlinePoint(b, to.type === "construct" ? "ellipse" : "rect", centre(a), 2);
+  const label = along(start, end, data?.kind === "outer" ? 0.5 : data?.kind === "moderation" ? 0.58 : 0.42);
+  const classes = ["edge-label", data?.kind ?? "path"];
+  if (data?.dashed) classes.push("non-sig");
+  if (selected) classes.push("selected");
+  return (
+    <>
+      <BaseEdge
+        id={id}
+        path={`M ${start.x},${start.y} L ${end.x},${end.y}`}
+        markerEnd={markerEnd}
+        interactionWidth={data?.kind === "path" ? 22 : 0}
+        style={{
+          strokeWidth: data?.weight ?? 1,
+          strokeDasharray: data?.kind === "moderation" ? "2 4" : data?.dashed ? "6 4" : undefined,
+        }}
+      />
+      {data?.text && (
+        <EdgeLabelRenderer>
+          <div
+            className={classes.join(" ")}
+            style={{ transform: `translate(-50%, -50%) translate(${label.x}px, ${label.y}px)` }}
+          >
+            {data.text}
+          </div>
+        </EdgeLabelRenderer>
+      )}
+    </>
+  );
+}
+
+const nodeTypes = { construct: ConstructNode, indicator: IndicatorNode };
+const edgeTypes = { link: LinkEdgeView };
+
+function commonName(indicators: string[]): string {
+  const first = indicators[0] ?? "";
+  const match = /^(.*?)[\s_.-]*\d+$/.exec(first);
+  const prefix = match?.[1]?.trim();
+  if (prefix && indicators.every((indicator) => indicator.startsWith(prefix))) return prefix.toUpperCase();
+  return indicators.length === 1 ? first.toUpperCase() : "K";
+}
+
+function isTyping(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement && ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName);
+}
+
+function Flow() {
+  const { t } = useTranslation();
+  const flow = useReactFlow();
+  const constructs = useStore((s) => s.constructs);
+  const paths = useStore((s) => s.paths);
+  const moderations = useStore((s) => s.moderations);
+  const layout = useStore((s) => s.layout);
+  const selected = useStore((s) => s.selectedConstruct);
+  const selectedPath = useStore((s) => s.selectedPath);
+  const results = useStore((s) => s.results);
+  const revisions = useStore((s) => s.resultRevisions);
+  const revision = useStore((s) => s.modelRevision);
+  const hasData = useStore((s) => s.dataset !== null);
+  const tool = useStore((s) => s.tool);
+  const canUndo = useStore((s) => s.past.length > 0);
+  const canRedo = useStore((s) => s.future.length > 0);
+  const fitRequest = useStore((s) => s.fitRequest);
+  const visible = useStore((s) => s.view === "model");
+  const actions = useStore((s) => s);
+  const [showResults, setShowResults] = useState(true);
+  const [snap, setSnap] = useState(false);
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
+
+  // Zoom to the whole model when asked (auto-group, tidy up). If the canvas is hidden at that
+  // moment it has no size, so the fit waits until it is shown again.
+  const fitted = useRef(0);
+  useEffect(() => {
+    if (!visible || fitted.current === fitRequest) return;
+    const timer = setTimeout(() => {
+      fitted.current = fitRequest;
+      void flow.fitView({ padding: 0.12, maxZoom: 1.3, duration: 200 });
+    }, 80);
+    return () => clearTimeout(timer);
+  }, [fitRequest, visible, flow]);
+
+  useEffect(() => {
+    if (!visible) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (isTyping(event.target)) return;
+      const key = event.key.toLowerCase();
+      if (event.ctrlKey && key === "z" && !event.shiftKey) {
+        event.preventDefault();
+        void actions.undo();
+      } else if (event.ctrlKey && (key === "y" || (key === "z" && event.shiftKey))) {
+        event.preventDefault();
+        void actions.redo();
+      } else if (!event.ctrlKey && !event.altKey && key === "v") {
+        actions.setTool("select");
+      } else if (!event.ctrlKey && !event.altKey && key === "j") {
+        actions.setTool("path");
+      } else if (key === "escape") {
+        actions.setTool("select");
+      } else if (key === "f2" && useStore.getState().selectedConstruct) {
+        actions.setEditing(useStore.getState().selectedConstruct);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [visible, actions]);
+
+  const overlay = useMemo(
+    () => buildOverlay(results, (id) => revisions[id] === revision, constructs),
+    [results, revisions, revision, constructs],
+  );
+  const draw = showResults && overlay.source !== null;
+
+  const nodes = useMemo(() => {
+    const list: Node[] = [];
+    for (const construct of constructs) {
+      const position = layout[construct.id] ?? { x: 0, y: 0 };
+      const r2 = overlay.r2.get(construct.id);
+      list.push({
+        id: construct.id,
+        type: "construct",
+        position,
+        selected: construct.id === selected,
+        width: CONSTRUCT_W,
+        height: CONSTRUCT_H,
+        data: {
+          label: construct.id,
+          endogenous: paths.some((path) => path.to === construct.id),
+          r2: draw && r2 !== undefined ? formatNumber(r2) : null,
+          empty: construct.indicators.length === 0 && !construct.higher_order,
+          dropping: dropTarget === construct.id,
+        } satisfies ConstructData,
+      });
+      const spots = indicatorPositions(
+        construct.indicators.length,
+        position,
+        indicatorSide(construct.id, paths),
+      );
+      construct.indicators.forEach((indicator, i) => {
+        list.push({
+          id: `ind:${indicator}`,
+          type: "indicator",
+          position: spots[i] ?? position,
+          width: INDICATOR_W,
+          height: INDICATOR_H,
+          draggable: false,
+          selectable: false,
+          deletable: false,
+          data: { label: indicator } satisfies IndicatorData,
+        });
+      });
+    }
+    return list;
+  }, [constructs, paths, layout, selected, overlay, draw, dropTarget]);
+
+  const edges = useMemo(() => {
+    const list: Edge[] = [];
+    for (const path of paths) {
+      const found = draw ? overlay.paths.get(pathKey(path.from, path.to)) : undefined;
+      list.push({
+        id: `path:${path.from}>${path.to}`,
+        type: "link",
+        source: path.from,
+        target: path.to,
+        selected: selectedPath?.from === path.from && selectedPath.to === path.to,
+        className: "path-edge",
+        markerEnd: { type: MarkerType.ArrowClosed, width: 14, height: 14, markerUnits: "userSpaceOnUse" },
+        data: {
+          kind: "path",
+          text: found
+            ? found.p != null
+              ? `${formatNumber(found.value)} (${formatNumber(found.p)})`
+              : formatNumber(found.value)
+            : null,
+          // A dashed line is not significant; line weight follows the size of the coefficient.
+          dashed: found?.p != null && !isSignificant(found.p, overlay),
+          weight: found ? 1.2 + 2.6 * Math.min(1, Math.abs(found.value)) : 1.4,
+        } satisfies LinkData,
+      });
+    }
+    // A moderator points at the dependent construct of the path it moderates; the label is the
+    // interaction effect "<iv> x <moderator>" (two-stage by default).
+    for (const m of moderations) {
+      const [iv, dv] = m.path;
+      if (!iv || !dv) continue;
+      const found = draw ? overlay.paths.get(pathKey(interactionTerm(m), dv)) : undefined;
+      list.push({
+        id: `mod:${m.id}`,
+        type: "link",
+        source: m.moderator,
+        target: dv,
+        className: "moderation-edge",
+        selectable: false,
+        deletable: false,
+        focusable: false,
+        markerEnd: { type: MarkerType.ArrowClosed, width: 12, height: 12, markerUnits: "userSpaceOnUse" },
+        data: {
+          kind: "moderation",
+          text: found
+            ? `${interactionTerm(m)}: ${formatNumber(found.value)}${found.p != null ? ` (${formatNumber(found.p)})` : ""}`
+            : `× ${iv}`,
+          dashed: true,
+          weight: 1.2,
+        } satisfies LinkData,
+      });
+    }
+    // Higher-order construct -> its dimensions (two-stage, Mode A by default).
+    for (const construct of constructs) {
+      for (const child of construct.higher_order?.children ?? []) {
+        const value = draw ? overlay.outer.get(child) : undefined;
+        list.push({
+          id: `hoc:${construct.id}>${child}`,
+          type: "link",
+          source: construct.id,
+          target: child,
+          className: "outer-edge",
+          selectable: false,
+          deletable: false,
+          focusable: false,
+          markerEnd: { type: MarkerType.ArrowClosed, width: 10, height: 10, markerUnits: "userSpaceOnUse" },
+          data: {
+            kind: "outer",
+            text: value !== undefined ? formatNumber(value) : null,
+            dashed: false,
+            weight: 1.2,
+          } satisfies LinkData,
+        });
+      }
+    }
+    for (const construct of constructs) {
+      const formative = construct.mode === "formative";
+      for (const indicator of construct.indicators) {
+        const value = draw ? overlay.outer.get(indicator) : undefined;
+        list.push({
+          id: `outer:${indicator}`,
+          type: "link",
+          // Reflective: construct -> indicator. Formative: indicator -> construct.
+          source: formative ? `ind:${indicator}` : construct.id,
+          target: formative ? construct.id : `ind:${indicator}`,
+          className: "outer-edge",
+          selectable: false,
+          deletable: false,
+          focusable: false,
+          markerEnd: { type: MarkerType.ArrowClosed, width: 9, height: 9, markerUnits: "userSpaceOnUse" },
+          data: {
+            kind: "outer",
+            text: value !== undefined ? formatNumber(value) : null,
+            dashed: false,
+            weight: 1,
+          } satisfies LinkData,
+        });
+      }
+    }
+    return list;
+  }, [constructs, paths, moderations, overlay, draw, selectedPath]);
+
+  const onNodesChange = useCallback(
+    (changes: NodeChange[]) => {
+      for (const change of changes) {
+        if (change.type === "add" || change.type === "replace") continue;
+        if (change.id.startsWith("ind:")) continue;
+        if (change.type === "position" && change.position) {
+          actions.moveConstruct(change.id, change.position);
+        } else if (change.type === "select") {
+          if (change.selected) actions.selectConstruct(change.id);
+          else if (useStore.getState().selectedConstruct === change.id) actions.selectConstruct(null);
+        } else if (change.type === "remove") {
+          void actions.removeConstruct(change.id);
+        }
+      }
+    },
+    [actions],
+  );
+
+  const onEdgesChange = useCallback(
+    (changes: EdgeChange[]) => {
+      for (const change of changes) {
+        if (change.type === "add" || change.type === "replace") continue;
+        if (!change.id.startsWith("path:")) continue;
+        const [from, to] = change.id.slice(5).split(">");
+        if (!from || !to) continue;
+        if (change.type === "select") {
+          const current = useStore.getState().selectedPath;
+          if (change.selected) actions.selectPath({ from, to });
+          else if (current && current.from === from && current.to === to) actions.selectPath(null);
+        } else if (change.type === "remove") {
+          void actions.removePath(from, to);
+        }
+      }
+    },
+    [actions],
+  );
+
+  const onConnect = useCallback(
+    (connection: Connection) => {
+      if (connection.source && connection.target) void actions.addPath(connection.source, connection.target);
+    },
+    [actions],
+  );
+
+  function constructUnder(event: DragEvent<HTMLDivElement>): string | null {
+    for (const element of document.elementsFromPoint(event.clientX, event.clientY)) {
+      const id = (element as HTMLElement).dataset?.constructId;
+      if (id !== undefined) return id;
+    }
+    return null;
+  }
+
+  function onDragOver(event: DragEvent<HTMLDivElement>) {
+    if (!event.dataTransfer.types.includes(DRAG_TYPE)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+    const target = constructUnder(event);
+    setDropTarget((current) => (current === target ? current : target));
+  }
+
+  function onDrop(event: DragEvent<HTMLDivElement>) {
+    const raw = event.dataTransfer.getData(DRAG_TYPE);
+    setDropTarget(null);
+    if (!raw) return;
+    event.preventDefault();
+    const indicators = JSON.parse(raw) as string[];
+    const target = constructUnder(event);
+    if (target) {
+      void actions.addIndicators(target, indicators);
+      return;
+    }
+    const point = flow.screenToFlowPosition({ x: event.clientX, y: event.clientY });
+    void actions.addConstruct(commonName(indicators), indicators, {
+      x: point.x - CONSTRUCT_W / 2,
+      y: point.y - CONSTRUCT_H / 2,
+    });
+  }
+
+  async function addEmpty() {
+    const pane = document.querySelector(".canvas .react-flow")?.getBoundingClientRect();
+    const middle = pane
+      ? { x: pane.left + pane.width / 2, y: pane.top + pane.height / 2 }
+      : { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    const point = flow.screenToFlowPosition(middle);
+    const taken = Object.values(useStore.getState().layout);
+    // Do not stack new constructs exactly on top of each other.
+    const shift = taken.filter((p) => Math.abs(p.x - (point.x - CONSTRUCT_W / 2)) < 30).length * 28;
+    const id = await actions.addConstruct(t("canvas.new_name"), [], {
+      x: point.x - CONSTRUCT_W / 2 + shift,
+      y: point.y - CONSTRUCT_H / 2 + shift,
+    });
+    actions.setEditing(id);
+  }
+
+  function removeSelected() {
+    if (selectedPath) void actions.removePath(selectedPath.from, selectedPath.to);
+    else if (selected) void actions.removeConstruct(selected);
+  }
+
+  async function exportDiagram(format: "svg" | "png") {
+    const svg = buildDiagramSvg(constructs, paths, layout, draw ? overlay : null);
+    if (!svg) return;
+    if (format === "svg") {
+      await window.semora.saveExportFile({
+        defaultName: "semora-model.svg",
+        ext: "svg",
+        filterName: "SVG Vector",
+        data: svg,
+      });
+    } else {
+      const dataUrl = await svgToPngDataUrl(svg, 2);
+      await window.semora.saveExportFile({
+        defaultName: "semora-model.png",
+        ext: "png",
+        filterName: "PNG Image",
+        data: dataUrl,
+        isDataUrl: true,
+      });
+    }
+  }
+
+  const empty = constructs.length === 0;
+
+  return (
+    <div
+      className={`canvas tool-${tool}`}
+      onDragOver={onDragOver}
+      onDragLeave={() => setDropTarget(null)}
+      onDrop={onDrop}
+    >
+      <div className="toolbar" role="toolbar" aria-label={t("canvas.toolbar")}>
+        <div className="segmented" role="group">
+          <button
+            className={tool === "select" ? "on btn-icon" : "btn-icon"}
+            aria-pressed={tool === "select"}
+            title={`${t("canvas.tool_select_hint")} (V)`}
+            onClick={() => actions.setTool("select")}
+          >
+            <IconCursor />
+            <span>{t("canvas.tool_select")}</span>
+          </button>
+          <button
+            className={tool === "path" ? "on btn-icon" : "btn-icon"}
+            aria-pressed={tool === "path"}
+            title={`${t("canvas.tool_path_hint")} (J)`}
+            onClick={() => actions.setTool("path")}
+            disabled={constructs.length < 2}
+          >
+            <IconPath />
+            <span>{t("canvas.tool_path")}</span>
+          </button>
+        </div>
+        <span className="sep" />
+        <button
+          className="btn-icon"
+          onClick={() => void addEmpty()}
+          disabled={!hasData}
+          title={t("canvas.add")}
+        >
+          <IconPlusCircle />
+          <span>{t("canvas.new_name")}</span>
+        </button>
+        <button
+          className="btn-icon"
+          onClick={() => void actions.autoGroup()}
+          disabled={!hasData}
+          title={t("canvas.group")}
+        >
+          <IconGroup />
+          <span>{t("canvas.group_short")}</span>
+        </button>
+        <button className="btn-icon" onClick={() => actions.autoLayout()} disabled={empty}>
+          <IconLayout />
+          <span>{t("canvas.tidy")}</span>
+        </button>
+        <span className="sep" />
+        <button
+          className="btn-icon-only"
+          onClick={() => void actions.undo()}
+          disabled={!canUndo}
+          title={`${t("canvas.undo")} (Ctrl+Z)`}
+          aria-label={t("canvas.undo")}
+        >
+          <IconUndo />
+        </button>
+        <button
+          className="btn-icon-only"
+          onClick={() => void actions.redo()}
+          disabled={!canRedo}
+          title={`${t("canvas.redo")} (Ctrl+Y)`}
+          aria-label={t("canvas.redo")}
+        >
+          <IconRedo />
+        </button>
+        <button
+          className="btn-icon-only"
+          onClick={removeSelected}
+          disabled={!selected && !selectedPath}
+          title={`${t("canvas.delete")} (Del)`}
+          aria-label={t("canvas.delete")}
+        >
+          <IconTrash />
+        </button>
+        <button
+          className="btn-icon-only"
+          onClick={() => void flow.fitView({ padding: 0.12, maxZoom: 1.3, duration: 200 })}
+          disabled={empty}
+          title={t("canvas.fit")}
+          aria-label={t("canvas.fit")}
+        >
+          <IconFit />
+        </button>
+        <button
+          className={snap ? "btn-icon-only on-soft" : "btn-icon-only"}
+          aria-pressed={snap}
+          onClick={() => setSnap((v) => !v)}
+          title={t("canvas.snap")}
+          aria-label={t("canvas.snap")}
+        >
+          <IconGrid />
+        </button>
+        <span className="sep" />
+        <button
+          className="btn-icon"
+          disabled={empty}
+          onClick={() => void exportDiagram("svg")}
+          title={t("canvas.export_svg")}
+        >
+          <IconDownload />
+          <span>SVG</span>
+        </button>
+        <button
+          className="btn-icon"
+          disabled={empty}
+          onClick={() => void exportDiagram("png")}
+          title={t("canvas.export_png")}
+        >
+          <IconDownload />
+          <span>PNG</span>
+        </button>
+        <span className="grow" />
+        <label className="check">
+          <input type="checkbox" checked={showResults} onChange={(e) => setShowResults(e.target.checked)} />
+          {t("canvas.show_results")}
+        </label>
+      </div>
+      {tool === "path" && <p className="canvas-note">{t("canvas.path_mode_hint")}</p>}
+      {tool !== "path" && overlay.source === null && results.length > 0 && !empty && (
+        <p className="canvas-note">{t("canvas.stale")}</p>
+      )}
+      <ReactFlow
+        nodes={nodes}
+        edges={edges}
+        nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
+        onNodesChange={onNodesChange}
+        onEdgesChange={onEdgesChange}
+        onConnect={onConnect}
+        onNodeDragStart={() => actions.checkpoint()}
+        onNodeDoubleClick={(_event, node) => {
+          if (node.type === "construct") actions.setEditing(node.id);
+        }}
+        onPaneClick={() => {
+          actions.selectConstruct(null);
+          actions.selectPath(null);
+        }}
+        isValidConnection={(connection) =>
+          connection.source !== connection.target &&
+          !String(connection.source).startsWith("ind:") &&
+          !String(connection.target).startsWith("ind:")
+        }
+        nodesDraggable={tool === "select"}
+        snapToGrid={snap}
+        snapGrid={[16, 16]}
+        connectionLineType={ConnectionLineType.Straight}
+        deleteKeyCode={["Delete", "Backspace"]}
+        colorMode="system"
+        minZoom={0.2}
+        maxZoom={2.5}
+        proOptions={{ hideAttribution: true }}
+      >
+        <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} />
+        <Controls showInteractive={false} position="bottom-right" />
+      </ReactFlow>
+      {empty && (
+        <div className="canvas-empty">
+          {hasData ? (
+            <>
+              <h2>{t("canvas.empty_title")}</h2>
+              <ol>
+                <li>{t("canvas.step_1")}</li>
+                <li>{t("canvas.step_2")}</li>
+                <li>{t("canvas.step_3")}</li>
+              </ol>
+              <button className="primary-soft btn-icon pointer" onClick={() => void actions.autoGroup()}>
+                <IconGroup />
+                <span>{t("canvas.group")}</span>
+              </button>
+            </>
+          ) : (
+            <h2>{t("canvas.hint_no_data")}</h2>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function Canvas() {
+  return (
+    <ReactFlowProvider>
+      <Flow />
+    </ReactFlowProvider>
+  );
+}

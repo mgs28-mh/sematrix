@@ -1,0 +1,3 @@
+[
+  {"table": "predict_mv", "title": "MV prediction summary", "group": "PLSpredict", "kind": "list", "columns": ["indicator", "construct", "q2_predict", "pls_rmse", "pls_mae", "lm_rmse", "lm_mae"], "id_columns": ["indicator", "construct"], "source": "seminr", "source_fn": "summary(predict_pls(technique = predict_EA)); q2_predict: pls_predict.R q2_predict()", "status": "r_only", "status_note": "RMSE/MAE match SmartPLS 4 within 0.01; Q2predict uses the whole-sample mean (SmartPLS: training-fold mean)"}
+]

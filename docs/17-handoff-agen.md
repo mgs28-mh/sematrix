@@ -1,0 +1,133 @@
+# 17 — Catatan serah-terima untuk agen berikutnya
+
+Dokumen ini untuk agen AI (atau developer) yang melanjutkan pekerjaan di repo ini. Baca **CLAUDE.md** dulu: di sana ada
+prinsip yang tidak boleh dilanggar dan perintah dev. Dokumen ini menjelaskan *cara kerja* yang dipakai sejauh ini,
+jebakan yang sudah ditemukan, dan backlog berurutan. Status per 2026-11-16.
+
+## 1. Kondisi saat ini (singkat)
+- **PLS-SEM v1 lengkap end-to-end:** import CSV/XLSX (pilih sheet & baris header)/SAV (value & column labels) → kanvas →
+  PLS / Bootstrapping (percentile + BCa) / PLSpredict / PLSc (`pls.plsc`, `pls.plsc_bootstrap`) / MGA & MICOM (`pls.mga`) /
+  Redundancy analysis (`pls.redundancy`) / HTMT2 / CVPAT dua model (`pls.cvpat`).
+- **CB-SEM (`lavaan` + `semTools`) tersedia:** `cb.run` (ML/MLR/WLSMV, fit measures + GFI/AGFI, loadings, CR/AVE, HTMT,
+  paths, `:=` mediasi otomatis, `R²`, top 20 MI, standardized residuals, bootstrap + Bollen-Stine) dan `cb.invariance`
+  (Configural/Metric/Scalar), plus konversi sintaks dua arah (`model.to_lavaan`, `model.from_lavaan`).
+- **Interpretasi, UI, & rilis:** aturan Hair et al. (2022) + aturan CB (CFI/TLI/RMSEA/SRMR/ΔCFI), rekomendasi perbaikan
+  (`interpret.recommend`: what-if hapus indikator, cross-loading HTMT, Kock & Hadaya 2018), narasi Bab IV ID/EN + DOCX
+  (APA 7) / XLSX, grafik SVG (bootstrap CI & simple slope), blok read-only Kode R (`seminr`), dialog `PROJECT_CONFLICT`,
+  `.semproj.lock`, migrasi `format_version`, simpan/pulihkan `transforms.json` untuk undo setelah reopen, About + lisensi +
+  sitasi, cek update offline `latest.json` (`app.check_update`), serta **i18n penuh ID/EN** (292 kunci sinkron + persistensi
+  `localStorage` + 38 tooltip `interpret.hints.*`).
+- **Tes terakhir:** unit Python **100** lulus, `ruff` & `mypy` (44 file) bersih, `tsgen --check` sinkron, `testthat.R` lulus
+  seluruh suite (`bca`, `cbsem`, `describe`, `extras`, `mediation`, `plsc`, `prepare-tables`, `resample`), `validation/`
+  lulus penuh setelah perbaikan `tbl_matrix()` di `rworker/R/tables.R` (matriks 0×0 pada HOC & moderasi), `npm run check`
+  (`tsc`, `oxlint` 0 warnings/errors, `prettier`, 29 Vitest) lulus, dan `smoke.mjs` lulus (`ok: true`).
+- **Installer terbaru sudah dibangun (2026-11-16):** `build\installer\SEMora-Setup-0.1.0.exe` (283 MB, SHA-256
+  `ab343b54953151571b37ba993d0a808a6fd02678716b805136d67575c3a25e0a`), lolos `scripts\check-packaged.py`
+  (`engine 0.1.0, R 4.4.3, seminr 2.6.0`). Catatan rilis: belum ada code-signing certificate; tabel fitur baru berstatus
+  `r_only` (ADR-030); uji instalasi di mesin Windows bersih tanpa R/Python disarankan sebelum distribusi luas.
+- **Git belum dibenahi** (sengaja ditunda pemilik proyek): repo git saat ini berakar di `D:\project` (folder induk berisi
+  banyak proyek lain) dan belum ada commit. **Jangan** `git init`, commit, atau memindah `.git` tanpa izin eksplisit.
+  Workflow CI (`.github/workflows/ci.yml`) sudah ditulis tetapi baru aktif setelah repo dibenahi.
+
+## 2. Aturan lingkungan (wajib)
+- **Jangan menulis ke drive C.** Selalu dot-source `scripts\dev-env.ps1` sebelum npm/pytest/R/PyInstaller/electron-builder.
+  Script itu mengarahkan cache npm, Electron, electron-builder, PyInstaller, `TMPDIR` R, file job, dan temp pytest ke
+  `.cache\`. conftest Python juga memaksa temp pytest ke `.cache\pytest`. Untuk R langsung: set `TMPDIR` ke
+  `D:\project\sem\.cache\rtmp`. pip selalu `--no-cache-dir`. Jangan menginstal aplikasi hasil build di mesin ini (itu
+  menulis ke `%LOCALAPPDATA%`); uji installer lewat Windows Sandbox.
+- Shell: PowerShell 5.1 (utama) dan Git Bash. Lihat jebakan di §5.
+- R dev: `r\R-4.4.3\bin\x64\Rscript.exe`, dijalankan dari folder `rworker\` agar renv aktif. Paket dikunci `renv.lock`
+  (snapshot Posit PPM 2026-11-02). Menambah paket: `renv::install()` lalu `renv::snapshot(type = "all")`, dan pastikan
+  hanya paket baru yang berubah di lockfile.
+
+## 3. Pola kerja per fitur (ikuti urutan ini)
+Setiap fitur statistik melewati lapisan yang sama. Contoh lengkap yang bisa ditiru: moderasi (`validation/test_moderation.py`),
+mediasi (`result/mediation.py`), deskriptif (`rworker/R/describe.R`).
+
+1. **Prototipe di R dulu** dengan script di `.cache\rtmp\*.R`. Cocokkan angkanya dengan literatur (Primer 3e,
+   `validation/expected/literature/smartpls_primer3e_cases.json`) sebelum menyentuh Python.
+2. **R worker** (`rworker/R/*.R`): fungsi menerima `list(data_path, model, settings)`, memanggil paket R, mengembalikan
+   `list(tables = ..., meta = ...)` lewat `tbl_list()` / `tbl_matrix()`. Fungsi baru didaftarkan di `REGISTRY` (`worker.R`).
+   Hitungan tambahan non-paket wajib punya docstring berisi rumus + sumber, dan tes. Warning berkode: `warning("[KODE] teks")`.
+3. **Katalog tabel** (`orchestrator/semora/result/catalog/*.json`): setiap tabel baru wajib terdaftar (kolom, `id_columns`,
+   `source`, `source_fn`, `status`). `status = "verified_smartpls"` **hanya** bila ada tes yang membandingkan dengan angka
+   SmartPLS tercetak, dan daftar di `tests/test_reporting.py::test_verified_tables_are_the_ones_with_literature_tests`
+   harus ikut diubah.
+4. **Python**: ModelSpec (`model/spec.py`) + validasi (`model/validate.py`, kode error stabil `MODEL_*`), id aman
+   (`model/ids.py`, R tidak pernah melihat nama asli), adapter (`adapters/pls_seminr.py`), entry point (`analysis.py`), RPC
+   (`rpc/server.py`). Tabel turunan non-statistik (keputusan, klasifikasi) dibuat di `result/*.py`.
+5. **Kontrak RPC**: ubah `rpc/schemas/types.json` / `methods.json`, lalu jalankan `.venv\Scripts\python -m semora.rpc.tsgen`.
+   Jangan menyunting `app/src/shared/rpc-schema.ts`. Tes memastikan file TS mutakhir dan output nyata cocok dengan skema.
+6. **Interpretasi/narasi** (bila relevan): aturan di `interpret/rules/hair2022.yaml` (pakai `where:` untuk memilih baris),
+   pita narasi di bagian `narrative:` YAML, template `narrative/templates/{id,en}.j2`. Ambang **tidak boleh** ditulis
+   langsung di template; angka hanya lewat filter `num`/`num2`/`thr`/`pval`/`pct` (format di `export/format.py`, ADR-021).
+7. **UI** (`app/src/renderer`): state di `store.ts` (model = constructs, paths, moderations, hypotheses; ikut undo/redo,
+   rename, prune, simpan proyek), label tabel di `lib/tables.ts` (satu-satunya tempat label & format layar bersama
+   `lib/format.ts`), teks di `i18n/{id,en}.json`. UI tidak menghitung statistik; α diambil dari setting bootstrap
+   (`isSignificant()` di `lib/overlay.ts`), jangan menulis `0.05`.
+8. **Tes**: unit Python (`orchestrator/tests`), validasi dengan R + literatur (`validation/`, marker `literature`),
+   testthat (`rworker/tests/testthat`), vitest (`*.test.ts`). Tambahkan silang-cek ke fungsi paket R bila Anda mereplikasi
+   definisinya (contoh: `test-mediation.R` vs `seminr::specific_effect_significance`).
+9. **Docs**: catat keputusan di `docs/15-decisions.md` (ADR baru, nomor berikutnya: ADR-035), centang `docs/12-roadmap.md`,
+   perbarui ringkasan status di CLAUDE.md.
+
+## 4. Checklist sebelum menyatakan selesai
+```
+. .\scripts\dev-env.ps1
+.venv\Scripts\python -m semora.rpc.tsgen --check
+cd orchestrator; ..\.venv\Scripts\python -m ruff check semora tests ..\validation ..\scripts; ..\.venv\Scripts\python -m mypy semora; cd ..
+.venv\Scripts\python -m pytest orchestrator -q
+cd rworker; ..\r\R-4.4.3\bin\x64\Rscript.exe tests\testthat.R; cd ..
+.venv\Scripts\python -m pytest validation -q          # ± 12 menit, jalankan di background
+cd app; npm run check; npm run smoke; cd ..
+# rilis: .\scripts\build-installer.ps1 -RSource Local   (± 20 menit), lalu .\scripts\test-sandbox.ps1
+```
+Format Python: konvensi black lebar 100. Pakai `ruff format --line-length 100 <file yang Anda ubah>` saja, jangan memformat
+ulang seluruh repo. Format TS: `npx prettier --write src` (lebar 110). Laporkan hasil tes apa adanya.
+
+## 5. Jebakan yang sudah ditemukan
+| Gejala | Penyebab / solusi |
+|---|---|
+| vitest: semua suite gagal "reading 'config'" | cwd berhuruf drive kecil (`d:\`). `npm run test` memakai `scripts/vitest.mjs` yang memperbaikinya; jangan panggil `vitest` langsung |
+| ESLint tidak bisa dipasang | TypeScript 7 tidak punya JS API lama; pakai oxlint (ADR-031) |
+| PowerShell 5.1 mem-pipe string ke exe dengan encoding salah | tulis input ke file ASCII lalu `cmd /c "exe < file"` (lihat `build-engine.ps1`) |
+| `.ps1` dengan huruf non-ASCII rusak | simpan sebagai UTF-8 **dengan BOM** |
+| Kode R multi-baris lewat `Rscript -e` gagal | tulis ke file `.R` sementara (lihat `Invoke-R` di `build-r-portable.ps1`) |
+| Heredoc Bash berisi Python panjang gagal parse | tulis script ke `.cache\rtmp\*.py` lalu jalankan |
+| Prettier mengubah bentuk baris sehingga patch string tidak cocok | baca ulang file sebelum mengganti teks |
+| HTMT seminr: segitiga atas vs bawah | bootstrap dan `seminr:::HTMT` di segitiga atas, `summary()` di bawah; pakai `htmt_draws()` / pembacaan dua arah |
+| Nama dari seminr: `c007*c009`, `c007*c009_intxn`, `i0001*i0010`, rute `c001\|c005\|c008` | dipetakan balik di `IdMap.name_of` ("CUSA x SC", "comp_1 x switch_1", "A -> M -> B") |
+| BCa lambat | jackknife memakai `bca_summary()` (fungsi internal seminr, versi dikunci) bukan `summary()` |
+| Model kosong efek tidak langsung → crash `cbind` | matriks B × 0 untuk daftar kosong (`bca_replicates`) |
+| p NA pada item tunggal (distribusi konstan) | wajar; R memberi `t = NA`, tes memakai `t is None` sebagai penanda |
+| seminr mencetak "Generating the seminr model" | di loop berat bungkus dengan `utils::capture.output(suppressMessages(...))` |
+
+## 6. Backlog berurutan (dengan petunjuk)
+**A. Fitur PLS v1 yang tersisa**
+1. ~~**PLSc**~~ — selesai (`pls.plsc`, `pls.plsc_bootstrap`, ADR-035).
+2. ~~**MGA + MICOM**~~ — selesai (`pls.mga`, ADR-036).
+3. ~~**Redundancy analysis**~~ — selesai (`pls.redundancy`, ADR-037).
+4. ~~**HTMT2**~~ — selesai (`htmt2` di `pls.run` & `plsc_htmt2` di `pls.plsc`, ADR-037).
+5. ~~**CVPAT dua model**~~ — selesai (`pls.cvpat`, ADR-037).
+6. ~~**Rekomendasi**~~ — selesai (`interpret.recommend`: what-if, cross-loading HTMT, Kock & Hadaya 2018).
+7. ~~**Weighting centroid**~~ — tidak disediakan di v1 sesuai SmartPLS 4 (ADR-038).
+
+**B. UI, rilis, dan utang kecil**
+1. ~~Dialog konflik `PROJECT_CONFLICT`, `.semproj.lock`, migrasi `format_version`, versi R/paket di manifest~~ — selesai.
+2. ~~Satu sumber nomor versi (`app/package.json` ↔ `semora.__version__`), About + lisensi + sitasi~~ — selesai.
+3. ~~Cek `latest.json` di folder bersama saat start (`app.check_update`, ADR-026)~~ — selesai.
+4. ~~Pilih sheet/baris header XLSX di UI; value labels & column labels SPSS~~ — selesai.
+5. ~~Chart bootstrap CI & simple slope (SVG) + blok "Kode R (seminr)" read-only~~ — selesai.
+6. ~~Tooltip ambang interpretasi netral ID/EN (`hair2022.yaml`)~~ — selesai.
+7. ~~8 warning oxlint `set-state-in-effect`~~ — selesai (`0 warnings, 0 errors`).
+8. ~~Undo transformasi setelah proyek dibuka ulang (`source_dataset_id` + `transforms.json`)~~ — selesai.
+
+**C. CB-SEM (blok besar, roadmap Fase 2b/3)**
+- ~~`lavaan` + `semTools` (`cb.run`, `cb.invariance`), fit measures + GFI, MI, residuals, CR/AVE, HTMT, bootstrap + Bollen-Stine,
+  `:=` mediasi otomatis, multi-group invariance, parser/renderer sintaks lavaan (`model.to_lavaan`, `model.from_lavaan`),
+  aturan interpretasi CB di `hair2022.yaml`, katalog `cb_sem.json` & `cb_invariance.json`, UI `RunMenu` & `tables.ts`~~ — selesai.
+
+## 7. Komunikasi dengan pemilik proyek
+- Bahasa: Indonesia. Pemilik proyek ingin laporan jujur: apa yang lulus, apa yang belum, dan bug yang ditemukan.
+- Minta izin untuk tindakan yang sulit dibatalkan atau keluar dari mesin (git, publish, menghapus data, mengaktifkan fitur
+  Windows yang butuh admin).

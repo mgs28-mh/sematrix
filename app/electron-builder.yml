@@ -1,0 +1,48 @@
+# Windows installer (docs/13, ADR-011): NSIS, per user, no admin rights.
+# Build the engine and portable R first: scripts/build-installer.ps1 runs everything in order.
+appId: team.semora.desktop
+productName: SEMora
+copyright: Internal team use only (ADR-010)
+directories:
+  output: ../build/installer
+  buildResources: build-resources
+files:
+  - package.json
+  - dist/**
+  - dist-electron/**
+  - "!**/*.test.*"
+  - "!**/*.map"
+  # The renderer bundles its libraries and main uses only Electron and Node built-ins.
+  - "!node_modules/**"
+asar: true
+extraResources:
+  - from: ../build/orchestrator
+    to: orchestrator
+  - from: ../build/r
+    to: r
+  - from: ../build/rworker
+    to: rworker
+fileAssociations:
+  - ext: semproj
+    name: SEMora Project
+    description: SEMora project
+  - ext: semmodel
+    name: SEMora Model
+    description: SEMora model
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  # Code signing is optional (docs/13); unsigned builds show SmartScreen "Run anyway" once.
+  signAndEditExecutable: true
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: false
+  allowToChangeInstallationDirectory: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: SEMora
+  artifactName: SEMora-Setup-${version}.exe
+  deleteAppDataOnUninstall: false
+electronLanguages: [en-US, id]

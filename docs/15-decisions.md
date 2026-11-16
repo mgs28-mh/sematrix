@@ -1,0 +1,428 @@
+# 15 — Architecture Decision Records (ADR)
+
+Format: konteks → keputusan → konsekuensi. Status: Accepted / Proposed / Superseded.
+
+## ADR-001 — Aplikasi desktop, bukan web (Accepted)
+- **Konteks:** data penelitian bersifat sensitif dan harus bisa dipakai offline.
+- **Keputusan:** aplikasi desktop **Windows** (lihat ADR-011).
+- **Konsekuensi:** tidak ada biaya server. Distribusi internal sederhana (lihat 13).
+
+## ADR-002 — Electron + React untuk UI (Accepted)
+- **Alternatif:** Tauri (installer lebih kecil, tetapi sidecar dan tooling e2e kurang matang); Shiny (R murni, tetapi UI kanvas
+  drag-drop dan rasa aplikasi desktop terbatas).
+- **Keputusan:** Electron + React + React Flow.
+- **Konsekuensi:** Electron menambah ± 100 MB. Ukuran ini tidak masalah untuk distribusi internal.
+
+## ADR-003 — Engine Python tulis ulang semua estimator (Superseded oleh ADR-009)
+Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sejak ADR-010.
+
+## ADR-004 — Komunikasi JSON-RPC via stdio (Accepted)
+- Electron ↔ Python dan Python ↔ R memakai NDJSON lewat stdio. Tidak ada port jaringan. Lihat [02-architecture](02-architecture.md).
+
+## ADR-005 — Konvensi varians `n` vs `n−1` (Accepted, disederhanakan)
+- **Keputusan:** mengikuti default paket R yang dibungkus (seminr/cSEM untuk PLS, lavaan untuk CB). Setting `mimic` lavaan
+  (`lavaan`, `EQS`, `Mplus`) diekspos di dialog CB-SEM.
+- **Konsekuensi:** setiap Result mencatat versi paket dan setting `mimic`.
+- **Log perbedaan dengan SmartPLS** (diisi saat spike dan Fase 2; satu baris per temuan: metrik, selisih, penyebab, tindakan):
+  - PLSpredict: default seminr `predict_DA` memberi RMSE berbeda (cusl_1 1.194 vs 1.300). Penyebab: SmartPLS memprediksi dari
+    anteseden paling awal. Tindakan: selalu kirim `technique = predict_EA` (selisih tersisa ≤ 0.006, karena RNG fold).
+  - Loading `attr_1`: 0.7544993 vs 0.755. Tepat di batas pembulatan desimal ke-3. Tindakan: tidak ada; tes memakai toleransi 0.00051
+    untuk sel ini.
+  - Efek tidak langsung ATTR → CUSA: 0.0853 vs 0.086 (selisih 0.0007). Penyebab belum diketahui; 13 path penyusunnya cocok dan
+    9 efek lain cocok. Kemungkinan salah cetak atau selisih desimal ke-4. Tindakan: dicek ulang bila ada sumber kedua.
+  - CI bootstrap: tabel SmartPLS memakai bias-corrected, seminr hanya percentile. Selisih batas ≤ 0.014. Tindakan: BCa lewat cSEM
+    (ADR-014) dibandingkan nanti.
+
+## ADR-006 — Penyimpanan data di proyek memakai Parquet (Accepted)
+- **Keputusan:** dataset di `.semproj` dan data yang dioper ke R memakai Parquet (pyarrow ↔ paket R `nanoparquet`, lihat ADR-024).
+  Formatnya cepat, bertipe, dan tidak perlu serialisasi JSON besar.
+
+## ADR-007 — Interpretasi berbasis rule YAML, bukan LLM (Accepted)
+- **Keputusan:** rule YAML + template Jinja2 di Python. Status lolos/gagal bersifat deterministik dan bisa disitasi.
+
+## ADR-008 — Acuan paritas hanya dari sumber gratis (Accepted, 2026-11-14; diperluas oleh ADR-030)
+- **Keputusan:** acuan hasil adalah seminr, cSEM, lavaan, dan angka tercetak di buku Hair et al. (2021, 2022). Tidak memakai lisensi SmartPLS.
+- **Catatan (ADR-030):** tim tidak punya lisensi SmartPLS. Sumber tercetak diperluas ke buku Hair et al. (2024) dan artikel
+  open access yang memuat output SmartPLS 4 beserta datanya.
+- **Konsekuensi (setelah ADR-009):** karena perhitungan inti *memakai* paket-paket itu langsung, kesamaan dengan seminr/cSEM/lavaan
+  otomatis terjamin. Tes difokuskan pada (a) ketepatan penerjemahan model & setting ke paket R, dan (b) kecocokan dengan angka
+  SmartPLS di buku Hair et al. untuk membuktikan default kita setara SmartPLS.
+
+## ADR-009 — Perhitungan inti dibungkus dari paket R (Accepted, 2026-11-14)
+- **Konteks:** aplikasi hanya untuk tim internal (ADR-010), sehingga hambatan GPL hilang. Menulis ulang estimator butuh ± 5–6 bulan
+  dan berisiko salah rumus.
+- **Keputusan:**
+  - **R worker** menjalankan analisis memakai paket teruji: seminr, cSEM (PLS-SEM), lavaan + semTools (CB-SEM), dan paket pendukung
+    (lihat 04/05).
+  - **Python** tetap menjadi orkestrator: komunikasi dengan UI, manajemen job, normalisasi hasil ke format `Result`, interpretasi,
+    narasi, export, dan fitur yang tidak tersedia di paket R.
+  - Fitur tanpa paket R yang layak (FIMIX-PLS, PLS-POS, CTA-PLS) ditulis sendiri belakangan (v2), di R atau Python.
+- **Konsekuensi:**
+  - Hasil identik dengan paket acuan, dan v1 jauh lebih lengkap.
+  - Perlu membundel **R portable + library terkunci (renv)**, sehingga installer ± 500–600 MB.
+  - Startup R lambat (2–5 detik memuat paket), jadi R worker dijalankan sekali dan dipakai ulang (warm).
+  - Versi paket R dikunci. Upgrade paket wajib lewat tes regresi (lihat 11).
+
+## ADR-010 — Aplikasi untuk pemakaian internal tim (Accepted, 2026-11-14)
+- **Keputusan:** tidak dijual dan tidak didistribusikan ke luar tim.
+- **Konsekuensi:**
+  - Tidak ada lisensi/aktivasi, payment, atau watermark.
+  - Code signing opsional.
+  - Paket GPL (lavaan, seminr, cSEM, semTools) boleh dipakai dan dibundel. **Jika suatu saat aplikasi akan dibagikan atau dijual
+    ke luar tim, keputusan ini wajib ditinjau ulang**: source code harus ikut GPL, atau engine kembali ke opsi tulis ulang.
+  - Fitur tim: profil rule standar tim, template laporan dengan identitas tim, folder proyek bersama (lihat 07).
+
+## ADR-011 — Platform: Windows saja (Accepted, 2026-11-14)
+- **Keputusan:** seluruh plan v1–v2 hanya menargetkan **Windows 10 (22H2) dan Windows 11, x64**. macOS dan Linux berada
+  **di luar cakupan** dan tidak dirancang atau diuji.
+- **Konsekuensi:**
+  - Build, CI, dan installer hanya untuk Windows (NSIS). Tidak ada notarization Apple.
+  - R portable cukup memakai distribusi R resmi untuk Windows. Tidak perlu memikirkan R.framework macOS.
+  - Paralelisme R di Windows memakai PSOCK cluster (tidak ada `fork`), sehingga overhead startup worker diperhitungkan
+    (lihat 02, 13).
+  - Windows ARM64 tidak didukung secara native. Aplikasi x64 berjalan lewat emulasi, tanpa jaminan performa.
+  - Kode tetap memakai API lintas platform (path via `path`/`pathlib`, bukan string hard-coded) supaya port ke macOS
+    tidak mustahil di masa depan, tetapi tidak ada effort khusus untuk itu.
+
+## ADR-012 — Acuan perilaku: SmartPLS 4 (PLS) dan AMOS (tampilan CB) (Accepted, 2026-11-14)
+- **Konteks:** tim terbiasa dengan SmartPLS dan AMOS. Banyak pilihan kecil (default, nama tabel, urutan report, format angka)
+  masih ambigu.
+- **Keputusan:**
+  - Bila ada pilihan yang ambigu untuk PLS-SEM, ikuti **SmartPLS 4**: default setting, nama dan isi tabel, kolom bootstrap,
+    urutan navigasi report, dan format angka di layar.
+  - Untuk CB-SEM, **istilah dan susunan tabel** mengikuti AMOS (Regression Weights, Standardized Regression Weights,
+    Squared Multiple Correlations, CMIN/DF, …), sedangkan **angka** tetap dari lavaan.
+  - Bila default paket R berbeda dari SmartPLS 4, setting dikirim eksplisit agar sama. Bila tidak bisa disamakan, perbedaannya
+    dicatat di ADR-005 dan ditampilkan di panel "Info analisis".
+  - Perilaku SmartPLS yang ditulis di docs berasal dari dokumentasi SmartPLS 4 dan buku Hair et al. (2022). Setiap klaim yang
+    ditandai *(verifikasi)* wajib dicek pada spike Fase 0 terhadap angka buku. Hasil spike mengubah docs, bukan sebaliknya.
+- **Konsekuensi:** tim tidak perlu belajar ulang istilah. Tampilan visual tetap dibuat sendiri (tidak meniru merek atau UI SmartPLS).
+
+## ADR-013 — Determinisme resampling lintas laptop (Accepted, 2026-11-14)
+- **Konteks:** di PSOCK cluster, `set.seed()` di proses utama tidak mengatur RNG di proses child. Bila `cores` mengikuti jumlah
+  CPU, seed yang sama memberi hasil berbeda di laptop berbeda.
+- **Keputusan:**
+  - **Kontrak:** seed + data + model + setting + versi app yang sama menghasilkan angka **identik** di semua laptop tim,
+    berapa pun jumlah core-nya.
+  - **Bootstrap PLS (seminr)** (direvisi setelah spike, lihat hasil di bawah): determinisme datang dari seminr sendiri, yang
+    men-seed replikasi ke-i dengan `seed + i`. Bootstrap dijalankan dalam **paling banyak 5 potongan**, hanya untuk progress:
+    - potongan pertama 500 replikasi, dipakai untuk mengukur kecepatan dan menampilkan perkiraan sisa waktu;
+    - sisanya dibagi menjadi potongan ± 20 detik, maksimum 4 potongan lagi;
+    - potongan yang mulai dari replikasi ke-(o + 1) dipanggil dengan `seed = seed + o`, sehingga gabungannya **identik** dengan
+      satu panggilan `bootstrap_model(nboot = 5000, seed = seed)` untuk pembagian apa pun;
+    - `cores = max(1, min(3, core logis − 1))`. Jumlah core dan pembagian potongan hanya memengaruhi kecepatan.
+    Default subsample tetap **5000** (sama dengan SmartPLS 4).
+  - Distribusi digabung berurutan k = 1..K. Statistik ringkas (M, STDEV, t, p, CI) dihitung di `rworker/R/resample.R`
+    dari distribusi gabungan, dengan rumus seperti ADR-014 (ada docstring dan tes).
+  - Progress bootstrap = k/K. Ini sekaligus menjawab soal progress di 02.
+  - **Resampling lain** (bootstrap lavaan, BCa cSEM, permutation MGA/MICOM, PLSpredict, CVPAT): satu panggilan paket dengan
+    `set.seed(seed)` dalam mode **sekuensial** (lavaan `parallel = "no"`, cSEM `.eval_plan = "sequential"`), dengan progress
+    indeterminate. Paralel hanya boleh dipakai bila spike membuktikan hasilnya identik untuk 1, 2, dan 8 worker (misalnya cSEM lewat
+    `future.seed`). Bukti itu dicatat di tabel 04.
+  - **Seed default = fixed** (meniru opsi "fixed seed" SmartPLS 4, *verifikasi*), nilainya dari profil tim (bawaan `1234`).
+    Opsi "random" tetap tersedia, dan seed yang terpakai selalu disimpan di Result.
+- **Konsekuensi:** hasil bootstrap kita identik dengan satu panggilan `bootstrap_model(nboot = 5000)`. Tes: (a) seed sama
+  dengan `cores` 1, 2, dan 3 → identik; (b) gabungan potongan = satu panggilan seminr → identik; (c) potongan ke-1 ≠ potongan ke-2.
+  **Target waktu** (menggantikan "≤ 60 detik untuk 10 konstruk"): ≤ 60 detik untuk model ukuran skripsi (5 konstruk, n = 200)
+  dan ≤ 120 detik untuk 10 konstruk, n = 300, di laptop 2 core.
+- **Hasil spike (2026-11-14, seminr 2.6.0, R 4.4.3)**, dasar revisi di atas:
+  - `bootstrap_model()` menjalankan `set.seed(seed + i)` untuk replikasi ke-i. RNG dari luar (`set.seed`, stream L'Ecuyer)
+    **tidak berpengaruh**.
+  - Hasil dengan `cores = 1` dan `cores = 2` **identik**. seminr sudah deterministik lintas jumlah core.
+  - Potongan dengan seed yang sama menghasilkan distribusi **kembar**. Dengan seed potongan digeser sebesar jumlah replikasi
+    sebelumnya, gabungan potongan **identik** dengan satu panggilan `nboot = 5000` (replikasi ke-51 dari `seed` = replikasi
+    ke-1 dari `seed + 50`). Terbukti pada 5000 penuh (10 × 500) untuk path, loading, weight, HTMT, dan total effect.
+  - **Waktu** (10 konstruk × 3 indikator, n = 300, i5-6300U 2 core fisik/4 thread, mesin tidak mengerjakan hal lain),
+    untuk 5000 subsample:
+
+    | `cores` | satu panggilan | 5 potongan | 10 potongan |
+    |---|---|---|---|
+    | 1 | 170 dtk | 172 dtk | 174 dtk |
+    | 2 | 107 dtk | 120 dtk | 137 dtk |
+    | 3 | 85 dtk | 102 dtk | 124 dtk |
+    | 4 | 85 dtk | 105 dtk | 130 dtk |
+
+    Tiap panggilan seminr membuat cluster baru (3–5 detik). Satu estimasi makan ± 34 ms dan hampir seluruh waktu adalah
+    estimasi itu sendiri (HTMT ± 6 ms), jadi tidak ada bagian yang bisa dimatikan. cSEM tidak lebih cepat (± 156 detik per 5000
+    di 1 core). Model ukuran skripsi (5 konstruk, n = 200): 43 detik dalam satu panggilan.
+  - Karena gabungan potongan identik untuk pembagian apa pun, jumlah potongan tidak perlu tetap demi determinisme. Itu dasar
+    keputusan "paling banyak 5 potongan" di atas (disetujui 2026-11-14).
+
+## ADR-014 — Konvensi bootstrap & signifikansi = SmartPLS 4 (Accepted, 2026-11-14)
+- **Keputusan:**
+  - Subsample 5000. CI default **percentile**, dengan opsi **BCa**. Signifikansi α = 0,05, **two-tailed**. Opsi one-tailed memakai
+    CI 5%–95%.
+  - Kolom tabel bootstrap: `Original sample (O)`, `Sample mean (M)`, `Standard deviation (STDEV)`,
+    `T statistics (|O/STDEV|)`, `P values`, lalu `2.5%`, `97.5%` (dan `Bias` bila BCa).
+  - Rumus: M = rata-rata distribusi; STDEV = simpangan baku sampel distribusi (penyebut B − 1); t = |O| / STDEV;
+    p = 2 · (1 − F_t(t; df)) untuk two-tailed. **Hipotesis kerja df = B − 1** (praktis normal). Spike membandingkan nilai p dengan
+    tabel bootstrap di Hair et al. (2022). Jika tidak cocok, dicoba df = n − 1, lalu distribusi normal. Hasilnya dicatat di sini.
+    **Hasil spike:** dari 44 pasangan t/p tercetak di studi kasus SmartPLS 4 (Primer edisi 3), semuanya konsisten dengan
+    distribusi normal dan dengan t(df = B − 1); hanya 34 yang konsisten dengan df = n − 1. **df = B − 1 dipakai**; df = n − 1 gugur.
+    CI percentile memakai `quantile(type = 7)`, sama dengan seminr (terverifikasi di spike, juga STDEV berpenyebut B − 1).
+  - **BCa** dijalankan seluruhnya lewat cSEM (`resamplecSEMResults` + `infer()`), sehingga satu run hanya punya satu distribusi.
+    Distribusi seminr dan cSEM tidak pernah dicampur.
+  - Studentized CI tidak disediakan (tidak ada di SmartPLS 4).
+- **Konsekuensi:** menggantikan kalimat "df = n − 1" di 04 yang masih asumsi.
+
+## ADR-015 — Satu matriks data untuk semua paket; satu sumber per tabel (Accepted, 2026-11-14)
+- **Konteks:** satu Result PLS memakai seminr dan cSEM sekaligus, padahal cSEM tidak menangani missing value.
+- **Keputusan:**
+  - `rworker/R/prepare.R::prepare_data()` adalah **satu-satunya** tempat perlakuan missing. Hasilnya berupa matriks lengkap yang
+    dipakai seminr, cSEM, dan NCA. seminr tetap diberi `missing = mean_replacement` secara eksplisit (no-op pada data lengkap).
+  - Missing PLS v1 mengikuti SmartPLS 4: **mean replacement** (default; rata-rata indikator dari nilai yang tersedia) dan
+    **casewise deletion**. Pairwise dan EM untuk PLS ditunda ke v1.5 *(verifikasi dukungan seminr/cSEM)*.
+    CB: listwise (default), pairwise, dan FIML (lavaan).
+  - **Sumber resmi per tabel:** seminr untuk semua tabel yang ia sediakan. cSEM hanya untuk tabel yang tidak ada di seminr
+    (model fit, HTMT2, CVPAT, PLSc, MGA, MICOM, IPMA, …). Pemetaannya ada di katalog (16).
+  - **Guard runtime:** setiap kali satu Result memakai cSEM, path dan loading cSEM dibandingkan dengan seminr. Bila selisih maksimum
+    > 1e-5, muncul warning `ENGINE_MISMATCH`, dan tes validation dianggap gagal. Pembandingnya estimasi cSEM tanpa koreksi
+    (`.disattenuate = FALSE`) pada model yang sama; hasil PLSc tidak ikut dibandingkan karena memang berbeda.
+    Spike: dengan `.PLS_modes` eksplisit selisihnya 4e-15; tanpa itu cSEM memakai Mode B untuk `<~` dan guard akan menyala.
+
+## ADR-016 — Identifier aman untuk nama kolom (Accepted, 2026-11-14)
+- **Keputusan:** sebelum request dikirim ke R, Python memetakan setiap kolom ke `i0001…`, konstruk ke `c001…`, dan grup ke `g01…`.
+  R tidak pernah melihat nama asli. Mapping disimpan per job, lalu normalisasi mengembalikan nama dan label asli.
+- **Tes wajib:** nama berspasi, bertitik, diawali angka, non-ASCII, duplikat setelah trim, dan kata kunci R (`NA`, `TRUE`, `function`).
+
+## ADR-017 — Kanal protokol bebas polusi stdout (Accepted, 2026-11-14)
+- **Konteks:** paket R dan library Python kadang menulis ke stdout, dan satu baris liar merusak NDJSON.
+- **Keputusan:**
+  - **Python:** saat start, fd 1 diduplikasi khusus untuk protokol (`os.dup(1)`), lalu fd 1 diarahkan ke stderr (`os.dup2(2, 1)`).
+    Semua `print` liar masuk ke log.
+  - **R:** setiap baris protokol diawali penanda `@@SEMORA@@ `. Python hanya memproses baris berpenanda, sedangkan baris lain
+    dicatat sebagai `rworker.stray_stdout`. Paket dimuat dengan `suppressPackageStartupMessages`, dan `options(warn = 1)`.
+  - **Encoding:** JSON dari Python dikirim dengan `ensure_ascii=True`, sehingga path non-ASCII aman apa pun code page-nya.
+    R membaca stdin dengan `file("stdin", encoding = "UTF-8")`.
+
+## ADR-018 — Katalog tabel Result & nama ala SmartPLS (Accepted, 2026-11-14)
+- **Keputusan:**
+  - Setiap tabel didefinisikan di `orchestrator/semora/result/catalog/<table>.json` (JSON Schema): jenis (`list` / `matrix`),
+    kolom, index, tipe, sumber paket, dan judul UI. Dokumen ringkasnya ada di [16-result-tables](16-result-tables.md).
+  - Output adapter divalidasi terhadap katalog di tes, dan Result yang tidak sesuai katalog ditolak.
+  - Judul tabel di UI memakai istilah SmartPLS 4 / AMOS dalam bahasa Inggris (di kedua bahasa UI), dengan penjelasan
+    Indonesia di tooltip dan glosarium.
+  - Tab **Report** mengikuti susunan report SmartPLS 4. Tab **Interpretasi / Bab IV** mengikuti urutan evaluasi Hair et al.
+
+## ADR-019 — Input model: kanvas vs syntax (Accepted, 2026-11-14)
+- **Konteks:** sinkronisasi dua arah tidak realistis. Syntax lavaan lebih kaya daripada kanvas, dan syntax seminr adalah kode R
+  yang hanya bisa di-parse dengan `eval`.
+- **Keputusan:**
+  - **PLS:** kanvas adalah satu-satunya sumber (seperti SmartPLS). Tab "Kode R (seminr)" bersifat read-only, di-generate, dan bisa di-copy.
+    Tidak ada parse balik.
+  - **CB:** setiap model punya `input_mode`:
+    - `canvas` (default): syntax lavaan di-generate read-only. Tombol "Ubah ke mode syntax" menyalin syntax ke editor.
+    - `syntax`: syntax lavaan adalah sumber. Kanvas digambar dari partable `lavParseModelString()`. Posisi node bisa digeser,
+      tetapi struktur read-only. Elemen yang tidak bisa digambar (label, constraint `==`, nilai fixed, `:=`) tampil sebagai badge.
+    - Kembali ke `canvas` hanya diizinkan bila partable berisi elemen yang bisa digambar saja.
+- **Konsekuensi:** `model.from_syntax` hanya untuk lavaan. Fase 3 tidak lagi memuat "syntax dua arah".
+
+## ADR-020 — ModelSpec v1 lengkap (Accepted, 2026-11-14)
+- **Keputusan:** ModelSpec v1 ditambah `hypotheses` bertipe (direct, indirect, moderation), `moderations`, konstruk higher-order,
+  `groups` (MGA/invariance), dan `input_mode`/`syntax` untuk CB (detail di 09). Default meniru SmartPLS 4:
+  moderasi **two-stage** (interaksi −0.071 cocok dengan SmartPLS 4). HOC: **two-stage** di v1. Spike menunjukkan seminr hanya
+  menjalankan two-stage (`method = "repeated_indicators"` memberi hasil identik), jadi repeated indicators ditunda ke v1.5 lewat
+  penerjemahan ModelSpec. SmartPLS 4 sendiri tidak punya default HOC; modelnya disusun manual.
+- `ModelSpec.version` dikelola terpisah dari `format_version` `.semproj`, masing-masing dengan migrasi berurutan.
+
+## ADR-021 — Format angka (Accepted, 2026-11-14)
+- **Keputusan:**
+  - **Layar (Report):** seperti SmartPLS: 3 desimal, titik desimal, p ditampilkan `0.000`. Jumlah desimal bisa diatur global.
+  - **Narasi & DOCX:** satu setting `number_locale` per dokumen, yaitu `dot` (default, konsisten dengan kebiasaan tim menyalin
+    angka SmartPLS) atau `comma` (0,708). Setting ini berlaku sama untuk tabel dan narasi dalam satu dokumen.
+  - **p di narasi/DOCX:** `p < 0.001` bila p < 0,001, selain itu 3 desimal, dengan nol di depan. Opsi "APA ketat" menghapus
+    nol di depan untuk p, r, dan β.
+  - Pemformatan narasi dan export hanya di `semora/export/format.py`. Template menerima angka mentah dan memakai filter
+    `num`, `pval`, `ci`.
+  - Pemformatan layar hanya di `app/src/renderer/lib/format.ts`, digerakkan oleh `meta.format` dari katalog dan setting desimal
+    global. Komponen UI tidak memformat angka sendiri. Kedua modul diuji dengan tabel kasus yang sama.
+
+## ADR-022 — Rule interpretasi terstruktur, tanpa string ekspresi (Accepted, 2026-11-14)
+- **Keputusan:** level rule ditulis sebagai operator terstruktur (`min`, `max`, `min_exclusive`, `max_exclusive`, `abs`,
+  `ci_upper_lt`, `significant`), bukan string seperti `"0.40 <= value < 0.708"`. Tidak ada `eval` atau parser ekspresi.
+  File rule dan profil yang diimpor (termasuk dari `team-profile.zip`) divalidasi dengan JSON Schema `rules.schema.json`.
+
+## ADR-023 — Blindfolding tidak di v1 (Accepted, 2026-11-14)
+- **Konteks:** SmartPLS 4 menghapus blindfolding dan memakai Q²predict dari PLSpredict *(verifikasi)*. Implementasi blindfolding
+  sendiri juga melanggar semangat ADR-009.
+- **Keputusan:** v1 memakai **Q²predict** (PLSpredict). Blindfolding Q² dipindah ke v1.5 sebagai opsi "Blindfolding (SmartPLS 3)"
+  untuk proyek lama, dengan tes terhadap angka Hair et al.
+
+## ADR-024 — Packaging R (Accepted, 2026-11-14)
+- **Keputusan:**
+  - Parquet di R memakai **`nanoparquet`** (kecil, tanpa dependensi), bukan `arrow`. Python menulis Parquet sederhana (tipe flat,
+    tanpa nested). `arrow` hanya menjadi cadangan bila spike menemukan masalah kompatibilitas.
+  - R diinstal di mesin build secara silent (`R-x.y.z-win.exe /VERYSILENT /SUPPRESSMSGBOXES /DIR=<build>\r`), lalu foldernya disalin.
+  - `renv` memakai repo **snapshot Posit Package Manager bertanggal**, sehingga binary Windows bisa direproduksi.
+  - Status CRAN setiap paket dicek di spike. Paket yang ter-archive dipasang dari versi terakhirnya lewat snapshot. Bila tidak jalan
+    di R terkunci, fiturnya mundur ke v1.5 atau mencari pengganti.
+
+## ADR-025 — Folder bersama, autosave & concurrency (Accepted, 2026-11-14)
+- **Keputusan:**
+  - Proyek yang terbuka diekstrak ke **direktori kerja** `%LOCALAPPDATA%\SEMora\work\<project-uuid>\`. Autosave setiap 2 menit
+    menulis ke sini (murah, tanpa ZIP ulang). **Save** mem-pack ke `<nama>.semproj.tmp` di folder tujuan, lalu rename.
+    Recovery membaca direktori kerja.
+  - **Optimistic concurrency:** `manifest.json` menyimpan `revision` (UUID per save). Saat save, revision di disk dibandingkan dengan
+    revision saat dibuka. Bila berbeda, user harus memilih "Simpan sebagai salinan" atau "Timpa". Lock file `.semproj.lock`
+    (nama user + host + waktu) hanya informatif ("sedang dibuka oleh Budi").
+  - Folder bersama yang direkomendasikan adalah **NAS/SMB**. Bila path berada di folder sync cloud (Google Drive, OneDrive, Dropbox),
+    app menampilkan peringatan sekali bahwa lock dan rename tidak dijamin.
+
+## ADR-026 — Distribusi v1, nama, dan Run R script (Accepted, 2026-11-14)
+- **Keputusan:**
+  - **Distribusi v1:** installer berversi di folder bersama tim, plus file `latest.json` (versi + nama file + SHA-256) di folder yang sama.
+    Path folder diatur di team-profile. Saat start, app membaca `latest.json` dan menampilkan "Versi baru tersedia". Tanpa
+    `electron-updater` di v1. Updater otomatis baru ditinjau bila tim > 10 orang atau update lebih dari 1× per bulan.
+  - **Nama:** tetap "SEMora".
+  - **Run R script:** ya, di **v1.5**, berjalan di R worker terpisah (lihat 02).
+- **Masih terbuka (tidak memblokir):** jumlah anggota tim, yang hanya memengaruhi kapan updater otomatis dibutuhkan.
+
+## ADR-027 — Log & paket diagnostik (Accepted, 2026-11-14)
+- **Keputusan:** log ada di `%APPDATA%\SEMora\logs\` dengan rotasi 5 × 10 MB (Electron, Python, R stderr, dan stdout liar).
+  Menu Bantuan → "Export paket diagnostik" membuat ZIP berisi log, versi, ModelSpec, settings, dan warning/error.
+  **Data tidak disertakan** kecuali user mencentangnya.
+
+## ADR-028 — CB-SEM ala AMOS (Accepted, 2026-11-14)
+- **Keputusan:**
+  - Untuk setiap efek tidak langsung spesifik di model struktural (jalur lewat ≥ 1 mediator), parameter `:=` (indirect dan
+    total) di-generate otomatis. Bootstrap default 2000 dengan CI percentile, dan opsi bias-corrected (`boot.ci.type = "bca.simple"`).
+  - Report CB memakai istilah AMOS: Regression Weights, Standardized Regression Weights, Covariances, Correlations,
+    Variances, Squared Multiple Correlations, dan Model Fit (CMIN, DF, P, CMIN/DF, GFI, AGFI, CFI, TLI, RMSEA + PCLOSE, SRMR, AIC).
+    CMIN/DF = χ²/df dihitung di normalisasi Python, dengan docstring dan tes.
+  - **GFI** (hasil spike): `fitMeasures(fit, "gfi")` lavaan 0.7-3 memberi 0.959 untuk CFA HolzingerSwineford, sedangkan GFI
+    Jöreskog–Sörbom yang dipakai AMOS adalah 0.943. AGFI lavaan (0.894) konsisten dengan 0.943, bukan dengan 0.959. Karena itu
+    GFI yang ditampilkan dihitung di R dari Σ̂ dan S dengan rumus Jöreskog–Sörbom (docstring + tes: konsisten dengan AGFI lavaan).
+    Nilai `gfi` asli lavaan tetap disimpan di Result sebagai `gfi_lavaan`.
+  - Urutan narasi CB: fit model → model pengukuran (loading terstandar, CR, AVE, HTMT) → struktural (β terstandar, R²) →
+    hipotesis → mediasi.
+  - `mimic` default tetap `"lavaan"`, karena tidak ada acuan angka AMOS gratis (ADR-008).
+
+## ADR-029 — Ruang lingkup & ritme rilis (Accepted, 2026-11-14)
+- **Keputusan:** ada rilis internal **v0.5 (± minggu 9)**: PLS algorithm, bootstrap, PLSpredict, report ala SmartPLS, dan export XLSX.
+  Rilis ini dipakai tim pada satu proyek nyata sebelum fitur lanjutan dibangun. Estimasi v1.0 direvisi menjadi **± 4,5–5 bulan**
+  untuk 1–2 developer. Kriteria selesai per fitur dan kriteria lanjut/berhenti spike ada di 11 dan 12.
+- Impor proyek SmartPLS (`.splsm`) atau AMOS (`.amw`) secara eksplisit **bukan** tujuan. Model dibuat ulang di kanvas.
+
+## ADR-030 — Target paritas: klon fungsional SmartPLS 4 (Accepted, 2026-11-14)
+- **Konteks:** tujuan produk adalah pengganti SmartPLS 4 yang hasilnya sama, untuk PLS-SEM dan CB-SEM. "Sama persis" perlu
+  definisi yang bisa dites. Tim **tidak punya lisensi SmartPLS**, jadi kesamaan angka hanya bisa dibuktikan terhadap output
+  SmartPLS yang sudah dipublikasikan.
+- **Keputusan:**
+  - **Definisi "sama":** untuk setiap fitur yang dirilis, (a) default setting sama, (b) nama tabel, kolom, dan susunan report
+    sama, dan (c) angka sama dengan SmartPLS 4 sampai **3 desimal** yang ditampilkan. Hasil resampling (bootstrap, permutation,
+    PLSpredict) dibandingkan lewat keputusan signifikansi dan SE dalam ±5%, karena RNG berbeda.
+  - **Cara kerja = black-box:** perilaku dipelajari dari dokumentasi SmartPLS 4, buku Hair et al., dan perbandingan output pada
+    data yang sama. **Tidak** membongkar (decompile) binary SmartPLS, dan tidak menyalin kode, aset, ikon, teks bantuan, tata
+    letak layar, atau merek. Tampilan visual tetap dibuat sendiri (ADR-012).
+  - **Bukti (tanpa lisensi):** angka SmartPLS yang **tercetak atau dipublikasikan** bersama datanya, diketik ke
+    `validation/expected/literature/` dengan sumber, halaman, dan versi SmartPLS:
+    1. Hair et al. (2022) *Primer* 3rd ed.: algoritma, bootstrap, PLSpredict, mediasi, moderasi, HOC;
+    2. Hair et al. (2024) *Advanced Issues* 2nd ed.: MGA, MICOM, IPMA, PLSc, efek nonlinear, dan fitur lanjutan lain;
+    3. artikel open access dan materi resmi SmartPLS yang memuat tabel hasil beserta dataset publik. **Sudah dipakai:**
+       studi kasus Primer edisi 3 bab 3–7 di smartpls.com (gratis, SmartPLS 4), 107 dari 109 angka cocok (04 §5).
+    Cakupan tiap sumber diperiksa di spike. Setiap fitur PLS v1 diusahakan punya minimal satu acuan seperti ini.
+  - **Status verifikasi per fitur:** `verified_smartpls` (ada acuan tercetak dan tes lulus) atau `r_only` (hanya crosscheck ke
+    paket R). Status ini ada di katalog dan tampil di panel "Info analisis", supaya tim tahu angka mana yang sudah terbukti sama.
+  - **Opsional:** bila kelak ada akses sah ke SmartPLS 4 (lisensi kampus, lab, atau trial yang syaratnya mengizinkan), export
+    hasilnya boleh ditambahkan sebagai acuan. Roadmap tidak bergantung pada ini.
+  - **CB-SEM:** angka dari lavaan, istilah AMOS (ADR-028). Acuannya literatur lavaan; output AMOS atau SmartPLS yang tercetak
+    dipakai bila ada.
+  - **Perbedaan disengaja di v1** (ada di SmartPLS 4, belum ada di v1): bootstrap "Complete", residual, hasil unstandardized,
+    pairwise deletion untuk PLS, IPMA, NCA, GSCA, efek nonlinear, Gaussian copula, WPLS (semua v1.5); FIMIX, POS, CTA,
+    PROCESS (v2). Daftar ini ditampilkan di panduan internal.
+- **Konsekuensi:** "sama dengan SmartPLS" hanya bisa diklaim untuk fitur berstatus `verified_smartpls`. Fitur `r_only` benar
+  menurut paket R, tetapi kesamaannya dengan SmartPLS belum terbukti. Selisih yang tidak bisa disamakan dicatat di ADR-005.
+
+## ADR-031 — Lint TypeScript: oxlint + Prettier, bukan ESLint (Accepted, 2026-11-15)
+- **Konteks:** app memakai TypeScript 7 (compiler native). Paket `typescript@7` tidak lagi menyediakan JS API lama
+  (`ts.createSourceFile` dan sejenisnya), dan `typescript-eslint` 8.x mensyaratkan `typescript <6.1`. ESLint untuk file TS
+  tidak bisa dipasang tanpa menurunkan TypeScript.
+- **Keputusan:** lint memakai **oxlint** (aturan kompatibel ESLint: correctness, typescript, react, react-hooks, import,
+  vitest; konfigurasi `app/.oxlintrc.json`), format memakai **Prettier** (`app/.prettierrc.json`, lebar 110).
+  `npm run check` = typecheck + lint + format:check + vitest. `react/rules-of-hooks` berstatus error.
+- **Konsekuensi:** tidak ada lint berbasis tipe (type-aware). Bila `typescript-eslint` sudah mendukung TS 7, ADR ini ditinjau
+  ulang.
+
+## ADR-032 — Kontrak RPC dari JSON Schema, generator Python (Accepted, 2026-11-15)
+- **Keputusan:** `orchestrator/semora/rpc/schemas/types.json` (definisi bersama) dan `methods.json` (params/result per
+  method, notifikasi) adalah sumber kebenaran. `python -m semora.rpc.tsgen` menulis `app/src/shared/rpc-schema.ts`
+  (file generate, jangan disunting). `rpc-types.ts` hanya me-re-export tipe itu dan menambah tipe transport bridge.
+- Validasi skema dijalankan di **tes**, bukan saat runtime: `jsonschema` hanya dependensi dev, sehingga engine terpasang tidak
+  bertambah besar. Tes memeriksa: daftar method server = skema, file TS mutakhir, output setiap method tanpa R cocok dengan
+  skema (unit), dan setiap balasan + notifikasi engine sungguhan cocok dengan skema (`validation/test_rpc.py`).
+
+## ADR-033 — BCa dari paket `boot`, CVPAT ditunda (Accepted, 2026-11-15)
+- **BCa:** `boot::boot.ci(type = "bca")` di atas **resample seminr yang sama** dengan kolom percentile (ADR-015: satu set
+  resample untuk semua tabel bootstrap). Akselerasi dari jackknife `boot::empinf(type = "jack")`. n fit leave-one-out
+  dijalankan dengan seminr dan setting yang sama, di-cache sehingga setiap fit berjalan sekali (± 40 detik untuk n = 344 di
+  laptop 2 core). Jackknife tidak acak, jadi determinisme ADR-013 tetap berlaku. Hasil berupa tabel terpisah
+  `boot_*_bca` (original, mean, bias, batas bawah/atas), seperti "Confidence intervals bias corrected" di SmartPLS. Opsional
+  (`ci = "bca"`); tabel percentile tidak berubah. One-tailed memakai conf = 1 − 2α. Tes: sama dengan `boot.ci` + jackknife
+  tulisan tangan sampai 1e-10 (testthat). Status `r_only`: satu-satunya angka bias-corrected tercetak di Primer 3e adalah CI
+  efek interaksi moderasi (`moderation.interaction_ci_bc`), yang dipakai sebagai acuan saat moderasi dibangun.
+  cSEM tidak dipakai untuk BCa karena memakai resample sendiri.
+- **CVPAT (hasil spike):** cSEM 0.7.1 hanya punya `testCVPAT(.object1, .object2)`, yaitu perbandingan **dua model**
+  (Liengaard et al., 2021). Uji CVPAT SmartPLS 4 terhadap benchmark IA dan LM per konstruk (Sharma et al., 2023) tidak ada di
+  seminr maupun cSEM. Membangunnya berarti menghitung sendiri selisih loss dan uji t, tanpa angka acuan tercetak. Karena itu
+  CVPAT vs IA/LM **ditunda ke v1.5**. Perbandingan dua model via `cSEM::testCVPAT` bisa masuk v1 berstatus `r_only` bila tim
+  memerlukannya (fold-nya dari cSEM, terpisah dari fold PLSpredict seminr).
+- **Ikut diperbaiki:** seminr menyimpan HTMT bootstrap di segitiga atas, sedangkan `summary()` di segitiga bawah. Akibatnya
+  tabel `boot_htmt` sebelumnya selalu kosong (`htmt_draws()` di `resample.R`; tes: setiap baris punya STDEV dan CI).
+
+## ADR-034 — Moderasi, mediasi, hipotesis, HOC (Accepted, 2026-11-15)
+- **Moderasi:** `ModelSpec.moderations[] = {id, moderator, path: [iv, dv], method}`; default `two_stage` (SmartPLS 4).
+  Istilah interaksi bernama "`<iv> x <moderator>`". Efek sederhana moderator → dv ditambahkan bila belum digambar (seperti
+  SmartPLS). Simple slope = b_iv + b_int · w (w = −1, 0, +1 SD) dihitung di R dari koefisien seminr (seminr hanya membuat plot).
+  PLSpredict dan model fit cSEM tidak tersedia untuk model bermoderasi (`MODEL_UNSUPPORTED` / tabel kosong).
+- **Specific indirect:** rute 1–4 mediator; distribusi = perkalian draw bootstrap seperti
+  `seminr::specific_effect_significance` (tes silang), diringkas dengan `boot_stats` agar T/P/CI konsisten (ADR-014).
+- **Mediasi:** klasifikasi Zhao et al. (2010) di `result/mediation.py` memakai keputusan p < α dari tabel bootstrap.
+- **Hipotesis:** keputusan "diterima" = p < α **dan** tanda sesuai arah (`result/hypotheses.py`).
+- **HOC:** v1 hanya two-stage (`seminr::higher_composite`); dimensi tidak boleh punya jalur struktural sendiri; loading
+  dimensi pada HOC tampil di tabel outer loadings. PLSpredict dan model fit dilewati untuk HOC.
+- **Model fit:** cSEM menghitung ulang model dari matriks data yang sama; selisih koefisien jalur > 1e-5 dengan seminr
+  memunculkan warning `ENGINE_MISMATCH` (ADR-015). NFI hanya untuk model estimated (cSEM).
+- **Warning berkode dari R:** pesan `"[KODE] teks"` menjadi warning dengan `code` stabil di Result.
+
+## ADR-035 — PLSc dan bootstrap PLSc via cSEM (Accepted, 2026-11-15)
+- **Keputusan:**
+  - **PLSc (`pls.plsc`):** dijalankan lewat `cSEM::csem(.disattenuate = TRUE)` dengan `.PLS_modes` eksplisit (`modeA`
+    untuk reflektif/single-item, `modeB` untuk formatif). Konstruk reflektif dan single-item ditulis sebagai common
+    factor (`=~`), sedangkan konstruk formatif tetap sebagai komposit (`<~`).
+  - **Bootstrap PLSc (`pls.plsc_bootstrap`):** resample diambil seluruhnya dari cSEM
+    (`cSEM::resamplecSEMResults(.handle_inadmissibles = "replace")`) dalam potongan ber-seed (`seed + offset`),
+    lalu diringkas dengan `boot_stats()` yang sama dengan PLS (ADR-014: STDEV berpenyebut B − 1, df = B − 1,
+    percentile `quantile(type = 7)`). `.handle_inadmissibles = "replace"` dipakai agar koreksi atenuasi yang sesekali
+    menghasilkan replikasi tak-admissible tetap memberi B replikasi valid secara deterministik.
+  - **Tabel:** berprefiks `plsc_` dan `plsc_boot_` di katalog (`pls_plsc.json`, `pls_plsc_bootstrap.json`), berstatus
+    `r_only` (ADR-030) karena belum ada angka SmartPLS 4 tercetak pembandingnya. Tidak dibandingkan dengan seminr
+    (`ENGINE_MISMATCH`, ADR-015) karena PLSc memang mengoreksi atenuasi.
+  - **Cakupan v1:** moderasi dan HOC belum didukung pada PLSc (`MODEL_UNSUPPORTED`). `mediation_analysis` dan
+    `hypothesis_tests` juga dihasilkan untuk `pls.plsc_bootstrap`.
+
+## ADR-036 — MGA dan MICOM via cSEM (Accepted, 2026-11-15)
+- **Keputusan:**
+  - **MGA & MICOM (`pls.mga`):** dijalankan lewat `cSEM::csem(.data = ..., .id = "g000")` yang langsung menghasilkan
+    fit per grup, lalu `cSEM::testMICOM(.R = 500, .seed = seed)` (Langkah 2 & 3 invarians) dan
+    `cSEM::testMGD(.type_vcv = "construct", .approach_mgd = c("Chin", "Keil", "Nitzl", "Henseler"), .R_bootstrap = nboot, .seed = seed)`.
+  - **Validasi:** variabel grup wajib kolom non-konstan dan minimal 2 level; setiap level minimal punya 5 observasi
+    valid (`DATA_GROUP_TOO_SMALL`). Variabel grup dikirim sebagai `g000` dengan level aman `g01`, `g02`, ... melalui
+    `IdMap.groups` (ADR-016) dan dipetakan kembali ke nama asli pada tabel `mga_group_paths`, `micom_step2`,
+    `micom_step3_mean`, `micom_step3_var` (status `r_only`).
+
+## ADR-037 — Redundancy analysis, HTMT2, dan CVPAT dua model via cSEM (Accepted, 2026-11-15)
+- **Keputusan:**
+  - **Redundancy analysis (`pls.redundancy`):** menguji validitas konvergen konstruk formatif terhadap item global
+    tunggal lewat `cSEM::doRedundancyAnalysis()` pada sub-model `construct <~ inds; GLOBAL <~ global_item; GLOBAL ~ construct`.
+  - **HTMT2:** ditambahkan sebagai tabel `htmt2` pada `pls.run` dan `plsc_htmt2` pada `pls.plsc` menggunakan
+    `cSEM::calculateHTMT(.type_htmt = "htmt2", .only_common_factors = FALSE)`.
+  - **CVPAT dua model (`pls.cvpat`, melengkapi ADR-033):** membandingkan dua `ModelSpec` pada dataset yang sama lewat
+    `cSEM::testCVPAT(.cv_folds = folds, .seed = seed)` menggunakan satu `IdMap.for_models(spec1, spec2)`.
+  - Seluruh tabel baru berstatus `r_only` (ADR-030).
+
+## ADR-038 — Pembobotan centroid tidak disediakan di v1 (Accepted, 2026-11-15)
+- **Konteks:** SmartPLS 4 (dan Hair et al., 2022) hanya merekomendasikan skema pembobotan **Path** (default) dan **Factor**;
+  skema **Centroid** sudah ditinggalkan karena kurang stabil pada konstruk dengan korelasi mendekati nol.
+- **Keputusan:** SEMora hanya menyediakan `weighting: "path" | "factor"` pada `PlsSettings` (`settings.py` dan UI). Jika di
+  kemudian hari diperlukan untuk replikasi studi lama, opsi `"centroid"` dapat ditambahkan ke `Weighting` dan
+  `pls_estimate.R` tanpa mengubah format proyek.

@@ -1,0 +1,107 @@
+{% set R2 = {"substantial": "substantial", "moderate": "moderate", "weak": "weak", "very_weak": "very weak"} %}
+{% set F2 = {"large": "large", "medium": "medium", "small": "small", "negligible": "negligible"} %}
+{% set Q2 = {"large": "large", "medium": "medium", "small": "small", "none": "absent"} %}
+{% set MED = {"complementary": "partial mediation (complementary)", "competitive": "partial mediation (competitive)", "indirect_only": "full mediation (indirect-only)", "direct_only": "no mediation (direct-only)", "no_effect": "no mediation (no effect)"} %}
+{% set DEC = {"supported": "supported", "not_supported": "not supported", "not_available": "could not be tested"} %}
+{% set DIR = {"positive": "positive", "negative": "negative", "none": "non-directional"} %}
+{% set test_kind = "one-tailed" if tails == 1 else "two-tailed" %}
+[Automated Draft — must be reviewed by the researcher before publication.]
+{% if describe %}
+
+1. Data and Descriptive Statistics
+The data set comprises {{ describe.rows }} respondents and {{ describe.items }} indicators. {% if describe.missing_cells %}There are {{ describe.missing_cells }} missing cells; {{ describe.complete }} respondents have complete data.{% else %}There are no missing values.{% endif %}
+{% for variable, cats in profile.items() %}
+Respondents by {{ variable }}: {% for c in cats %}{{ c.category if c.category is not none else "no answer" }} {{ c.n }} ({{ pct(c.share) }}){{ "; " if not loop.last else "." }}{% endfor %}
+
+{% endfor %}
+{% if describe.skew_max is not none %}
+The largest absolute skewness is {{ num(describe.skew_max) }} and the largest absolute excess kurtosis is {{ num(describe.kurt_max) }}.{% if describe.mardia_skew_p is not none %} Mardia's test of multivariate normality gives p = {{ pval(describe.mardia_skew_p) }} (skewness) and p = {{ pval(describe.mardia_kurt_p) }} (kurtosis){% if describe.mardia_skew_p < 0.05 or describe.mardia_kurt_p < 0.05 %}, so the data are not multivariate normal, which PLS-SEM does not require{% else %}, so multivariate normality is not rejected{% endif %}.{% endif %}
+
+{% endif %}
+{% endif %}
+
+{{ "2" if describe else "1" }}. Measurement Model Evaluation (Outer Model)
+The analysis was conducted on n = {{ n }} respondents using PLS-SEM via the seminr package (version {{ seminr_version }}) on R version {{ r_version }}.
+{% if loadings_total %}
+Convergent validity assessment across {{ loadings_total }} indicators showed that {{ loadings_pass }} indicators achieved outer loadings >= {{ thr(th.loading_min) }} (Hair et al., 2022){% if loadings_low %}, while {{ loadings_low | length }} indicators fell below {{ thr(th.loading_min) }} ({{ loadings_low | join(', ') }}){% endif %}.
+{% endif %}
+{% if reliability %}
+Internal consistency reliability and convergent validity:
+{% for row in reliability %}
+- {{ row.construct }}: Cronbach's alpha = {{ num(row.alpha) }}, rho_A = {{ num(row.rho_a) }}, rho_C = {{ num(row.rho_c) }}, AVE = {{ num(row.ave) }}{% if row.reliable and row.ave_ok %} (meets reliability >= {{ thr(th.rel_min) }} and AVE >= {{ thr(th.ave_min) }}{% if row.redundant %}; values > {{ thr(th.rel_max) }} suggest redundant indicators{% endif %}){% else %} (does not meet{% if not row.reliable %} reliability >= {{ thr(th.rel_min) }}{% endif %}{% if not row.ave_ok %} AVE >= {{ thr(th.ave_min) }}{% endif %}){% endif %}.
+{% endfor %}
+{% endif %}
+{% if htmt_max is not none %}
+Discriminant validity was assessed with the heterotrait-monotrait ratio (HTMT). The highest HTMT value is {{ num(htmt_max) }} ({{ "below the conservative threshold of " ~ thr(th.htmt_strict) if htmt_max < th.htmt_strict else ("below " ~ thr(th.htmt_liberal) if htmt_max < th.htmt_liberal else "above " ~ thr(th.htmt_liberal) ~ ", which requires attention") }}; Henseler et al., 2015).
+{% endif %}
+
+{{ "3" if describe else "2" }}. Structural Model Evaluation (Inner Model)
+{% if vif_inner_max is not none %}
+The highest inner VIF is {{ num(vif_inner_max) }}{% if vif_inner_max < th.vif_ideal %}, below {{ thr(th.vif_ideal) }}: collinearity is not an issue{% elif vif_inner_max < th.vif_max %}, below {{ thr(th.vif_max) }}: collinearity is acceptable{% else %}, above {{ thr(th.vif_max) }}: collinearity must be addressed{% endif %} (Hair et al., 2022).
+{% endif %}
+{% if srmr is not none %}
+Model fit was assessed with the SRMR; the estimated model has SRMR = {{ num(srmr) }}{% if srmr < th.srmr_max %}, below {{ thr(th.srmr_max) }}, indicating good fit{% else %}, above {{ thr(th.srmr_max) }}, so model fit needs attention{% endif %} (Henseler et al., 2016).
+{% endif %}
+{% if r2_rows %}
+Coefficients of determination (R-square) of the endogenous constructs:
+{% for row in r2_rows %}
+- {{ row.construct }}: R-square = {{ num(row.r2) }} (adjusted = {{ num(row.r2_adj) }}), {{ R2.get(row.band, row.band) }} (Hair et al., 2011).
+{% endfor %}
+{% endif %}
+{% if f2_rows %}
+Effect sizes (f-square):
+{% for row in f2_rows %}
+- {{ row.from }} -> {{ row.to }}: f-square = {{ num(row.value) }} ({{ F2.get(row.band, row.band) }}; Cohen, 1988).
+{% endfor %}
+{% endif %}
+{% if predict_rows %}
+PLSpredict (10 folds, 10 repetitions) yields Q²predict values between {{ num(predict_min) }} and {{ num(predict_max) }}; the lowest predictive relevance is {{ Q2.get(q2_band, q2_band) }} (Shmueli et al., 2019).
+{% endif %}
+
+{{ "4" if describe else "3" }}. Hypothesis Testing
+{% if hypotheses %}
+Hypotheses were tested by bootstrapping ({{ test_kind }} test, alpha = {{ num2(alpha) }}). A hypothesis is supported when p < {{ num2(alpha) }} and the coefficient has the hypothesised sign.
+{% for h in hypotheses %}
+- {{ h.hypothesis }} ({{ h.relation }}, {{ DIR.get(h.direction, h.direction) }}): coefficient = {{ num(h.original) }}{% if h.t is not none %}, T statistics = {{ num(h.t) }}, p = {{ pval(h.p) }}{% endif %}{% if h.ci_lo is not none %}, CI [{{ num(h.ci_lo) }}; {{ num(h.ci_hi) }}]{% endif %}. {{ DEC.get(h.decision, h.decision) | capitalize }}.
+{% endfor %}
+{% elif path_rows %}
+Structural path coefficients{% if path_rows[0].t is not none %} ({{ test_kind }} test, alpha = {{ num2(alpha) }}){% endif %}:
+{% for row in path_rows %}
+- {{ row.from }} -> {{ row.to }}: path coefficient (O) = {{ num(row.value) }}{% if row.t is not none %}, T statistics = {{ num(row.t) }}, p = {{ pval(row.p) }} ({{ "significant" if row.sig else "not significant" }}){% endif %}.
+{% endfor %}
+{% else %}
+No path coefficient table is available in this result.
+{% endif %}
+{% if mediation %}
+
+{{ "5" if describe else "4" }}. Mediation Analysis
+Mediation types follow Zhao et al. (2010) as described by Hair et al. (2022):
+{% for m in mediation %}
+- {{ m.route }}: specific indirect effect = {{ num(m.indirect) }} (p = {{ pval(m.indirect_p) }}){% if m.direct is not none %}, direct effect = {{ num(m.direct) }} (p = {{ pval(m.direct_p) }}){% else %}, no direct path in the model{% endif %}: {{ MED.get(m.type, m.type) }}.
+{% endfor %}
+{% endif %}
+{% if slopes %}
+
+Moderation Analysis
+Moderation was analysed with the two-stage approach; simple slopes show the effect at low (-1 SD), mean, and high (+1 SD) moderator levels:
+{% for s in slopes %}
+- {{ s.moderator }} on {{ s.iv }} -> {{ s.dv }}, moderator at {{ "-1 SD" if s.level < 0 else ("+1 SD" if s.level > 0 else "the mean") }}: slope = {{ num(s.slope) }}.
+{% endfor %}
+{% endif %}
+
+Method References
+- Hair, J. F., Hult, G. T. M., Ringle, C. M., & Sarstedt, M. (2022). A Primer on Partial Least Squares Structural Equation Modeling (PLS-SEM) (3rd ed.). Sage.
+- Henseler, J., Ringle, C. M., & Sarstedt, M. (2015). A new criterion for assessing discriminant validity in variance-based structural equation modeling. Journal of the Academy of Marketing Science, 43(1), 115-135.
+- Ray, S., Danks, N. P., & Calero Valdez, A. (2022). seminr: Building and Estimating Structural Equation Models (Version {{ seminr_version }}) [R package].
+{% if srmr is not none %}
+- Henseler, J., Hubona, G., & Ray, P. A. (2016). Using PLS path modeling in new technology research: Updated guidelines. Industrial Management & Data Systems, 116(1), 2-20.
+{% endif %}
+{% if mediation %}
+- Zhao, X., Lynch, J. G., & Chen, Q. (2010). Reconsidering Baron and Kenny: Myths and truths about mediation analysis. Journal of Consumer Research, 37(2), 197-206.
+{% endif %}
+{% if describe %}
+- Revelle, W. (2025). psych: Procedures for Psychological, Psychometric, and Personality Research{% if packages.psych %} (Version {{ packages.psych }}){% endif %} [R package].
+{% endif %}
+{% if predict_rows %}
+- Shmueli, G., Sarstedt, M., Hair, J. F., Cheah, J.-H., Ting, H., Vaithilingam, S., & Ringle, C. M. (2019). Predictive model assessment in PLS-SEM: Guidelines for using PLSpredict. European Journal of Marketing, 53(11), 2322-2347.
+{% endif %}

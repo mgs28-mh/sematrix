@@ -1,0 +1,312 @@
+# Default interpretation thresholds: Hair et al. (2022), Fornell & Larcker (1981),
+# Henseler et al. (2015, 2016), Cohen (1988), Shmueli et al. (2019).
+name: hair2022
+rules:
+  - id: pls.outer_loading
+    table: outer_loadings
+    column: value
+    label: Outer Loading
+    levels:
+      - status: pass
+        min: 0.708
+        hint: loading_acceptable
+      - status: warn
+        min: 0.40
+        hint: consider_removal_if_improves_ave_cr
+      - status: fail
+        hint: loading_too_low
+    threshold: ">= 0.708 (0.40 - 0.708)"
+    source: "Hair et al. (2022)"
+
+  - id: pls.alpha
+    table: reliability
+    column: alpha
+    label: Cronbach's alpha
+    levels:
+      - status: warn
+        min_exclusive: 0.95
+        hint: reliability_redundant
+      - status: pass
+        min: 0.70
+        max: 0.95
+        hint: reliability_good
+      - status: warn
+        min: 0.60
+        hint: reliability_exploratory
+      - status: fail
+        hint: reliability_low
+    threshold: "0.70 - 0.95"
+    source: "Hair et al. (2022)"
+
+  - id: pls.rho_a
+    table: reliability
+    column: rho_a
+    label: Composite reliability (rho_a)
+    levels:
+      - status: warn
+        min_exclusive: 0.95
+        hint: reliability_redundant
+      - status: pass
+        min: 0.70
+        max: 0.95
+        hint: reliability_good
+      - status: warn
+        min: 0.60
+        hint: reliability_exploratory
+      - status: fail
+        hint: reliability_low
+    threshold: "0.70 - 0.95"
+    source: "Hair et al. (2022)"
+
+  - id: pls.rho_c
+    table: reliability
+    column: rho_c
+    label: Composite reliability (rho_c)
+    levels:
+      - status: warn
+        min_exclusive: 0.95
+        hint: reliability_redundant
+      - status: pass
+        min: 0.70
+        max: 0.95
+        hint: reliability_good
+      - status: warn
+        min: 0.60
+        hint: reliability_exploratory
+      - status: fail
+        hint: reliability_low
+    threshold: "0.70 - 0.95"
+    source: "Hair et al. (2022)"
+
+  - id: pls.ave
+    table: reliability
+    column: ave
+    label: Average variance extracted (AVE)
+    levels:
+      - status: pass
+        min: 0.50
+        hint: ave_acceptable
+      - status: fail
+        hint: ave_low
+    threshold: ">= 0.50"
+    source: "Fornell & Larcker (1981)"
+
+  - id: pls.htmt
+    table: htmt
+    kind: matrix
+    label: HTMT
+    levels:
+      - status: pass
+        max_exclusive: 0.85
+        hint: htmt_strict_pass
+      - status: warn
+        max_exclusive: 0.90
+        hint: htmt_liberal_pass
+      - status: fail
+        hint: htmt_discriminant_issue
+    threshold: "< 0.85 / < 0.90"
+    source: "Henseler et al. (2015)"
+
+  - id: pls.vif_inner
+    table: vif_inner
+    column: vif
+    label: Inner VIF
+    levels:
+      - status: pass
+        max_exclusive: 3.0
+        hint: vif_ideal
+      - status: warn
+        max_exclusive: 5.0
+        hint: vif_moderate
+      - status: fail
+        hint: vif_collinearity
+    threshold: "< 3.0 / < 5.0"
+    source: "Hair et al. (2022)"
+
+  - id: pls.vif_outer
+    table: vif_outer
+    column: vif
+    label: Outer VIF
+    levels:
+      - status: pass
+        max_exclusive: 3.0
+        hint: vif_ideal
+      - status: warn
+        max_exclusive: 5.0
+        hint: vif_moderate
+      - status: fail
+        hint: vif_collinearity
+    threshold: "< 3.0 / < 5.0"
+    source: "Hair et al. (2022)"
+
+  - id: pls.r_squared
+    table: r_squared
+    column: r2
+    label: R-square
+    levels:
+      - status: pass
+        min: 0.50
+        hint: r2_moderate_substantial
+      - status: warn
+        min: 0.25
+        hint: r2_weak
+      - status: fail
+        hint: r2_very_weak
+    threshold: "0.75 / 0.50 / 0.25"
+    source: "Hair et al. (2011)"
+
+  - id: pls.f_squared
+    table: f_squared
+    column: value
+    label: f-square
+    levels:
+      - status: pass
+        min: 0.15
+        hint: f2_medium_large
+      - status: warn
+        min: 0.02
+        hint: f2_small
+      - status: fail
+        hint: f2_negligible
+    threshold: "0.02 / 0.15 / 0.35"
+    source: "Cohen (1988)"
+
+  - id: pls.path_p
+    table: boot_path_coefficients
+    column: p
+    label: Path P value
+    levels:
+      - status: pass
+        max_exclusive: 0.05
+        hint: path_significant
+      - status: fail
+        hint: path_not_significant
+    threshold: "< 0.05"
+    source: "Hair et al. (2022)"
+
+  - id: pls.q2_predict
+    table: predict_mv
+    column: q2_predict
+    label: Q²predict
+    levels:
+      - status: pass
+        min_exclusive: 0.0
+        hint: q2_predictive
+      - status: fail
+        hint: q2_non_predictive
+    threshold: "> 0"
+    source: "Shmueli et al. (2019)"
+
+  - id: pls.srmr
+    table: model_fit
+    column: estimated
+    where: {measure: SRMR}
+    label: SRMR
+    levels:
+      - status: pass
+        max_exclusive: 0.08
+        hint: srmr_good_fit
+      - status: warn
+        hint: srmr_check_fit
+    threshold: "< 0.08"
+    source: "Henseler et al. (2016)"
+
+  - id: cb.cfi
+    table: cb_fit_measures
+    column: value
+    where: {measure: cfi}
+    label: CFI
+    levels:
+      - status: pass
+        min: 0.95
+        hint: cfi_good
+      - status: warn
+        min: 0.90
+        hint: cfi_acceptable
+      - status: fail
+        hint: cfi_low
+    threshold: ">= 0.95 (>= 0.90 acceptable)"
+    source: "Hu & Bentler (1999)"
+
+  - id: cb.tli
+    table: cb_fit_measures
+    column: value
+    where: {measure: tli}
+    label: TLI
+    levels:
+      - status: pass
+        min: 0.95
+        hint: tli_good
+      - status: warn
+        min: 0.90
+        hint: tli_acceptable
+      - status: fail
+        hint: tli_low
+    threshold: ">= 0.95 (>= 0.90 acceptable)"
+    source: "Hu & Bentler (1999)"
+
+  - id: cb.rmsea
+    table: cb_fit_measures
+    column: value
+    where: {measure: rmsea}
+    label: RMSEA
+    levels:
+      - status: pass
+        max: 0.06
+        hint: rmsea_good
+      - status: warn
+        max: 0.08
+        hint: rmsea_acceptable
+      - status: fail
+        hint: rmsea_high
+    threshold: "<= 0.06 (<= 0.08 acceptable)"
+    source: "Hu & Bentler (1999); Browne & Cudeck (1993)"
+
+  - id: cb.srmr
+    table: cb_fit_measures
+    column: value
+    where: {measure: srmr}
+    label: SRMR (CB)
+    levels:
+      - status: pass
+        max: 0.08
+        hint: srmr_good_fit
+      - status: fail
+        hint: srmr_check_fit
+    threshold: "<= 0.08"
+    source: "Hu & Bentler (1999)"
+
+  - id: cb.delta_cfi
+    table: cb_invariance
+    column: delta_cfi
+    label: Delta CFI
+    levels:
+      - status: pass
+        abs: true
+        max: 0.01
+        hint: invariance_supported
+      - status: fail
+        hint: invariance_failed
+    threshold: "|Delta CFI| <= 0.01"
+    source: "Cheung & Rensvold (2002)"
+
+# Bands used by the Chapter IV narrative (docs/08). The rules above mark table cells; these
+# name the size of an effect in the text. Keep both here so text and marks cannot disagree.
+# Thresholds that also mark cells (loading, reliability, AVE, HTMT, VIF) are read from the rules;
+# tests/test_reporting.py checks that the band limits equal the rule levels.
+narrative:
+  r2_bands:  # Hair et al. (2011)
+    - {min: 0.75, label: substantial}
+    - {min: 0.50, label: moderate}
+    - {min: 0.25, label: weak}
+    - {label: very_weak}
+  f2_bands:  # Cohen (1988)
+    - {min: 0.35, label: large}
+    - {min: 0.15, label: medium}
+    - {min: 0.02, label: small}
+    - {label: negligible}
+  q2_bands:  # Hair et al. (2022)
+    - {min: 0.50, label: large}
+    - {min: 0.25, label: medium}
+    - {min_exclusive: 0.0, label: small}
+    - {label: none}

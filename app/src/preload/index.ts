@@ -1,0 +1,35 @@
+// Preload: the only bridge between the sandboxed renderer and the main process.
+import { type IpcRendererEvent, contextBridge, ipcRenderer } from "electron";
+import type { RpcNotification, RpcReply, SemoraBridge } from "../shared/rpc-types";
+
+const bridge: SemoraBridge = {
+  call: <T>(method: string, params?: Record<string, unknown>) =>
+    ipcRenderer.invoke("rpc:call", method, params ?? {}) as Promise<RpcReply<T>>,
+  onNotification: (listener) => {
+    const handler = (_event: IpcRendererEvent, notification: RpcNotification) => listener(notification);
+    ipcRenderer.on("rpc:notification", handler);
+    return () => {
+      ipcRenderer.removeListener("rpc:notification", handler);
+    };
+  },
+  takePendingProject: () => ipcRenderer.invoke("app:take-pending-project") as Promise<string | null>,
+  onOpenProject: (listener) => {
+    const handler = (_event: IpcRendererEvent, filePath: string) => listener(filePath);
+    ipcRenderer.on("app:open-project", handler);
+    return () => {
+      ipcRenderer.removeListener("app:open-project", handler);
+    };
+  },
+  openDataFile: () => ipcRenderer.invoke("dialog:open-data") as Promise<string | null>,
+  openProjectFile: () => ipcRenderer.invoke("dialog:open-project") as Promise<string | null>,
+  saveProjectFile: (defaultName?: string) =>
+    ipcRenderer.invoke("dialog:save-project", defaultName) as Promise<string | null>,
+  saveDocxFile: (defaultName?: string) =>
+    ipcRenderer.invoke("dialog:save-docx", defaultName) as Promise<string | null>,
+  saveXlsxFile: (defaultName?: string) =>
+    ipcRenderer.invoke("dialog:save-xlsx", defaultName) as Promise<string | null>,
+  saveDiagnosticsFile: () => ipcRenderer.invoke("dialog:save-diagnostics") as Promise<string | null>,
+  saveExportFile: (options) => ipcRenderer.invoke("dialog:save-export", options) as Promise<string | null>,
+};
+
+contextBridge.exposeInMainWorld("semora", bridge);

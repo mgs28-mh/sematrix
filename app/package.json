@@ -1,0 +1,42 @@
+{
+  "name": "semora-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SEMora desktop shell (Electron + React)",
+  "main": "dist-electron/main/index.js",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "tsc -p tsconfig.node.json && vite build",
+    "start": "node scripts/start.mjs",
+    "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.json --noEmit",
+    "test": "node scripts/vitest.mjs run",
+    "smoke": "npm run build && node scripts/smoke.mjs",
+    "lint": "oxlint",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"scripts/**/*.mjs\" .oxlintrc.json .prettierrc.json",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"scripts/**/*.mjs\" .oxlintrc.json .prettierrc.json",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test",
+    "dist": "powershell -NoProfile -ExecutionPolicy Bypass -File ../scripts/build-installer.ps1"
+  },
+  "dependencies": {
+    "@xyflow/react": "^12.12.1",
+    "i18next": "^27.1.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-i18next": "^18.0.1",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/react": "^18.3.31",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^6.3.0",
+    "electron": "^45.3.2",
+    "electron-builder": "^26.18.0",
+    "oxlint": "^1.93.0",
+    "prettier": "^3.10.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.0"
+  },
+  "author": "SEMora team"
+}

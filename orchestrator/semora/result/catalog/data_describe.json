@@ -1,0 +1,6 @@
+[
+  {"table": "descriptives", "title": "Descriptives", "group": "Descriptives", "kind": "list", "columns": ["indicator", "n", "missing", "mean", "median", "min", "max", "sd", "excess_kurtosis", "skewness", "cvm_p"], "id_columns": ["indicator"], "source": "psych", "source_fn": "psych::describe(type = 2); cvm_p: nortest::cvm.test (describe.R)", "status": "r_only", "status_note": "skewness/kurtosis estimator (type 2) not compared with SmartPLS"},
+  {"table": "mardia", "title": "Multivariate normality (Mardia)", "group": "Descriptives", "kind": "list", "columns": ["measure", "value", "statistic", "p"], "id_columns": [], "source": "psych", "source_fn": "psych::mardia() on complete cases: b1p/skew/p.skew, b2p/kurtosis/p.kurt", "status": "r_only"},
+  {"table": "missing_summary", "title": "Missing values", "group": "Descriptives", "kind": "list", "columns": ["rows", "complete_rows", "missing_cells", "missing_share"], "id_columns": [], "source": "psych", "source_fn": "describe.R: nrow, complete.cases, is.na", "status": "r_only"},
+  {"table": "frequencies", "title": "Respondent profile", "group": "Descriptives", "kind": "list", "columns": ["variable", "category", "n", "share"], "id_columns": ["variable"], "source": "R", "source_fn": "describe.R: table(useNA = \"ifany\"); share = n / rows", "status": "r_only"}
+]

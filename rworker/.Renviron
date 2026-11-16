@@ -1,0 +1,2 @@
+# Keep renv off drive C: no shared cache (see renv/settings.json) and no sandbox under %LOCALAPPDATA%.
+RENV_CONFIG_SANDBOX_ENABLED=FALSE

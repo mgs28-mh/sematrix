@@ -1,0 +1,183 @@
+// Renders the model diagram as a publication-grade SVG (and 2x PNG) without external libraries.
+import type { ConstructSpec, PathSpec } from "../../shared/rpc-types";
+import { formatNumber } from "./format";
+import { along, centre, outlinePoint } from "./geometry";
+import {
+  CONSTRUCT_H,
+  CONSTRUCT_W,
+  INDICATOR_H,
+  INDICATOR_W,
+  type Point,
+  indicatorPositions,
+  indicatorSide,
+} from "./layout";
+import { type Overlay, isSignificant, pathKey } from "./overlay";
+
+function esc(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+export function buildDiagramSvg(
+  constructs: ConstructSpec[],
+  paths: PathSpec[],
+  layout: Record<string, Point>,
+  overlay: Overlay | null,
+): string {
+  if (constructs.length === 0) return "";
+
+  const constructBoxes = new Map<string, { x: number; y: number; width: number; height: number }>();
+  const indicatorBoxes = new Map<string, { x: number; y: number; width: number; height: number }>();
+
+  let minX = Number.POSITIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
+
+  const track = (x: number, y: number, w: number, h: number) => {
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x + w);
+    maxY = Math.max(maxY, y + h);
+  };
+
+  for (const construct of constructs) {
+    const pos = layout[construct.id] ?? { x: 0, y: 0 };
+    constructBoxes.set(construct.id, { x: pos.x, y: pos.y, width: CONSTRUCT_W, height: CONSTRUCT_H });
+    track(pos.x, pos.y, CONSTRUCT_W, CONSTRUCT_H);
+    const spots = indicatorPositions(construct.indicators.length, pos, indicatorSide(construct.id, paths));
+    construct.indicators.forEach((ind, i) => {
+      const sp = spots[i] ?? pos;
+      indicatorBoxes.set(ind, { x: sp.x, y: sp.y, width: INDICATOR_W, height: INDICATOR_H });
+      track(sp.x, sp.y, INDICATOR_W, INDICATOR_H);
+    });
+  }
+
+  const pad = 36;
+  const vx = Math.floor(minX - pad);
+  const vy = Math.floor(minY - pad);
+  const vw = Math.ceil(maxX - minX + pad * 2);
+  const vh = Math.ceil(maxY - minY + pad * 2);
+
+  const parts: string[] = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${vw}" height="${vh}" viewBox="${vx} ${vy} ${vw} ${vh}">`,
+    `<defs>`,
+    `  <marker id="arrow-path" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">`,
+    `    <path d="M 0 1 L 10 5 L 0 9 z" fill="#181d1b"/>`,
+    `  </marker>`,
+    `  <marker id="arrow-outer" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">`,
+    `    <path d="M 0 1 L 10 5 L 0 9 z" fill="#55605b"/>`,
+    `  </marker>`,
+    `</defs>`,
+    `<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="#ffffff"/>`,
+  ];
+
+  for (const path of paths) {
+    const a = constructBoxes.get(path.from);
+    const b = constructBoxes.get(path.to);
+    if (!a || !b) continue;
+    const start = outlinePoint(a, "ellipse", centre(b));
+    const end = outlinePoint(b, "ellipse", centre(a), 2);
+    const found = overlay?.paths.get(pathKey(path.from, path.to));
+    const dashed = found?.p != null && overlay !== null && !isSignificant(found.p, overlay);
+    const weight = found ? 1.2 + 2.4 * Math.min(1, Math.abs(found.value)) : 1.4;
+    parts.push(
+      `<line x1="${start.x.toFixed(1)}" y1="${start.y.toFixed(1)}" x2="${end.x.toFixed(1)}" y2="${end.y.toFixed(1)}" stroke="#181d1b" stroke-width="${weight.toFixed(2)}"${dashed ? ' stroke-dasharray="6 4"' : ""} marker-end="url(#arrow-path)"/>`,
+    );
+    if (found) {
+      const labelPt = along(start, end, 0.42);
+      const txt =
+        found.p != null
+          ? `${formatNumber(found.value)} (${formatNumber(found.p)})`
+          : formatNumber(found.value);
+      const boxW = txt.length * 7.2 + 10;
+      parts.push(
+        `<rect x="${(labelPt.x - boxW / 2).toFixed(1)}" y="${(labelPt.y - 9).toFixed(1)}" width="${boxW.toFixed(1)}" height="18" rx="3" fill="#ffffff" stroke="#dde3df" stroke-width="0.8"/>`,
+        `<text x="${labelPt.x.toFixed(1)}" y="${(labelPt.y + 4).toFixed(1)}" text-anchor="middle" font-family="Cambria, 'Times New Roman', serif" font-size="12.5" font-weight="${dashed ? "400" : "700"}" fill="${dashed ? "#55605b" : "#181d1b"}">${esc(txt)}</text>`,
+      );
+    }
+  }
+
+  for (const construct of constructs) {
+    const cBox = constructBoxes.get(construct.id);
+    if (!cBox) continue;
+    const formative = construct.mode === "formative";
+    for (const ind of construct.indicators) {
+      const iBox = indicatorBoxes.get(ind);
+      if (!iBox) continue;
+      const fromBox = formative ? iBox : cBox;
+      const toBox = formative ? cBox : iBox;
+      const start = outlinePoint(fromBox, formative ? "rect" : "ellipse", centre(toBox));
+      const end = outlinePoint(toBox, formative ? "ellipse" : "rect", centre(fromBox), 2);
+      parts.push(
+        `<line x1="${start.x.toFixed(1)}" y1="${start.y.toFixed(1)}" x2="${end.x.toFixed(1)}" y2="${end.y.toFixed(1)}" stroke="#55605b" stroke-width="1" marker-end="url(#arrow-outer)"/>`,
+      );
+      const val = overlay?.outer.get(ind);
+      if (val !== undefined) {
+        const labelPt = along(start, end, 0.5);
+        const txt = formatNumber(val);
+        const boxW = txt.length * 6.5 + 6;
+        parts.push(
+          `<rect x="${(labelPt.x - boxW / 2).toFixed(1)}" y="${(labelPt.y - 7.5).toFixed(1)}" width="${boxW.toFixed(1)}" height="15" fill="#ffffff"/>`,
+          `<text x="${labelPt.x.toFixed(1)}" y="${(labelPt.y + 3.5).toFixed(1)}" text-anchor="middle" font-family="Cambria, 'Times New Roman', serif" font-size="11" fill="#55605b">${esc(txt)}</text>`,
+        );
+      }
+    }
+  }
+
+  for (const construct of constructs) {
+    const box = constructBoxes.get(construct.id);
+    if (!box) continue;
+    const endogenous = paths.some((p) => p.to === construct.id);
+    const fill = construct.indicators.length === 0 ? "#ffffff" : endogenous ? "#dcede9" : "#e4e8f7";
+    const stroke = construct.indicators.length === 0 ? "#a3262d" : endogenous ? "#0e6b5f" : "#2f4397";
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    const r2 = overlay?.r2.get(construct.id);
+    parts.push(
+      `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${(box.width / 2).toFixed(1)}" ry="${(box.height / 2).toFixed(1)}" fill="${fill}" stroke="${stroke}" stroke-width="1.6"${construct.indicators.length === 0 ? ' stroke-dasharray="5 3"' : ""}/>`,
+      `<text x="${cx.toFixed(1)}" y="${(r2 !== undefined ? cy - 3 : cy + 5).toFixed(1)}" text-anchor="middle" font-family="Cambria, 'Times New Roman', serif" font-size="14" font-weight="700" fill="#181d1b">${esc(construct.id)}</text>`,
+    );
+    if (r2 !== undefined) {
+      parts.push(
+        `<text x="${cx.toFixed(1)}" y="${(cy + 15).toFixed(1)}" text-anchor="middle" font-family="Cambria, 'Times New Roman', serif" font-size="11.5" fill="#181d1b">R² ${esc(formatNumber(r2))}</text>`,
+      );
+    }
+  }
+
+  for (const [ind, box] of indicatorBoxes) {
+    parts.push(
+      `<rect x="${box.x.toFixed(1)}" y="${box.y.toFixed(1)}" width="${box.width}" height="${box.height}" rx="2" fill="#ffffff" stroke="#181d1b" stroke-width="1"/>`,
+      `<text x="${(box.x + box.width / 2).toFixed(1)}" y="${(box.y + box.height / 2 + 4).toFixed(1)}" text-anchor="middle" font-family="Cambria, 'Times New Roman', serif" font-size="11" fill="#181d1b">${esc(ind)}</text>`,
+    );
+  }
+
+  parts.push(`</svg>`);
+  return parts.join("\n");
+}
+
+export async function svgToPngDataUrl(svg: string, scale = 2): Promise<string> {
+  const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = new Image();
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error("SVG render failed"));
+      img.src = url;
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = img.width * scale;
+    canvas.height = img.height * scale;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas context missing");
+    ctx.scale(scale, scale);
+    ctx.drawImage(img, 0, 0);
+    return canvas.toDataURL("image/png");
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}

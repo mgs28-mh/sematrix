@@ -1,0 +1,3 @@
+[
+  {"table": "cvpat_comparison", "title": "CVPAT - Two-model comparison", "group": "CVPAT", "kind": "list", "columns": ["comparison", "t", "df", "p", "test_type"], "id_columns": [], "source": "cSEM", "source_fn": "cSEM::testCVPAT()", "status": "r_only"}
+]

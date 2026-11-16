@@ -1,0 +1,112 @@
+"""Analysis settings. Defaults mirror SmartPLS 4 and are always sent to R explicitly."""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from typing import Any, Literal
+
+from semora.errors import SemoraError
+
+Weighting = Literal["path", "factor"]
+Missing = Literal["mean_replacement", "casewise"]
+
+
+@dataclass(frozen=True)
+class PlsSettings:
+    weighting: Weighting = "path"
+    max_iter: int = 3000
+    stop: float = 1e-7
+    missing: Missing = "mean_replacement"
+
+    def __post_init__(self) -> None:
+        if self.weighting not in ("path", "factor"):
+            raise SemoraError("SETTING_INVALID", f"unknown weighting scheme: {self.weighting}")
+        if self.missing not in ("mean_replacement", "casewise"):
+            raise SemoraError("SETTING_INVALID", f"unknown missing treatment: {self.missing}")
+        if self.max_iter < 1:
+            raise SemoraError("SETTING_INVALID", "max_iter must be at least 1")
+        if not 0 < self.stop < 1:
+            raise SemoraError("SETTING_INVALID", "stop criterion must be between 0 and 1")
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class BootstrapSettings:
+    """Bootstrapping, SmartPLS 4 defaults (ADR-014). The chunk split never changes numbers.
+
+    ci="bca" adds the *_bca tables (BCa from boot::boot.ci on the same resamples, plus a jackknife
+    of n extra fits); the percentile columns of the other tables stay as they are.
+    """
+
+    nboot: int = 5000
+    seed: int = 1234
+    ci: Literal["percentile", "bca"] = "percentile"
+    tails: Literal[1, 2] = 2
+    alpha: float = 0.05
+    max_chunks: int = 5
+    first_chunk: int = 500
+
+    def __post_init__(self) -> None:
+        if self.nboot < 2:
+            raise SemoraError("SETTING_INVALID", "nboot must be at least 2")
+        if self.ci not in ("percentile", "bca"):
+            raise SemoraError("SETTING_INVALID", f"unknown confidence interval method: {self.ci}")
+        if self.tails not in (1, 2):
+            raise SemoraError("SETTING_INVALID", "tails must be 1 or 2")
+        if not 0 < self.alpha < 0.5:
+            raise SemoraError("SETTING_INVALID", "alpha must be between 0 and 0.5")
+        if self.max_chunks < 1 or self.first_chunk < 1:
+            raise SemoraError("SETTING_INVALID", "max_chunks and first_chunk must be at least 1")
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class PredictSettings:
+    """PLSpredict, SmartPLS 4 defaults: 10 folds, 10 repetitions, fixed seed."""
+
+    folds: int = 10
+    reps: int = 10
+    seed: int = 1234
+
+    def __post_init__(self) -> None:
+        if self.folds < 2:
+            raise SemoraError("SETTING_INVALID", "folds must be at least 2")
+        if self.reps < 1:
+            raise SemoraError("SETTING_INVALID", "reps must be at least 1")
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+CbEstimator = Literal["ML", "MLR", "WLSMV"]
+CbMissing = Literal["fiml", "listwise"]
+CbSe = Literal["standard", "robust", "bootstrap"]
+
+
+@dataclass(frozen=True)
+class CbSettings:
+    """CB-SEM settings via lavaan (docs/05-spec-cb-sem.md, ADR-028)."""
+
+    estimator: CbEstimator = "ML"
+    missing: CbMissing = "fiml"
+    se: CbSe = "standard"
+    bootstrap: int = 200
+    bollen_stine: bool = False
+    seed: int = 1234
+
+    def __post_init__(self) -> None:
+        if self.estimator not in ("ML", "MLR", "WLSMV"):
+            raise SemoraError("SETTING_INVALID", f"unknown CB estimator: {self.estimator}")
+        if self.missing not in ("fiml", "listwise"):
+            raise SemoraError("SETTING_INVALID", f"unknown CB missing method: {self.missing}")
+        if self.se not in ("standard", "robust", "bootstrap"):
+            raise SemoraError("SETTING_INVALID", f"unknown CB se method: {self.se}")
+        if self.bootstrap < 2:
+            raise SemoraError("SETTING_INVALID", "bootstrap must be at least 2")
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
