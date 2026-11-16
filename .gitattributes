@@ -1,5 +1,6 @@
-# Store text with LF in the repository; Windows tools get their native endings on checkout.
-* text=auto
+# Text is LF in the repository and in every checkout, also on Windows runners with core.autocrlf=true:
+# Prettier (endOfLine: lf) fails on CRLF, which broke CI job `app`.
+* text=auto eol=lf
 # PowerShell 5.1 scripts stay CRLF (they are saved as UTF-8 with BOM, docs/17 §5).
 *.ps1 text eol=crlf
 *.psm1 text eol=crlf
