@@ -25,8 +25,9 @@ jebakan yang sudah ditemukan, dan backlog berurutan. Status per 2026-11-16.
   (283 MB, SHA-256 `5e29371c9c8dab116fc22b08ddb2faea382bc05105b1e8e53dc59be0a12b2418`), lolos `scripts\check-packaged.py`
   (`engine 0.1.0, R 4.4.3, seminr 2.6.0`). Catatan rilis: belum ada code-signing certificate; tabel fitur baru berstatus
   `r_only` (ADR-030); uji instalasi di mesin Windows bersih tanpa R/Python disarankan sebelum distribusi luas.
-- **Git:** repo sendiri di `D:\project\sem` (dibuat pemilik proyek 2026-11-16), commit awal `cdc793e`. Belum ada remote,
-  jadi workflow CI (`.github/workflows/ci.yml`) belum pernah jalan. Commit hanya bila diminta; push/remote butuh izin.
+- **Git:** repo sendiri di `D:\project\sem` (dibuat pemilik proyek 2026-11-16), branch `main`, remote private
+  `origin` = github.com/mgs28-mh/semora (push pertama 2026-11-16); `ci.yml` jalan di setiap push ke `main`. Commit dan push
+  hanya bila diminta.
 - **2026-11-16 (lanjutan):** CB-SEM dicocokkan dengan angka tercetak lavaan (ADR-039; 4 bug diperbaiki: FIML pada data
   lengkap, indeks naif untuk MLR/WLSMV, `ordered` tidak dikirim, Δχ² manual). Smoke diperluas ke CB-SEM, narasi, DOCX, XLSX,
   dan simpan/buka proyek (dialog simpan menjawab sendiri saat `SEMORA_SMOKE=1`). `.semproj.lock` kini dilepas saat
@@ -142,7 +143,7 @@ ulang seluruh repo. Format TS: `npx prettier --write src` (lebar 110). Laporkan 
    export PDF.
 5. Pool > 1 worker + timeout per job (docs/12 Fase 1).
 6. Acuan SmartPLS tercetak untuk tabel `r_only` (PLSc, MGA, CVPAT, redundancy, one-tailed) bila ditemukan.
-7. Remote GitHub (izin pemilik) agar `ci.yml` jalan.
+7. ~~Remote GitHub~~ — selesai (private, `main`). Cek hasil run CI pertama di tab Actions.
 
 ## 7. Komunikasi dengan pemilik proyek
 - Bahasa: Indonesia. Pemilik proyek ingin laporan jujur: apa yang lulus, apa yang belum, dan bug yang ditemukan.

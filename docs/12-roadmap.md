@@ -97,7 +97,7 @@ Estimasi untuk 1–2 developer: **± 4,5–5 bulan sampai v1.0**, dengan rilis i
 - [x] Undo/redo kanvas, export diagram SVG/PNG, heatmap tabel hasil, simpan proyek `.semproj`
 - [x] Kanvas lanjutan: moderasi, HOC
 - [x] Tes unit R (testthat 3.3.2 di `renv.lock`: `rworker/tests/testthat.R`), workflow CI Windows
-  (`.github/workflows/ci.yml`; repo git sendiri di `D:\project\sem` sejak 2026-11-16, aktif setelah ada remote GitHub)
+  (`.github/workflows/ci.yml`; repo git sendiri di `D:\project\sem` sejak 2026-11-16, remote GitHub private sejak 2026-11-16)
 - [x] Lint/format app: oxlint + Prettier (ADR-031), `npm run check`
 - [x] Log dan paket diagnostik (ADR-027): `engine.log` + `app.log`, rotasi 5 × 10 MB, ZIP tanpa data kecuali dicentang
 - [x] R portable (`scripts/build-r-portable.ps1`, ± 311 MB, hanya paket runtime), engine PyInstaller one-folder
@@ -147,7 +147,7 @@ Estimasi untuk 1–2 developer: **± 4,5–5 bulan sampai v1.0**, dengan rilis i
 - [x] Autosave 2 menit + recovery saat start (ADR-025, ADR-040); i18n: dua blok `project` di id/en.json digabung (tombol Buka/Simpan tampil sebagai key)
 - [x] Panduan singkat internal + glosarium (docs/18), contoh proyek `examples/corporate-reputation.semproj` (`scripts/make-example.py`, dibuka di smoke)
 - [ ] Fase 5 tersisa: uji pakai tim pada 2–3 proyek nyata
-- [ ] Remote GitHub agar `ci.yml` jalan
+- [x] Remote GitHub private `mgs28-mh/semora`, branch `main` (CI jalan saat push)
 ## Fase 2a — PLS inti + UI minimum (± 4 minggu)
 - PLS algorithm, quality criteria, model fit (cSEM), bootstrap berpotongan (ADR-013/014), efek, PLSpredict
 - Kanvas PLS (auto-group indikator, auto-layout, validasi live), dialog run, report ala SmartPLS, overlay kanvas, export XLSX
