@@ -1,10 +1,13 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { engineLaunch } from "./engine";
 import { RotatingLog } from "./log";
 
-const scratch = mkdtempSync(path.join(path.resolve(__dirname, "..", "..", "..", ".cache"), "main-test-"));
+// <repo>\.cache is git-ignored, so a fresh checkout (CI) does not have it yet.
+const cacheDir = path.resolve(__dirname, "..", "..", "..", ".cache");
+mkdirSync(cacheDir, { recursive: true });
+const scratch = mkdtempSync(path.join(cacheDir, "main-test-"));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 describe("engineLaunch", () => {
