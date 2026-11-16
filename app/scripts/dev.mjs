@@ -1,11 +1,14 @@
 // Development runner: compile main/preload, start Vite, then start Electron pointing at it.
 import { spawn, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
+import path from "node:path";
 import electron from "electron";
 import { createServer } from "vite";
 
 const require = createRequire(import.meta.url);
-const tsc = require.resolve("typescript/bin/tsc");
+// TypeScript 7 no longer exports "typescript/bin/tsc"; take the path from its package.json "bin".
+const tsPackage = require.resolve("typescript/package.json");
+const tsc = path.join(path.dirname(tsPackage), require(tsPackage).bin.tsc);
 
 const compiled = spawnSync(process.execPath, [tsc, "-p", "tsconfig.node.json"], { stdio: "inherit" });
 if (compiled.status !== 0) process.exit(compiled.status ?? 1);
