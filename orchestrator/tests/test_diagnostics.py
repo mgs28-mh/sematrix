@@ -79,8 +79,13 @@ def test_export_leaves_data_out_unless_asked(tmp_path: Path) -> None:
         assert any(e["message"] == "oops" for e in json.loads(zf.read("events.json")))
 
     with_data = export_diagnostics(
-        tmp_path / "diag2.zip", versions={}, model=None, settings=None, dataset=ds,
-        include_data=True, logs=logs,
+        tmp_path / "diag2.zip",
+        versions={},
+        model=None,
+        settings=None,
+        dataset=ds,
+        include_data=True,
+        logs=logs,
     )
     with zipfile.ZipFile(with_data["path"]) as zf:
         assert zf.read("data/data.csv").decode("utf-8").startswith("x1,x2")

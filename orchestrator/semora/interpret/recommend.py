@@ -66,9 +66,7 @@ def _drop_indicator(spec: ModelSpec, construct_id: str, indicator: str) -> Model
     return replace(spec, constructs=tuple(new_constructs))
 
 
-def _discriminant_issues(
-    tables: dict[str, Any], threshold: float
-) -> list[dict[str, Any]]:
+def _discriminant_issues(tables: dict[str, Any], threshold: float) -> list[dict[str, Any]]:
     htmt = tables.get("htmt") or tables.get("plsc_htmt")
     if not isinstance(htmt, dict):
         return []

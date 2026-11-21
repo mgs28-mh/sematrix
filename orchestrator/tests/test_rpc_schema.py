@@ -35,9 +35,7 @@ def server() -> tuple[Server, list[dict[str, Any]]]:
     return Server(sent.append, worker_factory=NoWorker), sent  # type: ignore[arg-type]
 
 
-def _call(
-    srv: tuple[Server, list[dict[str, Any]]], method: str, params: dict[str, Any]
-) -> Any:
+def _call(srv: tuple[Server, list[dict[str, Any]]], method: str, params: dict[str, Any]) -> Any:
     server, sent = srv
     _validate(params, methods()[method]["params"])
     server.handle_line(json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}))

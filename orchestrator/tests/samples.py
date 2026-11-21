@@ -64,8 +64,13 @@ def sample_result() -> dict[str, object]:
             "predict_mv": {
                 "kind": "list",
                 "columns": [
-                    "indicator", "construct", "q2_predict",
-                    "pls_rmse", "pls_mae", "lm_rmse", "lm_mae",
+                    "indicator",
+                    "construct",
+                    "q2_predict",
+                    "pls_rmse",
+                    "pls_mae",
+                    "lm_rmse",
+                    "lm_mae",
                 ],
                 "data": [
                     ["y1", "Y", 0.31, 0.8, 0.6, 0.82, 0.61],
