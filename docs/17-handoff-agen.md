@@ -48,12 +48,12 @@ jebakan yang sudah ditemukan, dan backlog berurutan. Status per 2026-11-16.
 - **2026-11-21 (redesign UI/UX Tahap 0 & fondasi desktop workbench):**
   - **Prototipe Tahap 0:** [docs/prototype/index.html](prototype/index.html) dibuat dan disetujui arahnya (data nyata Corporate Reputation).
   - **Font & Palet:** font lokal OFL **IBM Plex Sans** (UI, kanvas, tabel) dan **Literata** (naskah Bab IV) dibundel di `app/src/renderer/assets/fonts/` (lisensi dicatat di `AboutDialog.tsx`). Palet Kobalt & Slate (`#f4f6fa`/`#1d4ed8` terang, `#11151c`/`#7aa2f7` gelap) + toggle Mode Terang/Gelap & Kerapatan (`Normal`/`Padat`) di `App.tsx` (`localStorage`).
-  - **Material UI selektif:** `@mui/material@^6`, `@emotion/react`, `@emotion/styled`, dan `@mui/icons-material@^6` dipasang di `app/`. Dipakai untuk ikon resmi (`Icons.tsx`), `ThemeProvider` + `Tooltip` (`App.tsx`), dan MUI `Dialog` (`AboutDialog.tsx`). Kanvas React Flow, tabel hasil, dan `RunMenu` tetap memakai komponen ringan asli.
+  - **Material UI** sempat dipasang di Tahap 1, lalu dilepas (ADR-042): dialog memakai `<dialog>` native, ikon berupa SVG inline.
   - **Desktop native Windows:** titlebar bawaan OS + Menu Bar native (`File`, `Edit`, `View`, `Help` lewat `buildAppMenu()` di `app/src/main/index.ts`), panel *edge-to-edge* dengan *resizable splitters* kiri/kanan di `App.tsx`, kontrol padat `26px`, `.menu` `RunMenu` dengan `max-height` + `overscroll-behavior: contain` + `flex-wrap` + scrollbar tersembunyi, `.topbar` responsif hingga `1000px`, serta `text-transform: uppercase` dan ` · ` di `app/src/renderer/` bersih (`0` sisa).
   - **Verifikasi 2026-11-21:** `npm run check` (`tsc`, `oxlint` 0 warning/0 error pada 42 file, `prettier`, 32 Vitest) dan `SEMORA_SMOKE_SHOTS=1 npm run smoke` (`ok: true`, `BypassSandbox: true`, 582 modul) lulus.
   - **Workflow lanjutan untuk agen berikutnya:**
     1. **Lanjutan UI (`docs/19` Tahap 2–4):** bila pemilik proyek meminta fitur lanjutan, tambahkan *bottom results dock* di layar Model, kartu skor pengukuran + batang CI inline di `ResultView.tsx`, lalu Bab IV interaktif (halaman A4 + referensi sel `{result_id, table, row, column}` di `narrative/generator.py` + `tsgen`).
-    2. **Dokumentasi & Rilis:** catat keputusan final UI/UX sebagai **ADR-042** di `docs/15-decisions.md`, perbarui `docs/18-panduan-pengguna.md`, lalu bangun ulang installer (`build-installer.ps1 -RSource Local`) dan uji di Windows Sandbox (`test-sandbox.ps1`).
+    2. **Dokumentasi & Rilis:** ADR-042 dan docs/18 sudah ditulis (2026-11-21). Berikutnya bangun ulang installer (`build-installer.ps1 -RSource Local`) dan uji di Windows Sandbox (`test-sandbox.ps1`).
     3. **Catatan penting:** pemilik proyek menginginkan **titlebar native Windows + Menu Bar (`File`, `Edit`, `View`, `Help`) + panel edge-to-edge** (jangan pakai `titleBarStyle: "hidden"` atau kartu web mengapung). Selain itu, `npm run smoke` (Electron) keluar dengan kode `2147483651` di dalam terminal sandbox, jadi jalankan dengan `BypassSandbox: true`.
 
 ## 2. Aturan lingkungan (wajib)
@@ -95,7 +95,7 @@ mediasi (`result/mediation.py`), deskriptif (`rworker/R/describe.R`).
 8. **Tes**: unit Python (`orchestrator/tests`), validasi dengan R + literatur (`validation/`, marker `literature`),
    testthat (`rworker/tests/testthat`), vitest (`*.test.ts`). Tambahkan silang-cek ke fungsi paket R bila Anda mereplikasi
    definisinya (contoh: `test-mediation.R` vs `seminr::specific_effect_significance`).
-9. **Docs**: catat keputusan di `docs/15-decisions.md` (ADR baru, nomor berikutnya: ADR-042), centang `docs/12-roadmap.md`,
+9. **Docs**: catat keputusan di `docs/15-decisions.md` (ADR baru, nomor berikutnya: ADR-043), centang `docs/12-roadmap.md`,
    perbarui ringkasan status di CLAUDE.md.
 
 ## 4. Checklist sebelum menyatakan selesai

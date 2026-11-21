@@ -485,3 +485,34 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
   4. Narasi dan DOCX: desimal mengikuti bahasa (koma untuk `id`, titik untuk `en`), APA aktif secara default
      (`p < 0,001`, bukan `p = < 0,001` berkat helper `p()`), simbol ≥ dan →.
 - **Tes:** `tests/test_narrative_modes.py`, serta penyesuaian `test_reporting.py` dan `test_prd_features.py` ke desimal koma.
+
+## ADR-042: Tampilan "Tinta & Kertas", menu native, dan varian model (Accepted, 2026-11-21)
+- **Konteks:** pemilik proyek menilai tampilan awal generik ("AI slop"), lalu meminta redesign (docs/19). Audit antislop 001
+  (`anti-slop/audit-001-2026-11-21.md`) menemukan 20 masalah: mode terang tidak pernah teruji, mode Padat bekerja terbalik,
+  splitter dan dialog tidak bisa dipakai dengan keyboard, palet bawaan Tailwind tanpa alasan, aksen biru di semua tempat,
+  dan sebagainya. Pembanding fitur dengan SmartPLS juga menunjukkan bahwa proyek baru, undo model dari menu, zoom diagram,
+  filter indikator, perataan konstruk, dan beberapa model per proyek belum ada.
+- **Keputusan:**
+  1. **Palet "Tinta & Kertas"** (docs/19 §3.1): meja `#EEF1F4`, kertas putih, tinta `#1B2430`, grafit `#5B6573`, biru
+     pulpen `#2348A8` sebagai satu-satunya aksen (aksi dan nilai signifikan), hijau `#2A7349` untuk kriteria terpenuhi,
+     stempel `#B4232C` untuk kriteria gagal. Mode gelap punya padanan sendiri. Semua pasangan teks lolos AA, dan batas
+     kontrol (`--rule-strong`) minimal 3:1. Nilai dan alasannya ada di kepala `app/src/renderer/styles.css`. Ekspor diagram
+     memakai warna terang yang sama karena dicetak di kertas putih.
+  2. **Tipografi:** IBM Plex Sans (antarmuka, tabel) dan Literata (naskah, diagram), OFL, dibundel offline, dengan satu skala
+     11/12/13/15/20 px.
+  3. **Kerangka desktop:** title bar dan menu bar native Windows (File, Edit, View, Help, sesuai permintaan pemilik), panel
+     rapat tanpa bayangan. Bayangan hanya untuk yang melayang (menu, dialog, halaman Bab IV). Tema, kerapatan, bahasa,
+     diagnostik, dan Tentang pindah ke menu, sehingga topbar hanya berisi alur kerja. Edit > Urungkan/Ulangi bekerja pada
+     model; Ctrl+plus/minus/0 untuk zoom diagram; ukuran antarmuka tanpa pintasan.
+  4. **Tanpa pustaka UI:** Material UI dan Emotion dilepas. Dialog memakai `<dialog>` native (`components/AppDialog.tsx`),
+     ikon berupa path SVG Material Symbols yang di-inline (Apache-2.0, dicatat di Tentang).
+  5. **Varian model:** satu `.semproj` bisa memuat beberapa model. Field tingkat atas `models/default.json` selalu varian aktif;
+     `variants`, `active_variant`, dan `result_variants` hanya ditulis bila ada lebih dari satu varian, jadi berkas lama dan
+     berkas satu model tidak berubah. Setiap varian membawa hasil (lewat `result_variants`) dan draf Bab IV-nya sendiri.
+     Overlay kanvas hanya menggambar hasil dari varian aktif pada revisinya; setiap varian mengingat revisinya saat
+     ditinggalkan (`renderer/variants.ts`).
+- **Tidak dipilih:** palet node bebas warna, font size per node, dan banyak tab dokumen ala SmartPLS. Diagram tetap bergaya
+  jurnal karena warna di SEMora membawa makna. docs/01 juga menetapkan SEMora tidak meniru tampilan SmartPLS.
+- **Tes:** Vitest `alignedLayout`; pytest `test_project_variants.py` (simpan/buka varian, skema); smoke menjalankan varian
+  (duplikat, pindah, draf per varian, simpan dan buka ulang, hapus), perataan + undo, serta screenshot kedua tema yang gagal
+  bila tema tidak benar-benar berganti.
