@@ -24,6 +24,17 @@ import type {
 } from "../shared/rpc-types";
 import { type AlignMode, type Point, alignedLayout, autoLayout, nextFreePosition } from "./lib/layout";
 import { autoGroup, pruneHypotheses, pruneModerations, toModelSpec, uniqueId } from "./lib/model";
+import {
+  FIRST_VARIANT,
+  blankVariant,
+  snapshotOf,
+  storedVariants,
+  variantActions,
+  variantResults,
+  withPositions,
+} from "./variants";
+
+export { variantResults } from "./variants";
 
 declare global {
   interface Window {
@@ -49,7 +60,7 @@ interface RunningJob {
 export type View = "data" | "model" | "results" | "narrative";
 export type Tool = "select" | "path";
 
-interface Snapshot {
+export interface Snapshot {
   constructs: ConstructSpec[];
   paths: PathSpec[];
   moderations: ModerationSpec[];
@@ -59,20 +70,6 @@ interface Snapshot {
 
 /** A one-off instruction for the canvas, which owns the zoom (React Flow). */
 export type CanvasCommandKind = "zoom-in" | "zoom-out" | "fit";
-
-const FIRST_VARIANT = "v1";
-
-function blankVariant(): ModelVariant {
-  return {
-    id: FIRST_VARIANT,
-    name: "Model 1",
-    constructs: [],
-    paths: [],
-    moderations: [],
-    hypotheses: [],
-    layout: {},
-  };
-}
 
 export interface RecommendWhatIf {
   indicator: string;
@@ -123,7 +120,7 @@ export interface RecoveryItem {
 /** Autosave interval (ADR-025: every 2 minutes). */
 export const AUTOSAVE_MS = 120_000;
 
-interface State {
+export interface State {
   engine: "starting" | "ready" | "failed";
   hello: Hello | null;
   dataset: DatasetInfo | null;
@@ -253,33 +250,12 @@ interface State {
 const HISTORY_LIMIT = 60;
 const jobVariants = new Map<string, string>();
 
-/** Results calculated from the active variant (results from before variants existed count as its own). */
-export function variantResults(state: {
-  results: AnalysisResult[];
-  resultVariants: Record<string, string>;
-  activeVariant: string;
-}): AnalysisResult[] {
-  return state.results.filter(
-    (r) => (state.resultVariants[r.result_id] ?? state.activeVariant) === state.activeVariant,
-  );
-}
-
 const waiters = new Map<string, (result: AnalysisResult | null) => void>();
 const jobRevisions = new Map<string, number>();
 let subscribed = false;
 let autosaveTimer: ReturnType<typeof setInterval> | null = null;
 /** What the last autosave wrote; an unchanged project is not written again. */
 let lastAutosave = "";
-
-/** A saved layout, with auto-layout positions for constructs it does not place (e.g. a project made by a script). */
-function withPositions(
-  constructs: ConstructSpec[],
-  paths: PathSpec[],
-  saved: Record<string, Point>,
-): Record<string, Point> {
-  if (constructs.every((c) => saved[c.id])) return saved;
-  return { ...autoLayout(constructs, paths), ...saved };
-}
 
 function toError(failure: RpcFailure): AppError {
   return { code: failure.dataCode ?? "unknown", message: failure.message };
@@ -320,7 +296,7 @@ export const useStore = create<State>((set, get) => {
         // One model: the file stays exactly as before variants existed.
         ...(s.variants.length > 1
           ? {
-              variants: storedVariants(),
+              variants: storedVariants(get()),
               active_variant: s.activeVariant,
               result_variants: Object.fromEntries(
                 s.results.map((r) => [r.result_id, s.resultVariants[r.result_id] ?? s.activeVariant]),
@@ -354,28 +330,7 @@ export const useStore = create<State>((set, get) => {
   }
 
   function snapshot(): Snapshot {
-    const { constructs, paths, moderations, hypotheses, layout } = get();
-    return { constructs, paths, moderations, hypotheses, layout };
-  }
-
-  /** The active variant as it is now: model, layout and its Chapter IV draft. */
-  function liveVariant(): Omit<ModelVariant, "id" | "name"> {
-    const { narrativeText, narrativeLang } = get();
-    return {
-      ...snapshot(),
-      ...(narrativeText ? { narrative: { language: narrativeLang, text: narrativeText } } : {}),
-    };
-  }
-
-  /** The variant list with the active entry brought up to date. */
-  function storedVariants(): ModelVariant[] {
-    const { variants, activeVariant } = get();
-    const live = liveVariant();
-    return variants.map((v) => {
-      if (v.id !== activeVariant) return v;
-      const { narrative: _old, ...rest } = v;
-      return { ...rest, ...live };
-    });
+    return snapshotOf(get());
   }
 
   function remember(): void {
@@ -1130,79 +1085,6 @@ export const useStore = create<State>((set, get) => {
       }));
     },
 
-    duplicateVariant: async (name) => {
-      const s = get();
-      if (s.job) return;
-      const taken = new Set(s.variants.map((v) => v.id));
-      let n = s.variants.length + 1;
-      while (taken.has(`v${n}`)) n += 1;
-      const id = `v${n}`;
-      const current = snapshot();
-      const fresh = Math.max(s.modelRevision, ...Object.values(s.variantRevisions)) + 1;
-      set({
-        // The copy starts without a draft: Chapter IV is written once it has its own results.
-        variants: [...storedVariants(), { id, name: name.trim() || `Model ${n}`, ...current }],
-        narrativeText: "",
-        variantRevisions: { ...s.variantRevisions, [s.activeVariant]: s.modelRevision },
-        activeVariant: id,
-        modelRevision: fresh,
-        past: [],
-        future: [],
-      });
-      await validate();
-    },
-
-    switchVariant: async (id) => {
-      const s = get();
-      if (id === s.activeVariant || s.job) return;
-      const target = s.variants.find((v) => v.id === id);
-      if (!target) return;
-      const revisions = { ...s.variantRevisions, [s.activeVariant]: s.modelRevision };
-      const back = revisions[id] ?? Math.max(s.modelRevision, ...Object.values(revisions)) + 1;
-      set({
-        variants: storedVariants(),
-        variantRevisions: revisions,
-        // Each variant keeps its own Chapter IV draft.
-        narrativeText: target.narrative?.text ?? "",
-        narrativeLang: target.narrative?.language === "en" ? "en" : "id",
-        activeVariant: id,
-        constructs: target.constructs,
-        paths: target.paths,
-        moderations: target.moderations ?? [],
-        hypotheses: target.hypotheses ?? [],
-        layout: withPositions(target.constructs, target.paths, target.layout),
-        modelRevision: back,
-        selectedConstruct: null,
-        selectedConstructs: [],
-        selectedPath: null,
-        editingConstruct: null,
-        past: [],
-        future: [],
-        activeResultId:
-          variantResults({ results: s.results, resultVariants: s.resultVariants, activeVariant: id })[0]
-            ?.result_id ?? s.activeResultId,
-        fitRequest: s.fitRequest + 1,
-      });
-      await validate();
-    },
-
-    renameVariant: (id, name) => {
-      const clean = name.trim();
-      if (!clean) return;
-      set((state) => ({ variants: state.variants.map((v) => (v.id === id ? { ...v, name: clean } : v)) }));
-    },
-
-    removeVariant: async (id) => {
-      const s = get();
-      if (s.variants.length <= 1 || s.job) return;
-      if (id === s.activeVariant) {
-        const other = s.variants.find((v) => v.id !== id);
-        if (other) await get().switchVariant(other.id);
-      }
-      set((state) => {
-        const { [id]: _gone, ...revisions } = state.variantRevisions;
-        return { variants: state.variants.filter((v) => v.id !== id), variantRevisions: revisions };
-      });
-    },
+    ...variantActions(set, get, { validate }),
   };
 });
