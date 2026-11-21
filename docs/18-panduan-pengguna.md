@@ -48,8 +48,8 @@ dari awal dengan `validation/datasets/corp_rep.csv`.
    **View > Ukuran antarmuka** memperbesar seluruh tampilan aplikasi.
 9. **Varian model:** di panel kanan (saat tidak ada yang dipilih), **Duplikat varian** membuat salinan model untuk dicoba,
    misalnya tanpa satu jalur. Pilih varian yang dikerjakan dari daftar di panel yang sama. Setiap varian punya hasil
-   sendiri: angka di kanvas, draf Bab IV, dan ekspor DOCX/XLSX memakai hasil varian yang sedang dikerjakan. Tab Hasil
-   menampilkan semua perhitungan dengan nama variannya.
+   sendiri: angka di kanvas, draf Bab IV (termasuk suntingan Anda), dan ekspor DOCX/XLSX mengikuti varian yang sedang
+   dikerjakan. Tab Hasil menampilkan semua perhitungan dengan nama variannya.
 
 ### 2.3 Menghitung
 Menu **Hitung** (kanan atas):

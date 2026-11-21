@@ -281,6 +281,11 @@ export interface ModelVariant {
   layout: Record<string, Point>;
   moderations?: ModerationSpec[];
   hypotheses?: HypothesisSpec[];
+  /** This variant's Chapter IV draft as last edited; the project-level narrative holds the active variant's. */
+  narrative?: {
+    language: "id" | "en";
+    text: string;
+  };
 }
 
 export interface JobParams {

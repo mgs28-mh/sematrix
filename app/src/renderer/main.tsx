@@ -128,12 +128,17 @@ window.__semoraSmoke = async (dataPath: string, examplePath = "") => {
   store().setView("model");
   const pathsInOriginal = store().paths.length;
   const originalVariant = store().activeVariant;
+  if (!store().narrativeText) await store().generateNarrative("id");
+  const originalDraft = store().narrativeText;
   await store().duplicateVariant("Smoke tanpa COMP->CUSL");
   const copyVariant = store().activeVariant;
+  if (store().narrativeText !== "") throw new Error("variants: the copy inherited the original's draft");
   await store().removePath("COMP", "CUSL");
   await store().switchVariant(originalVariant);
   if (store().paths.length !== pathsInOriginal)
     throw new Error(`variants: original has ${store().paths.length}/${pathsInOriginal} paths`);
+  if (store().narrativeText !== originalDraft)
+    throw new Error("variants: original lost its Chapter IV draft");
   // Back on the original, its earlier results are drawn again.
   for (let waited = 0; waited < 8000 && readLabels().length < 14; waited += 200) await pause(200);
   if (readLabels().length === 0) throw new Error("variants: original lost its numbers on the canvas");

@@ -320,7 +320,7 @@ export const useStore = create<State>((set, get) => {
         // One model: the file stays exactly as before variants existed.
         ...(s.variants.length > 1
           ? {
-              variants: s.variants.map((v) => (v.id === s.activeVariant ? { ...v, ...snapshot() } : v)),
+              variants: storedVariants(),
               active_variant: s.activeVariant,
               result_variants: Object.fromEntries(
                 s.results.map((r) => [r.result_id, s.resultVariants[r.result_id] ?? s.activeVariant]),
@@ -356,6 +356,26 @@ export const useStore = create<State>((set, get) => {
   function snapshot(): Snapshot {
     const { constructs, paths, moderations, hypotheses, layout } = get();
     return { constructs, paths, moderations, hypotheses, layout };
+  }
+
+  /** The active variant as it is now: model, layout and its Chapter IV draft. */
+  function liveVariant(): Omit<ModelVariant, "id" | "name"> {
+    const { narrativeText, narrativeLang } = get();
+    return {
+      ...snapshot(),
+      ...(narrativeText ? { narrative: { language: narrativeLang, text: narrativeText } } : {}),
+    };
+  }
+
+  /** The variant list with the active entry brought up to date. */
+  function storedVariants(): ModelVariant[] {
+    const { variants, activeVariant } = get();
+    const live = liveVariant();
+    return variants.map((v) => {
+      if (v.id !== activeVariant) return v;
+      const { narrative: _old, ...rest } = v;
+      return { ...rest, ...live };
+    });
   }
 
   function remember(): void {
@@ -1120,10 +1140,9 @@ export const useStore = create<State>((set, get) => {
       const current = snapshot();
       const fresh = Math.max(s.modelRevision, ...Object.values(s.variantRevisions)) + 1;
       set({
-        variants: [
-          ...s.variants.map((v) => (v.id === s.activeVariant ? { ...v, ...current } : v)),
-          { id, name: name.trim() || `Model ${n}`, ...current },
-        ],
+        // The copy starts without a draft: Chapter IV is written once it has its own results.
+        variants: [...storedVariants(), { id, name: name.trim() || `Model ${n}`, ...current }],
+        narrativeText: "",
         variantRevisions: { ...s.variantRevisions, [s.activeVariant]: s.modelRevision },
         activeVariant: id,
         modelRevision: fresh,
@@ -1141,8 +1160,11 @@ export const useStore = create<State>((set, get) => {
       const revisions = { ...s.variantRevisions, [s.activeVariant]: s.modelRevision };
       const back = revisions[id] ?? Math.max(s.modelRevision, ...Object.values(revisions)) + 1;
       set({
-        variants: s.variants.map((v) => (v.id === s.activeVariant ? { ...v, ...snapshot() } : v)),
+        variants: storedVariants(),
         variantRevisions: revisions,
+        // Each variant keeps its own Chapter IV draft.
+        narrativeText: target.narrative?.text ?? "",
+        narrativeLang: target.narrative?.language === "en" ? "en" : "id",
         activeVariant: id,
         constructs: target.constructs,
         paths: target.paths,

@@ -34,7 +34,8 @@ rules/
 - Ukuran: distribusi bootstrap hanya disimpan jika user mencentang "simpan subsample".
 - **Varian model** (2026-11-21): satu proyek bisa memuat beberapa model alternatif. Semuanya tetap disimpan di
   `models/default.json`; field tingkat atas selalu berisi varian yang aktif, ditambah `variants` (semua varian, termasuk
-  yang aktif: `id`, `name`, `constructs`, `paths`, `moderations`, `hypotheses`, `layout`), `active_variant`, dan
+  yang aktif: `id`, `name`, `constructs`, `paths`, `moderations`, `hypotheses`, `layout`, dan `narrative` = draf Bab IV
+  varian itu), `active_variant`, dan
   `result_variants` (`result_id` → `id` varian asal hasil itu). Ketiga field ini hanya ditulis bila ada lebih dari satu
   varian, jadi proyek satu model tidak berubah dan proyek lama terbuka sebagai "Model 1" tanpa migrasi. Skema:
   `ProjectModel` dan `ModelVariant` di `orchestrator/semora/rpc/schemas/types.json`.

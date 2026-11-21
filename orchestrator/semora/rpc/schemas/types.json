@@ -1113,6 +1113,26 @@
           "items": {
             "$ref": "#/$defs/HypothesisSpec"
           }
+        },
+        "narrative": {
+          "type": "object",
+          "description": "This variant's Chapter IV draft as last edited; the project-level narrative holds the active variant's.",
+          "required": [
+            "language",
+            "text"
+          ],
+          "properties": {
+            "language": {
+              "type": "string",
+              "enum": [
+                "id",
+                "en"
+              ]
+            },
+            "text": {
+              "type": "string"
+            }
+          }
         }
       }
     }
