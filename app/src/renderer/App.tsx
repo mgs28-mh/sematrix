@@ -1,12 +1,4 @@
-import { createTheme, ThemeProvider } from "@mui/material/styles";
-import {
-  type KeyboardEvent as ReactKeyboardEvent,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { MenuCommand, MenuLabel } from "../shared/rpc-types";
 import { AppDialog } from "./components/AppDialog";
@@ -467,16 +459,6 @@ export function App() {
     [i18n, askNewProject],
   );
 
-  // MUI renders only the dialogs; their colors come from the CSS tokens (.app-dialog).
-  const muiTheme = useMemo(
-    () =>
-      createTheme({
-        palette: { mode: dark ? "dark" : "light" },
-        typography: { fontFamily: "inherit" },
-      }),
-    [dark],
-  );
-
   useEffect(() => {
     void init();
   }, [init]);
@@ -505,134 +487,132 @@ export function App() {
   }, [saveProject, askNewProject]);
 
   return (
-    <ThemeProvider theme={muiTheme}>
-      <div className="app">
-        <TopBar />
-        {(error || notice) && (
-          <div className={error ? "alert problem" : "alert"} role="alert">
-            <span>
-              {error
-                ? `${t(`errors.${error.code}`, { defaultValue: t("errors.unknown") })}${error.message ? ` ${error.message}` : ""}`
-                : t(notice ?? "")}
-            </span>
-            <button className="bare" onClick={dismiss} aria-label={t("app.dismiss")}>
-              <IconX />
-            </button>
-          </div>
-        )}
-        {/* The canvas stays mounted so zoom and pan survive a visit to other tabs. */}
-        <main
-          className={view === "model" ? "workbench" : "workbench hidden"}
-          style={
-            {
-              "--left-rail-w": `${leftWidth}px`,
-              "--right-rail-w": `${rightWidth}px`,
-            } as React.CSSProperties
-          }
-        >
-          <IndicatorTray />
-          <Splitter
-            side="left"
-            width={leftWidth}
-            setWidth={setLeftWidth}
-            onDragStart={() => startResize("left")}
-            label={t("app.resize_left")}
-          />
-          <Canvas />
-          <Splitter
-            side="right"
-            width={rightWidth}
-            setWidth={setRightWidth}
-            onDragStart={() => startResize("right")}
-            label={t("app.resize_right")}
-          />
-          <Inspector />
+    <div className="app">
+      <TopBar />
+      {(error || notice) && (
+        <div className={error ? "alert problem" : "alert"} role="alert">
+          <span>
+            {error
+              ? `${t(`errors.${error.code}`, { defaultValue: t("errors.unknown") })}${error.message ? ` ${error.message}` : ""}`
+              : t(notice ?? "")}
+          </span>
+          <button className="bare" onClick={dismiss} aria-label={t("app.dismiss")}>
+            <IconX />
+          </button>
+        </div>
+      )}
+      {/* The canvas stays mounted so zoom and pan survive a visit to other tabs. */}
+      <main
+        className={view === "model" ? "workbench" : "workbench hidden"}
+        style={
+          {
+            "--left-rail-w": `${leftWidth}px`,
+            "--right-rail-w": `${rightWidth}px`,
+          } as React.CSSProperties
+        }
+      >
+        <IndicatorTray />
+        <Splitter
+          side="left"
+          width={leftWidth}
+          setWidth={setLeftWidth}
+          onDragStart={() => startResize("left")}
+          label={t("app.resize_left")}
+        />
+        <Canvas />
+        <Splitter
+          side="right"
+          width={rightWidth}
+          setWidth={setRightWidth}
+          onDragStart={() => startResize("right")}
+          label={t("app.resize_right")}
+        />
+        <Inspector />
+      </main>
+      {view === "data" && (
+        <main className="workbench">
+          <DataView />
         </main>
-        {view === "data" && (
-          <main className="workbench">
-            <DataView />
-          </main>
-        )}
-        {view === "results" && (
-          <main className="workbench">
-            <ResultView />
-          </main>
-        )}
-        {view === "narrative" && (
-          <main className="workbench">
-            <NarrativeView />
-          </main>
-        )}
-        <StatusBar />
-        <RecoveryDialog />
-        <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
-        <DiagnosticsDialog open={diagnosticsOpen} onClose={() => setDiagnosticsOpen(false)} />
-        <AppDialog
-          open={confirmNew}
-          onClose={() => setConfirmNew(false)}
-          title={t("project.new_title")}
-          actions={
-            <>
-              <button type="button" className="btn-secondary" onClick={() => setConfirmNew(false)}>
-                {t("project.cancel")}
-              </button>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => {
-                  setConfirmNew(false);
-                  void saveProject(false).then(() => {
-                    // Only start over when the save went through (not cancelled, no conflict).
-                    const s = useStore.getState();
-                    if (s.projectPath && !s.projectConflict && !s.error) newProject();
-                  });
-                }}
-              >
-                {t("project.new_save_first")}
-              </button>
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={() => {
-                  setConfirmNew(false);
-                  newProject();
-                }}
-              >
-                {t("project.new_discard")}
-              </button>
-            </>
-          }
-        >
-          <p>{t("project.new_body")}</p>
-        </AppDialog>
-        <AppDialog
-          open={Boolean(projectConflict)}
-          onClose={dismissConflict}
-          title={t("project.conflict_title")}
-          actions={
-            <>
-              <button type="button" className="btn-secondary" onClick={dismissConflict}>
-                {t("project.cancel")}
-              </button>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => {
-                  dismissConflict();
-                  void saveProject(true, false);
-                }}
-              >
-                {t("project.save_copy")}
-              </button>
-              <button type="button" className="btn-primary" onClick={() => void saveProject(false, true)}>
-                {t("project.overwrite")}
-              </button>
-            </>
-          }
-        >
-          <p>{t("project.conflict_body", { path: projectConflict ? baseName(projectConflict.path) : "" })}</p>
-        </AppDialog>
-      </div>
-    </ThemeProvider>
+      )}
+      {view === "results" && (
+        <main className="workbench">
+          <ResultView />
+        </main>
+      )}
+      {view === "narrative" && (
+        <main className="workbench">
+          <NarrativeView />
+        </main>
+      )}
+      <StatusBar />
+      <RecoveryDialog />
+      <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
+      <DiagnosticsDialog open={diagnosticsOpen} onClose={() => setDiagnosticsOpen(false)} />
+      <AppDialog
+        open={confirmNew}
+        onClose={() => setConfirmNew(false)}
+        title={t("project.new_title")}
+        actions={
+          <>
+            <button type="button" className="btn-secondary" onClick={() => setConfirmNew(false)}>
+              {t("project.cancel")}
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => {
+                setConfirmNew(false);
+                void saveProject(false).then(() => {
+                  // Only start over when the save went through (not cancelled, no conflict).
+                  const s = useStore.getState();
+                  if (s.projectPath && !s.projectConflict && !s.error) newProject();
+                });
+              }}
+            >
+              {t("project.new_save_first")}
+            </button>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => {
+                setConfirmNew(false);
+                newProject();
+              }}
+            >
+              {t("project.new_discard")}
+            </button>
+          </>
+        }
+      >
+        <p>{t("project.new_body")}</p>
+      </AppDialog>
+      <AppDialog
+        open={Boolean(projectConflict)}
+        onClose={dismissConflict}
+        title={t("project.conflict_title")}
+        actions={
+          <>
+            <button type="button" className="btn-secondary" onClick={dismissConflict}>
+              {t("project.cancel")}
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => {
+                dismissConflict();
+                void saveProject(true, false);
+              }}
+            >
+              {t("project.save_copy")}
+            </button>
+            <button type="button" className="btn-primary" onClick={() => void saveProject(false, true)}>
+              {t("project.overwrite")}
+            </button>
+          </>
+        }
+      >
+        <p>{t("project.conflict_body", { path: projectConflict ? baseName(projectConflict.path) : "" })}</p>
+      </AppDialog>
+    </div>
   );
 }

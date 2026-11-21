@@ -13,7 +13,8 @@ const CITATIONS = [
 const LICENSES = [
   "SEMora UI & Orchestrator: MIT / Proprietary project workspace",
   "IBM Plex Sans & Literata fonts: SIL Open Font License 1.1 (OFL-1.1)",
-  "Electron, React, @mui/material, @mui/icons-material, @xyflow/react, Zustand, i18next, Apache ECharts: MIT / Apache-2.0",
+  "Electron, React, @xyflow/react, Zustand, i18next, react-i18next: MIT",
+  "Material Symbols icon shapes (Google, inlined as SVG paths): Apache-2.0",
   "Python, pandas, numpy, pyarrow, python-docx, openpyxl, PyYAML: BSD / PSF / MIT",
   "R runtime, seminr, cSEM, lavaan, semTools: GPL-2 / GPL-3",
 ];

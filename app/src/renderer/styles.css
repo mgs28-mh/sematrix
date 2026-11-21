@@ -1850,19 +1850,30 @@ table.data-grid tbody tr:hover {
 
 /* ---- dialogs (one shell: components/AppDialog.tsx) ---- */
 
-.app-dialog-backdrop {
-  background: rgba(27, 36, 48, 0.45);
-}
-
-.MuiDialog-paper.app-dialog {
-  padding: 20px 24px 16px;
+dialog.app-dialog {
+  width: min(444px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  padding: 0;
+  overflow: auto;
   background: var(--paper);
-  background-image: none;
   color: var(--ink);
   border: 1px solid var(--rule);
   border-radius: var(--radius-control);
   box-shadow: var(--shadow-lift);
   font-family: var(--ui);
+}
+
+dialog.app-dialog.wide {
+  width: min(600px, calc(100vw - 32px));
+}
+
+dialog.app-dialog::backdrop {
+  background: rgba(27, 36, 48, 0.45);
+}
+
+/* Padding lives here so a click on the <dialog> element itself means "outside". */
+.app-dialog-inner {
+  padding: 20px 24px 16px;
 }
 
 .app-dialog-title {
