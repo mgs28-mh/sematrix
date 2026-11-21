@@ -8,7 +8,7 @@ Bila ada istilah yang asing, lihat **Glosarium** di akhir dokumen.
    memasang R atau Python sendiri karena keduanya sudah dibundel.
 2. Windows mungkin menampilkan peringatan **SmartScreen** ("Windows protected your PC"), karena installer belum ditandatangani
    secara digital. Pilih **More info → Run anyway**. Installer resmi hanya diambil dari folder bersama tim.
-3. Saat dibuka, SEMora memeriksa `latest.json` di folder bersama. Bila ada versi baru, menu **Tentang** menampilkannya.
+3. Saat dibuka, SEMora memeriksa `latest.json` di folder bersama. Bila ada versi baru, dialog **Help > Tentang SEMora** menampilkannya.
    Pasang versi baru di atas versi lama; proyek Anda tidak terhapus.
 4. File `.semproj` bisa dibuka langsung dengan klik ganda di Explorer.
 
@@ -40,6 +40,16 @@ dari awal dengan `validation/datasets/corp_rep.csv`.
    sebagainya). Hitung baru bisa dijalankan setelah muncul **Model siap dihitung**.
 5. **Hipotesis** dibuat lewat **Buat dari jalur dan moderasi**. Arah (positif/negatif) bisa diubah per hipotesis.
    Hipotesis mediasi ditambah lewat **Tambah hipotesis mediasi**.
+6. Daftar **Indikator** di kiri menampilkan yang **Belum dipakai** (bisa diseret ke kanvas). Pilih **Semua** untuk melihat
+   juga indikator yang sudah dipakai; klik nama konstruk di sebelahnya untuk memilih konstruk itu di kanvas.
+7. **Ratakan:** pilih dua konstruk atau lebih (Ctrl+klik, atau Shift+seret kotak), lalu pilih rata kiri/tengah/kanan,
+   atas/tengah/bawah, atau jarak sama (minimal tiga konstruk). **Urungkan (Ctrl+Z)** mengembalikan posisi.
+8. **Zoom diagram:** Ctrl+plus, Ctrl+minus, dan Ctrl+0 (pas ke jendela), atau menu **View > Diagram**.
+   **View > Ukuran antarmuka** memperbesar seluruh tampilan aplikasi.
+9. **Varian model:** di panel kanan (saat tidak ada yang dipilih), **Duplikat varian** membuat salinan model untuk dicoba,
+   misalnya tanpa satu jalur. Pilih varian yang dikerjakan dari daftar di panel yang sama. Setiap varian punya hasil
+   sendiri: angka di kanvas, draf Bab IV, dan ekspor DOCX/XLSX memakai hasil varian yang sedang dikerjakan. Tab Hasil
+   menampilkan semua perhitungan dengan nama variannya.
 
 ### 2.3 Menghitung
 Menu **Hitung** (kanan atas):
@@ -92,7 +102,9 @@ mana pun.
 - Indeks modifikasi (MI) adalah petunjuk, bukan perintah. Ubah model hanya bila ada alasan teoretis.
 
 ## 4. Menyimpan, autosave, dan bekerja bersama
-- **Simpan proyek (Ctrl+S)** menyimpan data, model, hasil, dan narasi ke satu file `.semproj`.
+- **File > Proyek baru (Ctrl+N)** menutup proyek yang terbuka dan mulai dari kosong. Bila ada pekerjaan terbuka, SEMora
+  bertanya dulu: **Simpan dulu**, **Tutup tanpa menyimpan**, atau **Batal**.
+- **Simpan proyek (Ctrl+S)** menyimpan data, semua varian model, hasil, dan narasi ke satu file `.semproj`.
 - **Autosave** berjalan setiap 2 menit bila ada perubahan. Simpanan ini disimpan terpisah, bukan di file proyek Anda. Bila
   SEMora tertutup tidak normal (listrik mati, crash), saat dibuka lagi muncul dialog **Pulihkan pekerjaan yang belum
   tersimpan?**:
@@ -104,7 +116,7 @@ mana pun.
   Folder sinkronisasi cloud (Google Drive, OneDrive, Dropbox) tidak dianjurkan.
 
 ## 5. Bila ada masalah
-- Tombol diagnostik (ikon di kanan atas, sebelah **Tentang**) membuat **paket diagnostik** ZIP berisi log dan informasi versi. Data
+- Menu **Help > Paket diagnostik** membuat **paket diagnostik** ZIP berisi log dan informasi versi. Data
   responden **tidak** ikut, kecuali Anda mencentangnya. Kirim ZIP itu ke pengelola SEMora di tim.
 - Log ada di `%APPDATA%\SEMora\logs`.
 - Bila angka berbeda dari SmartPLS untuk data yang sama, cek dulu: (1) setting (weighting, jumlah subsample, seed, satu

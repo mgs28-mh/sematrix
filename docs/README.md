@@ -23,6 +23,7 @@ Python sebagai orkestrator, dan Electron + React sebagai UI.
 | 16 | [Katalog tabel & glosarium](16-result-tables.md) | Bentuk tabel Result, susunan report ala SmartPLS/AMOS, istilah |
 | 17 | [Serah-terima agen](17-handoff-agen.md) | Kondisi terakhir, pola kerja per fitur, checklist, jebakan, backlog |
 | 18 | [Panduan pengguna](18-panduan-pengguna.md) | Panduan singkat untuk tim: alur PLS/CB-SEM, autosave, glosarium, contoh proyek |
+| 19 | [Redesign UI/UX](19-ui-ux-redesign.md) | Diagnosis tampilan generik, arah desain "naskah yang bisa dilacak", wireframe, tahapan |
 
 Urutan baca untuk developer baru: 01 → 02 → 03 → 09 → 16 → 04/05 → 11 → 15.
 Agen yang melanjutkan pekerjaan: CLAUDE.md → 17 → 12 → 15.

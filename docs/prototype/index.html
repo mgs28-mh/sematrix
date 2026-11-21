@@ -1,0 +1,1692 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light" data-density="normal">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SEMora: Prototipe Workbench Bento UI/UX (Tahap 0)</title>
+  <style>
+    @font-face {
+      font-family: "IBM Plex Sans";
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url("./fonts/ibm-plex-sans-400.woff2") format("woff2");
+    }
+    @font-face {
+      font-family: "IBM Plex Sans";
+      font-style: normal;
+      font-weight: 500;
+      font-display: swap;
+      src: url("./fonts/ibm-plex-sans-500.woff2") format("woff2");
+    }
+    @font-face {
+      font-family: "IBM Plex Sans";
+      font-style: normal;
+      font-weight: 600;
+      font-display: swap;
+      src: url("./fonts/ibm-plex-sans-600.woff2") format("woff2");
+    }
+    @font-face {
+      font-family: "Literata";
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url("./fonts/literata-400.woff2") format("woff2");
+    }
+    @font-face {
+      font-family: "Literata";
+      font-style: italic;
+      font-weight: 400;
+      font-display: swap;
+      src: url("./fonts/literata-400-italic.woff2") format("woff2");
+    }
+    @font-face {
+      font-family: "Literata";
+      font-style: normal;
+      font-weight: 600;
+      font-display: swap;
+      src: url("./fonts/literata-600.woff2") format("woff2");
+    }
+
+    /* ==========================================================================
+       SEMora Design Tokens (Bento Desktop Workbench + WCAG AA Verified)
+       ========================================================================== */
+    :root {
+      --paper: #FFFFFF;
+      --desk: #F4F6FA;
+      --desk-elevated: #F8FAFC;
+      --ink: #1E293B;            /* 13.52:1 on #F4F6FA */
+      --graphite: #526071;       /* 6.42:1 on #FFFFFF */
+      --pen: #1D4ED8;            /* 6.70:1 on #FFFFFF */
+      --pen-hover: #1E40AF;
+      --pen-tint: #EEF3FF;
+      --pen-tint-strong: #DCE6FE;
+      --node-fill: #F3F7FF;
+      --stamp: #B4232C;
+      --stamp-tint: #FEF2F2;
+      --pass: #15803D;           /* 5.02:1 on #FFFFFF */
+      --pass-tint: #ECFDF3;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --focus-ring: #1D4ED8;
+
+      --shadow-bento: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+      --shadow-paper: 0 2px 8px rgba(15, 23, 42, 0.05), 0 12px 28px rgba(15, 23, 42, 0.06);
+      --shadow-float: 0 4px 14px rgba(15, 23, 42, 0.08);
+
+      --font-ui: "IBM Plex Sans", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+      --font-serif: "Literata", Georgia, "Cambria", serif;
+
+      --radius-bento: 14px;
+      --radius-lg: 10px;
+      --radius-md: 8px;
+      --radius-sm: 6px;
+
+      --gap-bento: 10px;
+      --cell-pad-y: 6px;
+      --cell-pad-x: 10px;
+    }
+
+    html[data-theme="dark"] {
+      --paper: #1A2029;
+      --desk: #11151C;
+      --desk-elevated: #222936;
+      --ink: #E2E8F0;
+      --graphite: #94A3B8;
+      --pen: #7AA2F7;
+      --pen-hover: #9BB9FA;
+      --pen-tint: rgba(122, 162, 247, 0.14);
+      --pen-tint-strong: rgba(122, 162, 247, 0.24);
+      --node-fill: #212B3B;
+      --stamp: #F87171;
+      --stamp-tint: rgba(248, 113, 113, 0.14);
+      --pass: #4ADE80;
+      --pass-tint: rgba(74, 222, 128, 0.14);
+      --border: #2A3240;
+      --border-strong: #3E495C;
+      --focus-ring: #7AA2F7;
+      --shadow-bento: 0 2px 8px rgba(0, 0, 0, 0.28);
+      --shadow-paper: 0 4px 16px rgba(0, 0, 0, 0.35);
+      --shadow-float: 0 6px 20px rgba(0, 0, 0, 0.40);
+    }
+
+    html[data-density="compact"] {
+      --cell-pad-y: 4px;
+      --cell-pad-x: 8px;
+      --gap-bento: 6px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--desk);
+      color: var(--ink);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, a[href], select, input[type="checkbox"], summary { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.5; }
+    :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+
+    /* App Shell */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      padding: var(--gap-bento);
+      gap: var(--gap-bento);
+      min-width: 1040px;
+    }
+
+    /* Top Bento Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      height: 52px;
+      padding: 0 14px;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-bento);
+      box-shadow: var(--shadow-bento);
+      flex-shrink: 0;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 15px;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+    .brand-logo svg { color: var(--pen); }
+
+    .project-pill {
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--desk-elevated);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--graphite);
+    }
+
+    /* Stepper */
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .step-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-lg);
+      background: transparent;
+      color: var(--graphite);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      transition: background-color 130ms ease, color 130ms ease;
+    }
+    .step-btn:hover { background: var(--desk-elevated); color: var(--ink); }
+    .step-btn[aria-current="step"] {
+      background: var(--pen-tint);
+      color: var(--pen);
+      font-weight: 600;
+    }
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      font-size: 11px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      background: var(--desk);
+      color: var(--graphite);
+      border: 1px solid var(--border);
+    }
+    .step-btn.is-done .step-num {
+      background: var(--pass-tint);
+      color: var(--pass);
+      border-color: transparent;
+    }
+    .step-btn[aria-current="step"] .step-num {
+      background: var(--pen);
+      color: #FFFFFF;
+      border-color: transparent;
+    }
+    html[data-theme="dark"] .step-btn[aria-current="step"] .step-num { color: #11151C; }
+
+    /* Topbar Right */
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      padding: 2px;
+      background: var(--desk-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      gap: 2px;
+    }
+    .mode-btn {
+      padding: 4px 9px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--graphite);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .mode-btn[aria-pressed="true"] {
+      background: var(--paper);
+      color: var(--pen);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink);
+      transition: background-color 120ms ease, border-color 120ms ease;
+      white-space: nowrap;
+    }
+    .btn-primary { background: var(--pen); color: #FFFFFF; }
+    .btn-primary:hover { background: var(--pen-hover); }
+    html[data-theme="dark"] .btn-primary { color: #11151C; }
+    .btn-secondary {
+      background: var(--desk-elevated);
+      border-color: var(--border);
+      color: var(--ink);
+      font-weight: 500;
+    }
+    .btn-secondary:hover { background: var(--paper); border-color: var(--border-strong); }
+    .btn-icon {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border-radius: var(--radius-md);
+      background: var(--desk-elevated);
+      border: 1px solid var(--border);
+      color: var(--graphite);
+    }
+    .btn-icon:hover { background: var(--paper); color: var(--ink); border-color: var(--border-strong); }
+    .btn-icon[aria-pressed="true"] {
+      background: var(--pen-tint);
+      color: var(--pen);
+      border-color: var(--pen-tint-strong);
+    }
+    .btn-icon-sm {
+      width: 26px;
+      height: 26px;
+      border-radius: var(--radius-sm);
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+    }
+    .screen {
+      display: none;
+      width: 100%;
+      height: 100%;
+      gap: var(--gap-bento);
+    }
+    .screen.is-active { display: flex; }
+
+    .bento-tile {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-bento);
+      box-shadow: var(--shadow-bento);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ==========================================================================
+       SCREEN 1: WORKBENCH MODEL (Project Explorer + Diagram/Results Split + Properties)
+       ========================================================================== */
+    .explorer {
+      width: 232px;
+      flex-shrink: 0;
+      transition: width 160ms ease;
+    }
+    .explorer.is-collapsed { width: 46px; }
+    .tile-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      min-height: 42px;
+    }
+    .explorer.is-collapsed .tile-head { justify-content: center; padding: 9px 6px; }
+    .tile-title { font-size: 13px; font-weight: 600; margin: 0; }
+    .explorer.is-collapsed .tile-title,
+    .explorer.is-collapsed .explorer-body { display: none; }
+
+    .explorer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12.5px;
+    }
+
+    .tree-group-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: left;
+    }
+    .tree-group-btn:hover { background: var(--desk-elevated); }
+    .tree-group-btn.is-active { background: var(--pen-tint); color: var(--pen); }
+
+    .tree-children {
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .tree-children.is-closed { display: none; }
+
+    .tree-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 8px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      text-align: left;
+    }
+    .tree-item:hover { background: var(--desk-elevated); }
+    .tree-item.is-selected { background: var(--pen-tint); color: var(--pen); font-weight: 600; }
+    .tree-item svg { color: var(--pen); flex-shrink: 0; }
+
+    /* Center Column: Diagram Card + Bottom Live Results Dock */
+    .center-col {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--gap-bento);
+    }
+
+    .diagram-card {
+      flex: 1;
+      min-height: 0;
+    }
+
+    .canvas-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--desk-elevated);
+      gap: 8px;
+    }
+    .tb-group {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .tb-sep {
+      width: 1px;
+      height: 18px;
+      background: var(--border);
+      margin: 0 4px;
+    }
+    .tool-icon {
+      width: 28px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--graphite);
+    }
+    .tool-icon:hover { background: var(--paper); color: var(--ink); border-color: var(--border); }
+    .tool-icon[aria-pressed="true"] { background: var(--pen-tint); color: var(--pen); border-color: var(--pen-tint-strong); }
+
+    .zoom-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 11.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .canvas-stage {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 8px 14px;
+    }
+
+    .sem-svg {
+      width: 100%;
+      height: 100%;
+      max-width: 780px;
+      max-height: 310px;
+      user-select: none;
+    }
+    .sem-node { cursor: pointer; }
+    .sem-construct-shape {
+      fill: var(--node-fill);
+      stroke: var(--pen);
+      stroke-width: 1.6;
+      transition: stroke-width 120ms ease, fill 120ms ease;
+    }
+    .sem-node.is-selected .sem-construct-shape,
+    .sem-node:hover .sem-construct-shape {
+      stroke-width: 2.4;
+      fill: var(--pen-tint-strong);
+    }
+    .sem-construct-label {
+      font-family: var(--font-ui);
+      font-size: 13.5px;
+      font-weight: 600;
+      fill: var(--ink);
+      text-anchor: middle;
+    }
+    .sem-r2-label {
+      font-family: var(--font-ui);
+      font-size: 10.5px;
+      fill: var(--graphite);
+      text-anchor: middle;
+      font-variant-numeric: tabular-nums;
+    }
+    .sem-indicator-box {
+      fill: var(--desk-elevated);
+      stroke: var(--border-strong);
+      stroke-width: 1;
+    }
+    .sem-indicator-text {
+      font-family: var(--font-ui);
+      font-size: 11px;
+      fill: var(--ink);
+      text-anchor: middle;
+    }
+    .sem-loading-text {
+      font-family: var(--font-ui);
+      font-size: 10px;
+      fill: var(--graphite);
+      font-variant-numeric: tabular-nums;
+    }
+    .sem-path { cursor: pointer; }
+    .sem-path-line {
+      fill: none;
+      stroke: var(--pen);
+      stroke-width: 2;
+      transition: stroke-width 120ms ease;
+    }
+    .sem-path.is-nonsig .sem-path-line {
+      stroke: var(--graphite);
+      stroke-width: 1.4;
+      stroke-dasharray: 5 4;
+    }
+    .sem-path.is-selected .sem-path-line,
+    .sem-path:hover .sem-path-line { stroke-width: 3.2; }
+    .sem-path-badge { fill: var(--paper); stroke: var(--border); stroke-width: 1; }
+    .sem-path.is-selected .sem-path-badge { stroke: var(--pen); }
+    .sem-path-label {
+      font-family: var(--font-ui);
+      font-size: 11px;
+      font-weight: 600;
+      fill: var(--pen);
+      text-anchor: middle;
+      font-variant-numeric: tabular-nums;
+    }
+    .sem-path.is-nonsig .sem-path-label { fill: var(--graphite); font-weight: 500; }
+    .sem-svg.hide-coef .sem-path-badge,
+    .sem-svg.hide-coef .sem-path-label { display: none; }
+
+    @keyframes semPulseOnce { 0% { opacity: 0.35; } 100% { opacity: 1; } }
+    .sem-svg.just-computed .sem-path-label,
+    .sem-svg.just-computed .sem-r2-label { animation: semPulseOnce 420ms ease-out; }
+
+    /* Bottom Live Results Dock (Strictly Data Tables, Zero Fluff) */
+    .results-dock {
+      height: 212px;
+      flex-shrink: 0;
+    }
+    .results-dock.is-closed { display: none; }
+    .dock-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--desk-elevated);
+    }
+    .dock-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .dock-tab {
+      padding: 4px 10px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--graphite);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .dock-tab:hover { background: var(--paper); color: var(--ink); }
+    .dock-tab[aria-selected="true"] {
+      background: var(--paper);
+      color: var(--pen);
+      border-color: var(--border);
+      font-weight: 600;
+    }
+
+    .dock-body {
+      flex: 1;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: 2.2fr 1fr;
+      gap: 12px;
+      padding: 10px 12px;
+    }
+
+    /* Tables */
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .data-table thead th {
+      position: sticky;
+      top: 0;
+      background: var(--desk-elevated);
+      color: var(--ink);
+      font-weight: 600;
+      text-align: left;
+      padding: var(--cell-pad-y) var(--cell-pad-x);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .data-table thead th.num, .data-table tbody td.num { text-align: right; }
+    .data-table tbody td {
+      padding: var(--cell-pad-y) var(--cell-pad-x);
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    .data-table tbody tr { cursor: pointer; }
+    .data-table tbody tr:hover { background: var(--desk-elevated); }
+    .data-table tbody tr.is-highlighted { background: var(--pen-tint); }
+    .data-table tbody tr.is-nonsig { color: var(--graphite); }
+
+    .dock-subtable {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      align-self: start;
+    }
+    .dock-subtable-title {
+      padding: 6px 10px;
+      background: var(--desk-elevated);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: var(--radius-sm);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .status-pass { background: var(--pass-tint); color: var(--pass); }
+    .status-neutral { background: var(--desk-elevated); color: var(--graphite); font-weight: 500; }
+
+    /* Right Properties Inspector */
+    .properties {
+      width: 278px;
+      display: none;
+      flex-shrink: 0;
+    }
+    .properties.is-open { display: flex; }
+    .prop-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 8px 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .prop-tab {
+      padding: 6px 4px;
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--graphite);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .prop-tab[aria-selected="true"] {
+      color: var(--pen);
+      border-bottom-color: var(--pen);
+      font-weight: 600;
+    }
+    .prop-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .prop-heading {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .prop-grid {
+      display: grid;
+      grid-template-columns: 1fr 122px;
+      align-items: center;
+      gap: 8px 10px;
+      font-size: 12px;
+    }
+    .prop-lbl { color: var(--graphite); }
+    .prop-val-box {
+      padding: 5px 8px;
+      background: var(--desk-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+    .prop-divider {
+      height: 1px;
+      background: var(--border);
+    }
+    .prop-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--ink);
+    }
+
+    /* ==========================================================================
+       SCREEN 2: FULL HASIL
+       ========================================================================== */
+    .results-nav { width: 232px; padding: 10px; gap: 3px; flex-shrink: 0; overflow-y: auto; }
+    .nav-group-label { font-size: 12px; font-weight: 600; color: var(--graphite); padding: 8px 10px 4px; }
+    .nav-item {
+      width: 100%;
+      text-align: left;
+      padding: 7px 10px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+    }
+    .nav-item:hover { background: var(--desk-elevated); }
+    .nav-item[aria-current="true"] { background: var(--pen-tint); color: var(--pen); font-weight: 600; }
+    .results-main {
+      flex: 1;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      grid-auto-rows: max-content;
+      gap: var(--gap-bento);
+      align-content: start;
+    }
+    .bento-span-full { grid-column: 1 / -1; }
+    .surface-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .surface-title { font-size: 14px; font-weight: 600; margin: 0; }
+    .surface-sub { font-size: 11.5px; color: var(--graphite); margin-top: 2px; }
+    .summary-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+    .metric-hero {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .metric-hero-val { font-size: 26px; font-weight: 600; color: var(--pen); font-variant-numeric: tabular-nums; }
+    .kv-list { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; margin: 0; font-size: 12px; }
+    .kv-list dt { color: var(--graphite); }
+    .kv-list dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+    .ci-cell { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 180px; }
+    .ci-bar-track { position: relative; width: 72px; height: 10px; background: var(--desk); border-radius: 5px; flex-shrink: 0; }
+    .ci-zero { position: absolute; top: 1px; bottom: 1px; width: 1px; background: var(--graphite); opacity: 0.65; }
+    .ci-range { position: absolute; top: 3px; height: 4px; border-radius: 4px; background: var(--pen); }
+    .is-nonsig .ci-range { background: var(--graphite); }
+
+    /* ==========================================================================
+       SCREEN 3: BAB IV
+       ========================================================================== */
+    .manuscript-layout { display: flex; width: 100%; height: 100%; gap: var(--gap-bento); }
+    .manuscript-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 2px 10px 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--gap-bento);
+    }
+    .manuscript-toolbar {
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 14px;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-bento);
+    }
+    .toolbar-controls { display: flex; align-items: center; gap: 10px; }
+    .select-control {
+      height: 30px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--desk-elevated);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+    }
+    .a4-page {
+      width: 100%;
+      max-width: 780px;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-bento);
+      box-shadow: var(--shadow-paper);
+      padding: 46px 54px;
+      font-family: var(--font-serif);
+      font-size: 15px;
+      line-height: 1.72;
+      color: var(--ink);
+    }
+    .a4-page h1 { font-size: 20px; font-weight: 600; margin: 0 0 16px; line-height: 1.3; }
+    .a4-page h2 { font-size: 16px; font-weight: 600; margin: 26px 0 10px; line-height: 1.35; }
+    .a4-page p { margin: 0 0 14px; text-align: justify; }
+    .trace-num {
+      display: inline;
+      padding: 1px 6px;
+      margin: 0 1px;
+      border: none;
+      border-bottom: 1.5px solid var(--pen);
+      border-radius: 5px;
+      background: var(--pen-tint);
+      color: var(--pen);
+      font-family: inherit;
+      font-size: inherit;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+    .trace-num:hover, .trace-num[aria-pressed="true"] { background: var(--pen-tint-strong); }
+    .apa-table-block { margin: 22px 0; font-size: 13px; line-height: 1.45; }
+    .apa-table-num { font-weight: 600; margin-bottom: 2px; }
+    .apa-table-title { font-style: italic; color: var(--graphite); margin-bottom: 8px; }
+    table.apa-table {
+      width: 100%;
+      border-collapse: collapse;
+      border-top: 2px solid var(--ink);
+      border-bottom: 2px solid var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+    .apa-table th { text-align: left; font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--ink); }
+    .apa-table th.num, .apa-table td.num { text-align: right; }
+    .apa-table td { padding: 6px 8px; }
+    .apa-table-note { margin-top: 6px; font-size: 12px; color: var(--graphite); font-style: italic; }
+
+    .provenance-stack { width: 296px; display: flex; flex-direction: column; gap: var(--gap-bento); flex-shrink: 0; }
+    .prov-tile { padding: 14px 16px; gap: 12px; }
+    .prov-box {
+      padding: 12px;
+      background: var(--desk-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .prov-value { font-size: 24px; font-weight: 600; color: var(--pen); font-variant-numeric: tabular-nums; }
+
+    /* Bottom Status Bar (Real Facts Only) */
+    .statusbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 26px;
+      padding: 0 12px;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: 11.5px;
+      color: var(--graphite);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    .status-facts { display: flex; align-items: center; gap: 14px; }
+
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 42px;
+      padding: 9px 14px;
+      background: var(--ink);
+      color: var(--paper);
+      border-radius: var(--radius-md);
+      font-size: 12.5px;
+      box-shadow: var(--shadow-float);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 150ms ease, transform 150ms ease;
+      z-index: 50;
+    }
+    .toast.is-visible { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1220px) {
+      .app-shell { min-width: 0; }
+      .dock-body { grid-template-columns: 1fr; }
+      .results-main { grid-template-columns: 1fr; }
+      .a4-page { padding: 32px 28px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP BENTO BAR -->
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-logo">
+          <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
+            <ellipse cx="3.6" cy="4" rx="2.9" ry="1.9" fill="currentColor" stroke="none" />
+            <ellipse cx="3.6" cy="12" rx="2.9" ry="1.9" fill="currentColor" stroke="none" />
+            <ellipse cx="12.6" cy="8" rx="2.9" ry="2.1" fill="currentColor" stroke="none" />
+            <path d="M5.9 5.3L8.06 6.36M5.9 10.7L8.06 9.64" stroke-width="1.2" stroke-linecap="round" />
+            <path d="M9.85 7.25L7.14 7.53L8.43 4.93Z M9.85 8.75L8.43 11.07L7.14 8.47Z" fill="currentColor" stroke="none" />
+          </svg>
+          <span>SEMora</span>
+        </div>
+        <span class="project-pill">corp_rep.semproj</span>
+      </div>
+
+      <nav class="stepper" aria-label="Tahapan analisis">
+        <button type="button" class="step-btn is-done" data-nav="data" title="Tahap Data (tidak ada di prototipe 3 layar)">
+          <span class="step-num">✓</span><span>Data</span>
+        </button>
+        <button type="button" class="step-btn" data-screen="model" aria-current="step">
+          <span class="step-num">2</span><span>Model</span>
+        </button>
+        <button type="button" class="step-btn is-done" data-nav="run" title="Pengaturan Hitung">
+          <span class="step-num">✓</span><span>Hitung</span>
+        </button>
+        <button type="button" class="step-btn" data-screen="results">
+          <span class="step-num">4</span><span>Hasil</span>
+        </button>
+        <button type="button" class="step-btn" data-screen="narrative">
+          <span class="step-num">5</span><span>Bab IV</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="mode-switch" role="group" aria-label="Mode estimasi">
+          <button type="button" class="mode-btn" data-mode="pls" aria-pressed="true">PLS-SEM</button>
+          <button type="button" class="mode-btn" data-mode="cb" aria-pressed="false">CB-SEM</button>
+        </div>
+
+        <button type="button" class="btn btn-icon" id="saveBtn" aria-label="Simpan proyek" title="Simpan proyek (Ctrl+S)">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 2.5h8l2.5 2.5v8.5a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" />
+            <path d="M5.5 2.5v3.5h4.5V2.5M5 13.5v-4h6v4" />
+          </svg>
+        </button>
+
+        <button type="button" class="btn btn-icon" id="densityToggle" aria-pressed="false" aria-label="Kerapatan tampilan" title="Kerapatan: Normal (klik untuk Padat)">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <rect x="2.5" y="3" width="11" height="3.5" rx="1" />
+            <rect x="2.5" y="9.5" width="11" height="3.5" rx="1" />
+          </svg>
+        </button>
+
+        <button type="button" class="btn btn-icon" id="themeToggle" aria-pressed="false" aria-label="Mode terang atau gelap" title="Mode gelap">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M13.2 9.8A5.5 5.5 0 0 1 6.2 2.8a5.5 5.5 0 1 0 7 7z" />
+          </svg>
+        </button>
+
+        <button type="button" class="btn btn-primary" id="primaryActionBtn">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M4.5 3.2a.7.7 0 0 1 1.06-.6l7.2 4.8a.7.7 0 0 1 0 1.2l-7.2 4.8a.7.7 0 0 1-1.06-.6z" />
+          </svg>
+          <span id="primaryActionText">Hitung</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- ====================================================================
+           LAYAR 1: WORKBENCH MODEL
+           ==================================================================== -->
+      <section class="screen is-active" id="screen-model" aria-label="Workbench Model">
+        <!-- Left Project Explorer -->
+        <aside class="bento-tile explorer" id="explorerPanel">
+          <div class="tile-head">
+            <h2 class="tile-title">Project Explorer</h2>
+            <button type="button" class="btn btn-icon btn-icon-sm" id="toggleExplorerBtn" aria-expanded="true" aria-label="Ciutkan Project Explorer" title="Ciutkan panel">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5" /></svg>
+            </button>
+          </div>
+          <div class="explorer-body">
+            <button type="button" class="tree-group-btn" data-tree-toggle>▾ Data</button>
+            <div class="tree-children">
+              <button type="button" class="tree-item" id="treeDataBtn">corp_rep.csv (344)</button>
+            </div>
+
+            <button type="button" class="tree-group-btn is-active" data-tree-toggle>▾ Model</button>
+            <div class="tree-children">
+              <button type="button" class="tree-group-btn" data-tree-toggle>▾ Konstruk (4)</button>
+              <div class="tree-children">
+                <button type="button" class="tree-item" data-inspect="node-comp">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="5" /></svg>
+                  COMP
+                </button>
+                <button type="button" class="tree-item" data-inspect="node-like">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="5" /></svg>
+                  LIKE
+                </button>
+                <button type="button" class="tree-item" data-inspect="node-cusa">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="5" /></svg>
+                  CUSA
+                </button>
+                <button type="button" class="tree-item" data-inspect="node-cusl">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="5" /></svg>
+                  CUSL
+                </button>
+              </div>
+              <button type="button" class="tree-group-btn" data-tree-toggle>▸ Indikator (10)</button>
+              <div class="tree-children is-closed">
+                <span class="tree-item">comp_1..3, like_1..3, cusa_1, cusl_1..3</span>
+              </div>
+              <button type="button" class="tree-group-btn" data-tree-toggle>▾ Jalur (5)</button>
+              <div class="tree-children">
+                <button type="button" class="tree-item is-selected" data-inspect="path-cusa-cusl">CUSA &rarr; CUSL</button>
+                <button type="button" class="tree-item" data-inspect="path-like-cusa">LIKE &rarr; CUSA</button>
+                <button type="button" class="tree-item" data-inspect="path-like-cusl">LIKE &rarr; CUSL</button>
+                <button type="button" class="tree-item" data-inspect="path-comp-cusa">COMP &rarr; CUSA</button>
+                <button type="button" class="tree-item" data-inspect="path-comp-cusl">COMP &rarr; CUSL</button>
+              </div>
+            </div>
+
+            <button type="button" class="tree-group-btn" data-tree-toggle>▾ Hasil</button>
+            <div class="tree-children">
+              <button type="button" class="tree-item" data-dock-tab="inner">Inner Model</button>
+              <button type="button" class="tree-item" data-dock-tab="outer">Outer Model</button>
+              <button type="button" class="tree-item" data-screen="results">Semua Tabel Hasil</button>
+            </div>
+
+            <button type="button" class="tree-group-btn" data-tree-toggle>▾ Laporan</button>
+            <div class="tree-children">
+              <button type="button" class="tree-item" data-screen="narrative">Naskah Bab IV</button>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Center Column: Diagram + Bottom Live Results Dock -->
+        <div class="center-col">
+          <div class="bento-tile diagram-card">
+            <!-- Icon-First Canvas Toolbar -->
+            <div class="canvas-toolbar">
+              <div class="tb-group" role="toolbar" aria-label="Alat kanvas">
+                <button type="button" class="tool-icon" data-tool="select" aria-pressed="true" aria-label="Pilih" title="Pilih">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 2.5l9 4.5-4 1.5-1.5 4z" /></svg>
+                </button>
+                <button type="button" class="tool-icon" data-tool="construct" aria-pressed="false" aria-label="Tambah konstruk" title="Tambah konstruk">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><ellipse cx="8" cy="8" rx="6" ry="4" /></svg>
+                </button>
+                <button type="button" class="tool-icon" data-tool="indicator" aria-pressed="false" aria-label="Tambah indikator" title="Tambah indikator">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2.5" y="4" width="11" height="8" rx="1.5" /></svg>
+                </button>
+                <button type="button" class="tool-icon" data-tool="path" aria-pressed="false" aria-label="Gambar jalur" title="Gambar jalur">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 13L13 3M9 3h4v4" /></svg>
+                </button>
+                <span class="tb-sep" aria-hidden="true"></span>
+                <button type="button" class="tool-icon" id="autoLayoutBtn" aria-label="Tata ulang" title="Tata ulang diagram">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1" /><rect x="9" y="2.5" width="4.5" height="4.5" rx="1" /><rect x="2.5" y="9" width="4.5" height="4.5" rx="1" /><rect x="9" y="9" width="4.5" height="4.5" rx="1" /></svg>
+                </button>
+                <button type="button" class="tool-icon" id="exportSvgBtn" aria-label="Ekspor SVG" title="Ekspor SVG">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v7.5m0 0l-3-3m3 3l3-3M3 13.5h10" /></svg>
+                </button>
+                <button type="button" class="tool-icon" id="undoBtn" aria-label="Urungkan" title="Urungkan (Ctrl+Z)">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 4.5L2.5 7.5l3 3" /><path d="M3 7.5h6.5a3.5 3.5 0 1 1 0 7H7" /></svg>
+                </button>
+                <button type="button" class="tool-icon" id="redoBtn" aria-label="Ulangi" title="Ulangi (Ctrl+Y)">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 4.5l3 3-3 3" /><path d="M13 7.5H6.5a3.5 3.5 0 1 0 0 7H9" /></svg>
+                </button>
+              </div>
+
+              <div class="tb-group">
+                <button type="button" class="tool-icon" id="toggleDockBtn" aria-pressed="true" aria-label="Tampilkan atau sembunyikan panel hasil bawah" title="Panel hasil bawah">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.5" /><path d="M2 9.5h12" /></svg>
+                </button>
+                <span class="tb-sep" aria-hidden="true"></span>
+                <div class="zoom-inline">
+                  <button type="button" class="tool-icon" id="zoomOutBtn" aria-label="Perkecil" title="Perkecil">−</button>
+                  <span id="zoomLabel">100%</span>
+                  <button type="button" class="tool-icon" id="zoomInBtn" aria-label="Perbesar" title="Perbesar">+</button>
+                  <button type="button" class="tool-icon" id="fitCanvasBtn" aria-label="Paskan ke layar" title="Paskan ke layar">
+                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 6V3.5a1 1 0 0 1 1-1H6M10 2.5h2.5a1 1 0 0 1 1 1V6M13.5 10v2.5a1 1 0 0 1-1 1H10M6 13.5H3.5a1 1 0 0 1-1-1V10" /></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="canvas-stage">
+              <svg class="sem-svg" id="semCanvas" viewBox="0 0 880 430" role="img" aria-label="Diagram jalur PLS-SEM Corporate Reputation">
+                <defs>
+                  <marker id="arrow-sig" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--pen)" /></marker>
+                  <marker id="arrow-nonsig" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--graphite)" /></marker>
+                  <marker id="arrow-ind" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 2 L 10 5 L 0 8 z" fill="var(--border-strong)" /></marker>
+                </defs>
+
+                <!-- Indicators -> COMP -->
+                <g stroke="var(--border-strong)" stroke-width="1" marker-end="url(#arrow-ind)">
+                  <line x1="205" y1="100" x2="128" y2="54" /><line x1="205" y1="110" x2="128" y2="98" /><line x1="205" y1="120" x2="128" y2="142" />
+                </g>
+                <g transform="translate(52,36)"><rect class="sem-indicator-box" width="72" height="26" rx="5" /><text class="sem-indicator-text" x="36" y="17">comp_1</text><text class="sem-loading-text" x="82" y="17">0,858</text></g>
+                <g transform="translate(52,82)"><rect class="sem-indicator-box" width="72" height="26" rx="5" /><text class="sem-indicator-text" x="36" y="17">comp_2</text><text class="sem-loading-text" x="82" y="17">0,798</text></g>
+                <g transform="translate(52,128)"><rect class="sem-indicator-box" width="72" height="26" rx="5" /><text class="sem-indicator-text" x="36" y="17">comp_3</text><text class="sem-loading-text" x="82" y="17">0,818</text></g>
+
+                <!-- Indicators -> LIKE -->
+                <g stroke="var(--border-strong)" stroke-width="1" marker-end="url(#arrow-ind)">
+                  <line x1="205" y1="310" x2="128" y2="276" /><line x1="205" y1="320" x2="128" y2="322" /><line x1="205" y1="330" x2="128" y2="368" />
+                </g>
+                <g transform="translate(52,262)"><rect class="sem-indicator-box" width="72" height="26" rx="5" /><text class="sem-indicator-text" x="36" y="17">like_1</text><text class="sem-loading-text" x="82" y="17">0,879</text></g>
+                <g transform="translate(52,308)"><rect class="sem-indicator-box" width="72" height="26" rx="5" /><text class="sem-indicator-text" x="36" y="17">like_2</text><text class="sem-loading-text" x="82" y="17">0,870</text></g>
+                <g transform="translate(52,354)"><rect class="sem-indicator-box" width="72" height="26" rx="5" /><text class="sem-indicator-text" x="36" y="17">like_3</text><text class="sem-loading-text" x="82" y="17">0,843</text></g>
+
+                <!-- Indicator -> CUSA -->
+                <line x1="480" y1="176" x2="480" y2="112" stroke="var(--border-strong)" stroke-width="1" marker-end="url(#arrow-ind)" />
+                <g transform="translate(444,82)"><rect class="sem-indicator-box" width="72" height="26" rx="5" /><text class="sem-indicator-text" x="36" y="17">cusa_1</text></g>
+
+                <!-- Indicators -> CUSL -->
+                <g stroke="var(--border-strong)" stroke-width="1" marker-end="url(#arrow-ind)">
+                  <line x1="704" y1="205" x2="758" y2="160" /><line x1="704" y1="215" x2="758" y2="215" /><line x1="704" y1="225" x2="758" y2="270" />
+                </g>
+                <g transform="translate(762,146)"><rect class="sem-indicator-box" width="72" height="26" rx="5" /><text class="sem-indicator-text" x="36" y="17">cusl_1</text><text class="sem-loading-text" x="-38" y="17">0,833</text></g>
+                <g transform="translate(762,202)"><rect class="sem-indicator-box" width="72" height="26" rx="5" /><text class="sem-indicator-text" x="36" y="17">cusl_2</text><text class="sem-loading-text" x="-38" y="17">0,917</text></g>
+                <g transform="translate(762,258)"><rect class="sem-indicator-box" width="72" height="26" rx="5" /><text class="sem-indicator-text" x="36" y="17">cusl_3</text><text class="sem-loading-text" x="-38" y="17">0,843</text></g>
+
+                <!-- Structural Paths -->
+                <g class="sem-path" data-inspect="path-comp-cusa" tabindex="0" role="button" aria-label="Jalur COMP ke CUSA, 0,146">
+                  <line class="sem-path-line" x1="302" y1="130" x2="424" y2="195" marker-end="url(#arrow-sig)" />
+                  <rect class="sem-path-badge" x="328" y="148" width="66" height="21" rx="10" /><text class="sem-path-label" x="361" y="162">0,146*</text>
+                </g>
+                <g class="sem-path" data-inspect="path-like-cusa" tabindex="0" role="button" aria-label="Jalur LIKE ke CUSA, 0,436">
+                  <line class="sem-path-line" x1="302" y1="300" x2="424" y2="237" marker-end="url(#arrow-sig)" />
+                  <rect class="sem-path-badge" x="326" y="258" width="72" height="21" rx="10" /><text class="sem-path-label" x="362" y="272">0,436***</text>
+                </g>
+                <g class="sem-path is-nonsig" data-inspect="path-comp-cusl" tabindex="0" role="button" aria-label="Jalur COMP ke CUSL, tidak signifikan 0,006">
+                  <line class="sem-path-line" x1="312" y1="110" x2="604" y2="195" marker-end="url(#arrow-nonsig)" />
+                  <rect class="sem-path-badge" x="424" y="138" width="72" height="21" rx="10" /><text class="sem-path-label" x="460" y="152">0,006 ns</text>
+                </g>
+                <g class="sem-path" data-inspect="path-like-cusl" tabindex="0" role="button" aria-label="Jalur LIKE ke CUSL, 0,344">
+                  <line class="sem-path-line" x1="312" y1="320" x2="604" y2="235" marker-end="url(#arrow-sig)" />
+                  <rect class="sem-path-badge" x="422" y="273" width="76" height="21" rx="10" /><text class="sem-path-label" x="460" y="287">0,344***</text>
+                </g>
+                <g class="sem-path is-selected" data-inspect="path-cusa-cusl" tabindex="0" role="button" aria-label="Jalur CUSA ke CUSL, 0,505">
+                  <line class="sem-path-line" x1="538" y1="215" x2="594" y2="215" marker-end="url(#arrow-sig)" />
+                  <rect class="sem-path-badge" x="530" y="185" width="76" height="21" rx="10" /><text class="sem-path-label" x="568" y="199">0,505***</text>
+                </g>
+
+                <!-- Constructs -->
+                <g class="sem-node" data-inspect="node-comp" tabindex="0" role="button" aria-label="Konstruk COMP"><ellipse class="sem-construct-shape" cx="258" cy="110" rx="54" ry="32" /><text class="sem-construct-label" x="258" y="114">COMP</text></g>
+                <g class="sem-node" data-inspect="node-like" tabindex="0" role="button" aria-label="Konstruk LIKE"><ellipse class="sem-construct-shape" cx="258" cy="320" rx="54" ry="32" /><text class="sem-construct-label" x="258" y="324">LIKE</text></g>
+                <g class="sem-node" data-inspect="node-cusa" tabindex="0" role="button" aria-label="Konstruk CUSA, R-square 0,292"><ellipse class="sem-construct-shape" cx="480" cy="215" rx="56" ry="34" /><text class="sem-construct-label" x="480" y="212">CUSA</text><text class="sem-r2-label" x="480" y="229">R² = 0,292</text></g>
+                <g class="sem-node" data-inspect="node-cusl" tabindex="0" role="button" aria-label="Konstruk CUSL, R-square 0,562"><ellipse class="sem-construct-shape" cx="652" cy="215" rx="56" ry="34" /><text class="sem-construct-label" x="652" y="212">CUSL</text><text class="sem-r2-label" x="652" y="229">R² = 0,562</text></g>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Bottom Live Results Dock (Strictly Data Tables) -->
+          <div class="bento-tile results-dock" id="resultsDock">
+            <div class="dock-head">
+              <div class="dock-tabs" role="tablist">
+                <button type="button" class="dock-tab" role="tab" data-dock="inner" aria-selected="true">Inner Model</button>
+                <button type="button" class="dock-tab" role="tab" data-dock="outer" aria-selected="false">Outer Model</button>
+                <button type="button" class="dock-tab" role="tab" data-dock="boot" aria-selected="false">Bootstrapping</button>
+              </div>
+              <div class="tb-group">
+                <button type="button" class="btn btn-secondary" style="height:26px;font-size:11.5px;padding:0 9px;" data-screen="results">Layar Hasil Penuh</button>
+                <button type="button" class="btn btn-icon btn-icon-sm" id="closeDockBtn" aria-label="Tutup panel hasil bawah" title="Tutup panel hasil bawah">
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+                </button>
+              </div>
+            </div>
+            <div class="dock-body" id="dockBody"></div>
+          </div>
+        </div>
+
+        <!-- Right Properties Panel (Construct | Indicator | Path) -->
+        <aside class="bento-tile properties is-open" id="propertiesPanel" aria-label="Properti elemen terpilih">
+          <div class="tile-head">
+            <h2 class="tile-title">Properti</h2>
+            <button type="button" class="btn btn-icon btn-icon-sm" id="closePropBtn" aria-label="Tutup properti" title="Tutup properti (Esc)">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+            </button>
+          </div>
+          <div class="prop-tabs" role="tablist">
+            <button type="button" class="prop-tab" role="tab" data-ptab="construct" aria-selected="false">Konstruk</button>
+            <button type="button" class="prop-tab" role="tab" data-ptab="indicator" aria-selected="false">Indikator</button>
+            <button type="button" class="prop-tab" role="tab" data-ptab="path" aria-selected="true">Jalur</button>
+          </div>
+          <div class="prop-body" id="propBody"></div>
+        </aside>
+      </section>
+
+      <!-- ==================================================================
+           LAYAR 2: HASIL LENGKAP
+           ==================================================================== -->
+      <section class="screen" id="screen-results" aria-label="Hasil Lengkap">
+        <aside class="bento-tile results-nav" aria-label="Daftar tabel hasil">
+          <div class="nav-group-label">Ringkasan</div>
+          <button type="button" class="nav-item" aria-current="true">Model pengukuran &amp; struktural</button>
+          <div class="nav-group-label">Struktural (Bootstrap)</div>
+          <button type="button" class="nav-item">Path coefficients</button>
+          <button type="button" class="nav-item">R-square &amp; f-square</button>
+          <div class="nav-group-label">Pengukuran</div>
+          <button type="button" class="nav-item">Outer loadings</button>
+          <button type="button" class="nav-item">Construct reliability &amp; AVE</button>
+          <button type="button" class="nav-item">HTMT (Validitas diskriminan)</button>
+        </aside>
+
+        <div class="results-main">
+          <div class="bento-tile">
+            <div class="surface-head">
+              <div><h2 class="surface-title">Kartu skor model pengukuran</h2><div class="surface-sub">Hair et al. (2022)</div></div>
+              <span class="status-chip status-pass">✓ Lulus</span>
+            </div>
+            <table class="data-table">
+              <thead><tr><th>Konstruk</th><th class="num">Min. Loading</th><th class="num">&alpha;</th><th class="num">rho_c</th><th class="num">AVE</th><th>HTMT</th></tr></thead>
+              <tbody>
+                <tr><td><strong>COMP</strong></td><td class="num">0,798</td><td class="num">0,776</td><td class="num">0,865</td><td class="num">0,681</td><td><span class="status-chip status-pass">✓ 0,465</span></td></tr>
+                <tr><td><strong>LIKE</strong></td><td class="num">0,843</td><td class="num">0,831</td><td class="num">0,899</td><td class="num">0,747</td><td><span class="status-chip status-pass">✓ Lulus</span></td></tr>
+                <tr><td><strong>CUSL</strong></td><td class="num">0,833</td><td class="num">0,831</td><td class="num">0,899</td><td class="num">0,748</td><td><span class="status-chip status-pass">✓ Lulus</span></td></tr>
+                <tr><td><strong>CUSA</strong></td><td class="num">1,000</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td><span class="status-chip status-neutral">Item tunggal</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="bento-tile">
+            <div class="surface-head"><h2 class="surface-title">Ringkasan R-square</h2></div>
+            <div class="summary-body">
+              <div class="metric-hero"><div><div style="font-size:12px;color:var(--graphite);">R² CUSL</div><div class="metric-hero-val">0,562</div></div><span class="status-chip status-pass">Moderat</span></div>
+              <dl class="kv-list"><dt>R² CUSA</dt><dd>0,292</dd><dt>Jalur signifikan</dt><dd>4 dari 5</dd><dt>Subsampel</dt><dd>10.000 (BCa)</dd></dl>
+              <button type="button" class="btn btn-primary" data-screen="narrative" style="width:100%;">Buka Bab IV</button>
+            </div>
+          </div>
+
+          <div class="bento-tile bento-span-full">
+            <div class="surface-head">
+              <div><h2 class="surface-title">Path coefficients (Bootstrapping)</h2><div class="surface-sub">10.000 subsampel, uji dua sisi (0,05)</div></div>
+              <button type="button" class="btn btn-secondary" id="exportXlsxBtn">Ekspor XLSX</button>
+            </div>
+            <table class="data-table">
+              <thead><tr><th>Jalur</th><th class="num">&beta;</th><th class="num">t</th><th class="num">p</th><th class="num">CI 95% BCa</th><th>Keputusan</th></tr></thead>
+              <tbody>
+                <tr data-row-id="cusa-cusl"><td><strong>CUSA &rarr; CUSL</strong></td><td class="num">0,505</td><td class="num">11,960</td><td class="num">&lt; 0,001</td><td class="num"><div class="ci-cell"><span>[0,420; 0,584]</span><div class="ci-bar-track" aria-hidden="true"><div class="ci-zero" style="left:25%;"></div><div class="ci-range" style="left:56%;width:22%;"></div></div></div></td><td><span class="status-chip status-pass">✓ Signifikan</span></td></tr>
+                <tr data-row-id="like-cusa"><td><strong>LIKE &rarr; CUSA</strong></td><td class="num">0,436</td><td class="num">7,381</td><td class="num">&lt; 0,001</td><td class="num"><div class="ci-cell"><span>[0,316; 0,545]</span><div class="ci-bar-track" aria-hidden="true"><div class="ci-zero" style="left:25%;"></div><div class="ci-range" style="left:48%;width:24%;"></div></div></div></td><td><span class="status-chip status-pass">✓ Signifikan</span></td></tr>
+                <tr data-row-id="like-cusl"><td><strong>LIKE &rarr; CUSL</strong></td><td class="num">0,344</td><td class="num">6,207</td><td class="num">&lt; 0,001</td><td class="num"><div class="ci-cell"><span>[0,236; 0,451]</span><div class="ci-bar-track" aria-hidden="true"><div class="ci-zero" style="left:25%;"></div><div class="ci-range" style="left:42%;width:22%;"></div></div></div></td><td><span class="status-chip status-pass">✓ Signifikan</span></td></tr>
+                <tr data-row-id="comp-cusa"><td><strong>COMP &rarr; CUSA</strong></td><td class="num">0,146</td><td class="num">2,173</td><td class="num">0,030</td><td class="num"><div class="ci-cell"><span>[0,012; 0,279]</span><div class="ci-bar-track" aria-hidden="true"><div class="ci-zero" style="left:25%;"></div><div class="ci-range" style="left:27%;width:23%;"></div></div></div></td><td><span class="status-chip status-pass">✓ Signifikan</span></td></tr>
+                <tr class="is-nonsig" data-row-id="comp-cusl"><td>COMP &rarr; CUSL</td><td class="num">0,006</td><td class="num">0,103</td><td class="num">0,918</td><td class="num"><div class="ci-cell"><span>[-0,100; 0,114]</span><div class="ci-bar-track" aria-hidden="true"><div class="ci-zero" style="left:25%;"></div><div class="ci-range" style="left:16%;width:19%;"></div></div></div></td><td><span class="status-chip status-neutral">Tidak signifikan</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           LAYAR 3: BAB IV
+           ==================================================================== -->
+      <section class="screen" id="screen-narrative" aria-label="Naskah Bab IV">
+        <div class="manuscript-layout">
+          <div class="manuscript-scroll">
+            <div class="manuscript-toolbar">
+              <div class="toolbar-controls">
+                <label for="langSelect" style="font-size:12px;color:var(--graphite);">Bahasa:</label>
+                <select id="langSelect" class="select-control">
+                  <option value="id" selected>Indonesia (Desimal koma)</option>
+                  <option value="en">English (APA 7)</option>
+                </select>
+              </div>
+              <div class="toolbar-controls">
+                <button type="button" class="btn btn-icon" id="copyManuscriptBtn" aria-label="Salin teks naskah" title="Salin teks naskah">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5" /><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5" /></svg>
+                </button>
+                <button type="button" class="btn btn-primary" id="exportDocxBtn">Ekspor DOCX</button>
+              </div>
+            </div>
+
+            <article class="a4-page" id="manuscriptArticle">
+              <h1>Bab IV Hasil Penelitian dan Pembahasan</h1>
+              <h2>4.1 Evaluasi Model Pengukuran (Outer Model)</h2>
+              <p>
+                Pengujian validitas konvergen pada konstruk reflektif menunjukkan bahwa seluruh indikator memiliki nilai outer loading di atas ambang 0,708 (Hair et al., 2022). Nilai loading terendah tercatat pada indikator <em>comp_2</em> sebesar
+                <button type="button" class="trace-num" data-trace="comp2" aria-pressed="false">0,798</button>,
+                sedangkan nilai tertinggi terdapat pada <em>cusl_2</em> sebesar
+                <button type="button" class="trace-num" data-trace="cusl2" aria-pressed="false">0,917</button>.
+                Rata-rata varians terekstraksi (AVE) pada seluruh konstruk reflektif telah melampaui batas minimum 0,50, dengan nilai AVE terendah pada konstruk Competence (COMP) sebesar
+                <button type="button" class="trace-num" data-trace="ave-comp" aria-pressed="false">0,681</button>.
+                Validitas diskriminan melalui rasio HTMT berada di bawah ambang konservatif 0,85, misalnya pasangan CUSA dan COMP sebesar
+                <button type="button" class="trace-num" data-trace="htmt-cusa-comp" aria-pressed="false">0,465</button>.
+              </p>
+
+              <h2>4.2 Evaluasi Model Struktural (Inner Model)</h2>
+              <p>
+                Berdasarkan hasil bootstrapping dengan 10.000 subsampel, variabel Customer Satisfaction (CUSA) berpengaruh positif dan signifikan terhadap Customer Loyalty (CUSL) dengan koefisien jalur sebesar
+                <button type="button" class="trace-num" data-trace="cusa-cusl" aria-pressed="true">0,505</button>
+                (t = 11,960, p &lt; 0,001). Selain itu, Likeability (LIKE) berpengaruh signifikan terhadap CUSA sebesar
+                <button type="button" class="trace-num" data-trace="like-cusa" aria-pressed="false">0,436</button>
+                (p &lt; 0,001) dan terhadap CUSL sebesar
+                <button type="button" class="trace-num" data-trace="like-cusl" aria-pressed="false">0,344</button>
+                (p &lt; 0,001). Pengaruh langsung COMP terhadap CUSL sebesar
+                <button type="button" class="trace-num" data-trace="comp-cusl" aria-pressed="false">0,006</button>
+                tidak signifikan secara statistik (p = 0,918). Model menjelaskan varians loyalitas pelanggan sebesar
+                <button type="button" class="trace-num" data-trace="r2-cusl" aria-pressed="false">0,562</button>.
+              </p>
+
+              <div class="apa-table-block">
+                <div class="apa-table-num">Tabel 4.3</div>
+                <div class="apa-table-title">Hasil Pengujian Hipotesis Jalur Struktural (Bootstrapping 10.000 Subsampel)</div>
+                <table class="apa-table">
+                  <thead><tr><th>Jalur</th><th class="num">&beta;</th><th class="num">t</th><th class="num">p</th><th class="num">95% CI BCa</th><th>Keterangan</th></tr></thead>
+                  <tbody>
+                    <tr><td>CUSA &rarr; CUSL</td><td class="num">0,505</td><td class="num">11,960</td><td class="num">&lt; 0,001</td><td class="num">[0,420; 0,584]</td><td>Diterima</td></tr>
+                    <tr><td>LIKE &rarr; CUSA</td><td class="num">0,436</td><td class="num">7,381</td><td class="num">&lt; 0,001</td><td class="num">[0,316; 0,545]</td><td>Diterima</td></tr>
+                    <tr><td>LIKE &rarr; CUSL</td><td class="num">0,344</td><td class="num">6,207</td><td class="num">&lt; 0,001</td><td class="num">[0,236; 0,451]</td><td>Diterima</td></tr>
+                    <tr><td>COMP &rarr; CUSA</td><td class="num">0,146</td><td class="num">2,173</td><td class="num">0,030</td><td class="num">[0,012; 0,279]</td><td>Diterima</td></tr>
+                    <tr><td>COMP &rarr; CUSL</td><td class="num">0,006</td><td class="num">0,103</td><td class="num">0,918</td><td class="num">[-0,100; 0,114]</td><td>Ditolak</td></tr>
+                  </tbody>
+                </table>
+                <div class="apa-table-note">Catatan. Sumber pengolahan SEMora (seminr 2.6.0), path weighting scheme, kriteria berhenti 1e-7.</div>
+              </div>
+            </article>
+          </div>
+
+          <aside class="provenance-stack" aria-label="Asal angka">
+            <div class="bento-tile prov-tile">
+              <h2 class="tile-title">Asal angka</h2>
+              <div class="prov-box" id="provenanceContent"></div>
+              <button type="button" class="btn btn-secondary" id="openSourceTableBtn">Buka di tabel Hasil</button>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <!-- BOTTOM STATUS BAR -->
+    <footer class="statusbar">
+      <span id="statusState">Siap</span>
+      <div class="status-facts">
+        <span id="statusMode">PLS-SEM</span>
+        <span>Kasus: 344</span>
+        <span>Konstruk: 4</span>
+        <span>Indikator: 10</span>
+        <span>Jalur: 5</span>
+      </div>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const toastEl = document.getElementById("toast");
+      let toastTimer = null;
+      let zoomPct = 100;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("is-visible");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("is-visible"), 2400);
+      }
+
+      // 1. Navigation
+      const screens = {
+        model: document.getElementById("screen-model"),
+        results: document.getElementById("screen-results"),
+        narrative: document.getElementById("screen-narrative")
+      };
+      const primaryText = document.getElementById("primaryActionText");
+
+      function switchScreen(name) {
+        Object.entries(screens).forEach(([k, el]) => el.classList.toggle("is-active", k === name));
+        document.querySelectorAll(".step-btn[data-screen]").forEach((btn) => {
+          if (btn.dataset.screen === name) btn.setAttribute("aria-current", "step");
+          else btn.removeAttribute("aria-current");
+        });
+        primaryText.textContent = name === "narrative" ? "Ekspor DOCX" : name === "results" ? "Ekspor XLSX" : "Hitung";
+      }
+
+      document.querySelectorAll("[data-screen]").forEach((btn) => {
+        btn.addEventListener("click", () => switchScreen(btn.dataset.screen));
+      });
+      document.querySelectorAll(".step-btn[data-nav]").forEach((btn) => {
+        btn.addEventListener("click", () => showToast("Prototipe Tahap 0 menampilkan 3 layar utama: Model, Hasil, dan Bab IV."));
+      });
+
+      // 2. Mode Switch & Primary Action
+      document.querySelectorAll(".mode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".mode-btn").forEach((b) => b.setAttribute("aria-pressed", "false"));
+          btn.setAttribute("aria-pressed", "true");
+          document.getElementById("statusMode").textContent = btn.dataset.mode === "cb" ? "CB-SEM" : "PLS-SEM";
+        });
+      });
+
+      document.getElementById("primaryActionBtn").addEventListener("click", () => {
+        const active = document.querySelector(".screen.is-active").id;
+        if (active === "screen-model") {
+          const svg = document.getElementById("semCanvas");
+          svg.classList.remove("just-computed");
+          void svg.offsetWidth;
+          svg.classList.add("just-computed");
+          showToast("Perhitungan selesai (R² CUSL = 0,562).");
+        } else if (active === "screen-results") {
+          showToast("Tabel hasil siap diekspor ke XLSX.");
+        } else {
+          showToast("Naskah Bab IV siap diekspor ke DOCX.");
+        }
+      });
+
+      // 3. Theme & Density Icon Toggles
+      const themeBtn = document.getElementById("themeToggle");
+      themeBtn.addEventListener("click", () => {
+        const isDark = root.getAttribute("data-theme") === "dark";
+        root.setAttribute("data-theme", isDark ? "light" : "dark");
+        themeBtn.setAttribute("aria-pressed", String(!isDark));
+      });
+      const densityBtn = document.getElementById("densityToggle");
+      densityBtn.addEventListener("click", () => {
+        const isCompact = root.getAttribute("data-density") === "compact";
+        root.setAttribute("data-density", isCompact ? "normal" : "compact");
+        densityBtn.setAttribute("aria-pressed", String(!isCompact));
+        showToast(isCompact ? "Kerapatan: Normal" : "Kerapatan: Padat");
+      });
+
+      // 4. Explorer Collapse & Tree
+      const expPanel = document.getElementById("explorerPanel");
+      const toggleExpBtn = document.getElementById("toggleExplorerBtn");
+      toggleExpBtn.addEventListener("click", () => {
+        const collapsed = expPanel.classList.toggle("is-collapsed");
+        toggleExpBtn.setAttribute("aria-expanded", String(!collapsed));
+        toggleExpBtn.innerHTML = collapsed
+          ? '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" /></svg>'
+          : '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5" /></svg>';
+      });
+
+      document.querySelectorAll("[data-tree-toggle]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const next = btn.nextElementSibling;
+          if (next) next.classList.toggle("is-closed");
+        });
+      });
+
+      // 5. Bottom Results Dock
+      const resultsDock = document.getElementById("resultsDock");
+      const toggleDockBtn = document.getElementById("toggleDockBtn");
+      const dockBody = document.getElementById("dockBody");
+
+      function renderDock(tab) {
+        document.querySelectorAll(".dock-tab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.dock === tab)));
+        if (tab === "outer") {
+          dockBody.innerHTML = `
+            <table class="data-table">
+              <thead><tr><th>Indikator</th><th>Konstruk</th><th class="num">Loading</th><th class="num">AVE</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td>comp_1..3</td><td>COMP</td><td class="num">0,798..0,858</td><td class="num">0,681</td><td><span class="status-chip status-pass">✓ Lulus</span></td></tr>
+                <tr><td>like_1..3</td><td>LIKE</td><td class="num">0,843..0,879</td><td class="num">0,747</td><td><span class="status-chip status-pass">✓ Lulus</span></td></tr>
+                <tr><td>cusl_1..3</td><td>CUSL</td><td class="num">0,833..0,917</td><td class="num">0,748</td><td><span class="status-chip status-pass">✓ Lulus</span></td></tr>
+              </tbody>
+            </table>
+            <div class="dock-subtable">
+              <div class="dock-subtable-title">Reliabilitas</div>
+              <table class="data-table">
+                <thead><tr><th>Konstruk</th><th class="num">&alpha;</th><th class="num">rho_c</th></tr></thead>
+                <tbody>
+                  <tr><td>COMP</td><td class="num">0,776</td><td class="num">0,865</td></tr>
+                  <tr><td>LIKE</td><td class="num">0,831</td><td class="num">0,899</td></tr>
+                  <tr><td>CUSL</td><td class="num">0,831</td><td class="num">0,899</td></tr>
+                </tbody>
+              </table>
+            </div>`;
+        } else {
+          dockBody.innerHTML = `
+            <table class="data-table">
+              <thead><tr><th>Jalur</th><th class="num">&beta;</th><th class="num">t</th><th class="num">p</th><th class="num">CI 95% BCa</th><th>Hasil</th></tr></thead>
+              <tbody>
+                <tr data-inspect="path-comp-cusa"><td>COMP &rarr; CUSA</td><td class="num">0,146</td><td class="num">2,173</td><td class="num">0,030</td><td class="num">[0,012; 0,279]</td><td><span class="status-chip status-pass">Signifikan (*)</span></td></tr>
+                <tr data-inspect="path-like-cusa"><td>LIKE &rarr; CUSA</td><td class="num">0,436</td><td class="num">7,381</td><td class="num">&lt; 0,001</td><td class="num">[0,316; 0,545]</td><td><span class="status-chip status-pass">Signifikan (***)</span></td></tr>
+                <tr data-inspect="path-like-cusl"><td>LIKE &rarr; CUSL</td><td class="num">0,344</td><td class="num">6,207</td><td class="num">&lt; 0,001</td><td class="num">[0,236; 0,451]</td><td><span class="status-chip status-pass">Signifikan (***)</span></td></tr>
+                <tr class="is-highlighted" data-inspect="path-cusa-cusl"><td><strong>CUSA &rarr; CUSL</strong></td><td class="num"><strong>0,505</strong></td><td class="num"><strong>11,960</strong></td><td class="num"><strong>&lt; 0,001</strong></td><td class="num"><strong>[0,420; 0,584]</strong></td><td><span class="status-chip status-pass">Signifikan (***)</span></td></tr>
+                <tr class="is-nonsig" data-inspect="path-comp-cusl"><td>COMP &rarr; CUSL</td><td class="num">0,006</td><td class="num">0,103</td><td class="num">0,918</td><td class="num">[-0,100; 0,114]</td><td><span class="status-chip status-neutral">Non-sig</span></td></tr>
+              </tbody>
+            </table>
+            <div class="dock-subtable">
+              <div class="dock-subtable-title">R-square</div>
+              <table class="data-table">
+                <thead><tr><th>Konstruk</th><th class="num">R²</th><th class="num">Adj. R²</th></tr></thead>
+                <tbody>
+                  <tr><td>CUSA</td><td class="num">0,292</td><td class="num">0,289</td></tr>
+                  <tr><td>CUSL</td><td class="num">0,562</td><td class="num">0,559</td></tr>
+                </tbody>
+              </table>
+            </div>`;
+          dockBody.querySelectorAll("tr[data-inspect]").forEach((tr) => {
+            tr.addEventListener("click", () => openInspector(tr.dataset.inspect));
+          });
+        }
+      }
+
+      document.querySelectorAll(".dock-tab").forEach((btn) => btn.addEventListener("click", () => renderDock(btn.dataset.dock)));
+      document.querySelectorAll("[data-dock-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          resultsDock.classList.remove("is-closed");
+          toggleDockBtn.setAttribute("aria-pressed", "true");
+          renderDock(btn.dataset.dockTab);
+        });
+      });
+
+      toggleDockBtn.addEventListener("click", () => {
+        const closed = resultsDock.classList.toggle("is-closed");
+        toggleDockBtn.setAttribute("aria-pressed", String(!closed));
+      });
+      document.getElementById("closeDockBtn").addEventListener("click", () => {
+        resultsDock.classList.add("is-closed");
+        toggleDockBtn.setAttribute("aria-pressed", "false");
+      });
+      renderDock("inner");
+
+      // 6. Properties Inspector (Construct | Indicator | Path + Visualization)
+      const inspectData = {
+        "path-cusa-cusl": { tab: "path", title: "Jalur: CUSA → CUSL", fields: [["Tipe", "Jalur Struktural"], ["Koefisien (β)", "0,505"], ["t-statistik", "11,960"], ["p-value", "< 0,001"], ["CI 95% BCa", "[0,420; 0,584]"], ["Signifikansi", "Signifikan (***)", true]] },
+        "path-like-cusa": { tab: "path", title: "Jalur: LIKE → CUSA", fields: [["Tipe", "Jalur Struktural"], ["Koefisien (β)", "0,436"], ["t-statistik", "7,381"], ["p-value", "< 0,001"], ["CI 95% BCa", "[0,316; 0,545]"], ["Signifikansi", "Signifikan (***)", true]] },
+        "path-like-cusl": { tab: "path", title: "Jalur: LIKE → CUSL", fields: [["Tipe", "Jalur Struktural"], ["Koefisien (β)", "0,344"], ["t-statistik", "6,207"], ["p-value", "< 0,001"], ["CI 95% BCa", "[0,236; 0,451]"], ["Signifikansi", "Signifikan (***)", true]] },
+        "path-comp-cusa": { tab: "path", title: "Jalur: COMP → CUSA", fields: [["Tipe", "Jalur Struktural"], ["Koefisien (β)", "0,146"], ["t-statistik", "2,173"], ["p-value", "0,030"], ["CI 95% BCa", "[0,012; 0,279]"], ["Signifikansi", "Signifikan (*)", true]] },
+        "path-comp-cusl": { tab: "path", title: "Jalur: COMP → CUSL", fields: [["Tipe", "Jalur Struktural"], ["Koefisien (β)", "0,006"], ["t-statistik", "0,103"], ["p-value", "0,918"], ["CI 95% BCa", "[-0,100; 0,114]"], ["Signifikansi", "Non-sig", false]] },
+        "node-comp": { tab: "construct", title: "Konstruk: COMP", fields: [["Mode", "Reflektif (A)"], ["Min. Loading", "0,798"], ["Cronbach α", "0,776"], ["rho_c", "0,865"], ["AVE", "0,681"], ["Status", "✓ Lulus", true]] },
+        "node-like": { tab: "construct", title: "Konstruk: LIKE", fields: [["Mode", "Reflektif (A)"], ["Min. Loading", "0,843"], ["Cronbach α", "0,831"], ["rho_c", "0,899"], ["AVE", "0,747"], ["Status", "✓ Lulus", true]] },
+        "node-cusa": { tab: "construct", title: "Konstruk: CUSA", fields: [["Mode", "Item tunggal"], ["Indikator", "cusa_1"], ["R²", "0,292"], ["Adj. R²", "0,289"]] },
+        "node-cusl": { tab: "construct", title: "Konstruk: CUSL", fields: [["Mode", "Reflektif (A)"], ["R²", "0,562"], ["Cronbach α", "0,831"], ["rho_c", "0,899"], ["AVE", "0,748"], ["Status", "✓ Lulus", true]] }
+      };
+
+      const propPanel = document.getElementById("propertiesPanel");
+      const propBody = document.getElementById("propBody");
+      let showCoefLabels = true;
+
+      function openInspector(key) {
+        const d = inspectData[key];
+        if (!d) return;
+        document.querySelectorAll(".sem-node, .sem-path, .tree-item").forEach((el) => el.classList.remove("is-selected"));
+        document.querySelectorAll(`[data-inspect="${key}"]`).forEach((el) => el.classList.add("is-selected"));
+        document.querySelectorAll(".prop-tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.ptab === d.tab)));
+
+        const rows = d.fields.map(([k, v, isBadge]) => {
+          if (isBadge !== undefined) {
+            return `<span class="prop-lbl">${k}</span><div><span class="status-chip ${isBadge ? "status-pass" : "status-neutral"}">${v}</span></div>`;
+          }
+          return `<span class="prop-lbl">${k}</span><div class="prop-val-box">${v}</div>`;
+        }).join("");
+
+        propBody.innerHTML = `
+          <div class="prop-heading">${d.title}</div>
+          <div class="prop-grid">${rows}</div>
+          <div class="prop-divider"></div>
+          <div class="prop-heading">Visualisasi</div>
+          <label class="prop-check">
+            <input type="checkbox" id="coefToggleCheck" ${showCoefLabels ? "checked" : ""} />
+            <span>Tampilkan label koefisien</span>
+          </label>
+        `;
+        document.getElementById("coefToggleCheck").addEventListener("change", (e) => {
+          showCoefLabels = e.target.checked;
+          document.getElementById("semCanvas").classList.toggle("hide-coef", !showCoefLabels);
+        });
+        propPanel.classList.add("is-open");
+      }
+
+      document.querySelectorAll("[data-inspect]").forEach((el) => {
+        el.addEventListener("click", () => openInspector(el.dataset.inspect));
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openInspector(el.dataset.inspect); }
+        });
+      });
+
+      document.getElementById("closePropBtn").addEventListener("click", () => {
+        propPanel.classList.remove("is-open");
+        document.querySelectorAll(".sem-node, .sem-path").forEach((el) => el.classList.remove("is-selected"));
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && propPanel.classList.contains("is-open")) propPanel.classList.remove("is-open");
+      });
+      openInspector("path-cusa-cusl");
+
+      // 7. Zoom & Tools
+      const semCanvas = document.getElementById("semCanvas");
+      const zoomLabel = document.getElementById("zoomLabel");
+      function applyZoom(val) {
+        zoomPct = Math.max(70, Math.min(130, val));
+        semCanvas.style.transform = `scale(${zoomPct / 100})`;
+        zoomLabel.textContent = `${zoomPct}%`;
+      }
+      document.getElementById("zoomInBtn").addEventListener("click", () => applyZoom(zoomPct + 10));
+      document.getElementById("zoomOutBtn").addEventListener("click", () => applyZoom(zoomPct - 10));
+      document.getElementById("fitCanvasBtn").addEventListener("click", () => applyZoom(100));
+
+      document.querySelectorAll(".tool-icon[data-tool]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tool-icon[data-tool]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+          btn.setAttribute("aria-pressed", "true");
+        });
+      });
+
+      // 8. Bab IV Traceable Numbers
+      const traceMap = {
+        "cusa-cusl": { value: "0,505", status: "Signifikan (p < 0,001)", table: "Path coefficients", cell: "Baris CUSA -> CUSL, Kolom β", method: "pls.bootstrap (10.000 subsampel)", setting: "Path weighting, max iter 3000, stop 1e-7", engine: "seminr 2.6.0 (R 4.4.3)", rowId: "cusa-cusl" },
+        "like-cusa": { value: "0,436", status: "Signifikan (p < 0,001)", table: "Path coefficients", cell: "Baris LIKE -> CUSA, Kolom β", method: "pls.bootstrap (10.000 subsampel)", setting: "Path weighting, max iter 3000, stop 1e-7", engine: "seminr 2.6.0 (R 4.4.3)", rowId: "like-cusa" },
+        "like-cusl": { value: "0,344", status: "Signifikan (p < 0,001)", table: "Path coefficients", cell: "Baris LIKE -> CUSL, Kolom β", method: "pls.bootstrap (10.000 subsampel)", setting: "Path weighting, max iter 3000, stop 1e-7", engine: "seminr 2.6.0 (R 4.4.3)", rowId: "like-cusl" },
+        "comp-cusl": { value: "0,006", status: "Tidak signifikan (p = 0,918)", table: "Path coefficients", cell: "Baris COMP -> CUSL, Kolom β", method: "pls.bootstrap (10.000 subsampel)", setting: "Path weighting, max iter 3000, stop 1e-7", engine: "seminr 2.6.0 (R 4.4.3)", rowId: "comp-cusl" },
+        "comp2": { value: "0,798", status: "Lulus (≥ 0,708)", table: "Outer loadings", cell: "Baris comp_2, Kolom COMP", method: "pls.run", setting: "Path weighting, mean replacement (-99)", engine: "seminr 2.6.0 (R 4.4.3)", rowId: null },
+        "cusl2": { value: "0,917", status: "Lulus (≥ 0,708)", table: "Outer loadings", cell: "Baris cusl_2, Kolom CUSL", method: "pls.run", setting: "Path weighting, mean replacement (-99)", engine: "seminr 2.6.0 (R 4.4.3)", rowId: null },
+        "ave-comp": { value: "0,681", status: "Lulus (≥ 0,50)", table: "Construct reliability & AVE", cell: "Baris COMP, Kolom AVE", method: "pls.run", setting: "Path weighting, mean replacement (-99)", engine: "seminr 2.6.0 (R 4.4.3)", rowId: null },
+        "htmt-cusa-comp": { value: "0,465", status: "Lulus (< 0,85)", table: "HTMT", cell: "Pasangan CUSA - COMP", method: "pls.run", setting: "Matriks korelasi indikator", engine: "seminr 2.6.0 (R 4.4.3)", rowId: null },
+        "r2-cusl": { value: "0,562", status: "Moderat", table: "R-square", cell: "Baris CUSL, Kolom R²", method: "pls.run", setting: "Model struktural penuh", engine: "seminr 2.6.0 (R 4.4.3)", rowId: null }
+      };
+
+      let currentTrace = "cusa-cusl";
+      const provContent = document.getElementById("provenanceContent");
+      function renderProvenance(id) {
+        currentTrace = id;
+        const item = traceMap[id];
+        if (!item) return;
+        document.querySelectorAll(".trace-num").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.trace === id)));
+        provContent.innerHTML = `<div class="prov-value">${item.value}</div><dl class="kv-list"><dt>Evaluasi</dt><dd>${item.status}</dd><dt>Tabel</dt><dd>${item.table}</dd><dt>Sel asal</dt><dd>${item.cell}</dd><dt>Prosedur</dt><dd>${item.method}</dd><dt>Setting</dt><dd>${item.setting}</dd><dt>Engine</dt><dd>${item.engine}</dd></dl>`;
+      }
+      document.querySelectorAll(".trace-num").forEach((btn) => btn.addEventListener("click", () => renderProvenance(btn.dataset.trace)));
+      renderProvenance("cusa-cusl");
+
+      document.getElementById("openSourceTableBtn").addEventListener("click", () => {
+        const item = traceMap[currentTrace];
+        switchScreen("results");
+        document.querySelectorAll(".data-table tbody tr").forEach((tr) => tr.classList.remove("is-highlighted"));
+        if (item && item.rowId) {
+          const row = document.querySelector(`tr[data-row-id="${item.rowId}"]`);
+          if (row) { row.classList.add("is-highlighted"); row.scrollIntoView({ behavior: "smooth", block: "center" }); }
+        }
+      });
+
+      document.getElementById("saveBtn").addEventListener("click", () => showToast("Proyek corp_rep.semproj disimpan."));
+      document.getElementById("copyManuscriptBtn").addEventListener("click", () => showToast("Teks Bab IV disalin ke clipboard."));
+      document.getElementById("exportXlsxBtn").addEventListener("click", () => showToast("Tabel hasil siap diekspor ke XLSX."));
+      document.getElementById("exportDocxBtn").addEventListener("click", () => showToast("Naskah Bab IV siap diekspor ke DOCX."));
+      document.getElementById("autoLayoutBtn").addEventListener("click", () => showToast("Tata letak diagram dirapikan."));
+      document.getElementById("exportSvgBtn").addEventListener("click", () => showToast("Diagram SVG siap diekspor."));
+      document.getElementById("undoBtn").addEventListener("click", () => showToast("Urungkan langkah terakhir."));
+      document.getElementById("redoBtn").addEventListener("click", () => showToast("Ulangi langkah."));
+      document.getElementById("treeDataBtn").addEventListener("click", () => showToast("Dataset: corp_rep.csv (344 baris, missing -99)."));
+    })();
+  </script>
+</body>
+</html>

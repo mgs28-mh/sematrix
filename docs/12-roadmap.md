@@ -146,6 +146,7 @@ Estimasi untuk 1–2 developer: **± 4,5–5 bulan sampai v1.0**, dengan rilis i
 - [ ] Fase 4 tersisa: export PDF, compare PLS vs CB / model A vs B, kalkulator ukuran sampel
 - [x] Autosave 2 menit + recovery saat start (ADR-025, ADR-040); i18n: dua blok `project` di id/en.json digabung (tombol Buka/Simpan tampil sebagai key)
 - [x] Panduan singkat internal + glosarium (docs/18), contoh proyek `examples/corporate-reputation.semproj` (`scripts/make-example.py`, dibuka di smoke)
+- [ ] Redesign UI/UX (docs/19): prototipe → token & komponen → kerangka → Hasil → Bab IV sebagai halaman naskah
 - [ ] Fase 5 tersisa: uji pakai tim pada 2–3 proyek nyata
 - [x] Remote GitHub private `mgs28-mh/semora`, branch `main` (CI jalan saat push)
 ## Fase 2a — PLS inti + UI minimum (± 4 minggu)

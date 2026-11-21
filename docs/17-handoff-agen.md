@@ -40,6 +40,21 @@ jebakan yang sudah ditemukan, dan backlog berurutan. Status per 2026-11-16.
   di tab Data, Min/Maks reverse code wajib diisi, panel "Perhitungan ini" bisa ditutup (tertutup di < 1500 px), label
   setting yang bisa dibaca, jam sesuai bahasa, toolbar kanvas satu baris di 1366 px. Screenshot audit:
   `SEMORA_SMOKE_SHOTS=1 npm run smoke` → `.cache\smoke\ui-*.png`. Installer di `build\installer` belum memuat perubahan ini.
+- **2026-11-17 (lanjutan):** job CI `installer` gagal karena Rtools di runner menaruh file `cmd` (bukan exe) di depan PATH;
+  `build-engine.ps1` kini memanggil `$env:ComSpec`. Sudah di-push, **belum terbukti lulus di CI** (jalankan workflow `ci`
+  manual dengan opsi installer). `npm run dev` diperbaiki untuk TypeScript 7 (`dev.mjs`, commit `64d437c`, belum di-push).
+- **Pekerjaan berikutnya yang diminta pemilik proyek: redesign UI/UX.** Tampilan dinilai sederhana dan generik. Baca
+  [docs/19-ui-ux-redesign.md](19-ui-ux-redesign.md) seluruhnya, terutama §5 (cara kerja untuk agen), sebelum menyentuh UI.
+- **2026-11-21 (redesign UI/UX Tahap 0 & fondasi desktop workbench):**
+  - **Prototipe Tahap 0:** [docs/prototype/index.html](prototype/index.html) dibuat dan disetujui arahnya (data nyata Corporate Reputation).
+  - **Font & Palet:** font lokal OFL **IBM Plex Sans** (UI, kanvas, tabel) dan **Literata** (naskah Bab IV) dibundel di `app/src/renderer/assets/fonts/` (lisensi dicatat di `AboutDialog.tsx`). Palet Kobalt & Slate (`#f4f6fa`/`#1d4ed8` terang, `#11151c`/`#7aa2f7` gelap) + toggle Mode Terang/Gelap & Kerapatan (`Normal`/`Padat`) di `App.tsx` (`localStorage`).
+  - **Material UI selektif:** `@mui/material@^6`, `@emotion/react`, `@emotion/styled`, dan `@mui/icons-material@^6` dipasang di `app/`. Dipakai untuk ikon resmi (`Icons.tsx`), `ThemeProvider` + `Tooltip` (`App.tsx`), dan MUI `Dialog` (`AboutDialog.tsx`). Kanvas React Flow, tabel hasil, dan `RunMenu` tetap memakai komponen ringan asli.
+  - **Desktop native Windows:** titlebar bawaan OS + Menu Bar native (`File`, `Edit`, `View`, `Help` lewat `buildAppMenu()` di `app/src/main/index.ts`), panel *edge-to-edge* dengan *resizable splitters* kiri/kanan di `App.tsx`, kontrol padat `26px`, `.menu` `RunMenu` dengan `max-height` + `overscroll-behavior: contain` + `flex-wrap` + scrollbar tersembunyi, `.topbar` responsif hingga `1000px`, serta `text-transform: uppercase` dan ` · ` di `app/src/renderer/` bersih (`0` sisa).
+  - **Verifikasi 2026-11-21:** `npm run check` (`tsc`, `oxlint` 0 warning/0 error pada 42 file, `prettier`, 32 Vitest) dan `SEMORA_SMOKE_SHOTS=1 npm run smoke` (`ok: true`, `BypassSandbox: true`, 582 modul) lulus.
+  - **Workflow lanjutan untuk agen berikutnya:**
+    1. **Lanjutan UI (`docs/19` Tahap 2–4):** bila pemilik proyek meminta fitur lanjutan, tambahkan *bottom results dock* di layar Model, kartu skor pengukuran + batang CI inline di `ResultView.tsx`, lalu Bab IV interaktif (halaman A4 + referensi sel `{result_id, table, row, column}` di `narrative/generator.py` + `tsgen`).
+    2. **Dokumentasi & Rilis:** catat keputusan final UI/UX sebagai **ADR-042** di `docs/15-decisions.md`, perbarui `docs/18-panduan-pengguna.md`, lalu bangun ulang installer (`build-installer.ps1 -RSource Local`) dan uji di Windows Sandbox (`test-sandbox.ps1`).
+    3. **Catatan penting:** pemilik proyek menginginkan **titlebar native Windows + Menu Bar (`File`, `Edit`, `View`, `Help`) + panel edge-to-edge** (jangan pakai `titleBarStyle: "hidden"` atau kartu web mengapung). Selain itu, `npm run smoke` (Electron) keluar dengan kode `2147483651` di dalam terminal sandbox, jadi jalankan dengan `BypassSandbox: true`.
 
 ## 2. Aturan lingkungan (wajib)
 - **Jangan menulis ke drive C.** Selalu dot-source `scripts\dev-env.ps1` sebelum npm/pytest/R/PyInstaller/electron-builder.
@@ -141,6 +156,9 @@ ulang seluruh repo. Format TS: `npx prettier --write src` (lebar 110). Laporkan 
   aturan interpretasi CB di `hair2022.yaml`, katalog `cb_sem.json` & `cb_invariance.json`, UI `RunMenu` & `tables.ts`~~ — selesai.
 
 **D. Menuju rilis v1.0 internal (berurutan)**
+0. **Redesign UI/UX (prioritas, diminta pemilik proyek 2026-11-17):** tampilan dinilai sederhana dan generik. Rencana,
+   diagnosis, token warna/tipe, wireframe, dan tahapan ada di [docs/19-ui-ux-redesign.md](19-ui-ux-redesign.md). Mulai dari
+   prototipe 3 layar (Model, Hasil, Bab IV) dan minta persetujuan sebelum mengubah `styles.css`.
 1. Bangun ulang installer (`build-installer.ps1 -RSource Local`), lalu `test-sandbox.ps1`. Fitur Sandbox perlu diaktifkan
    admin + restart (minta pemilik proyek). Setelah itu uji di satu laptop tim tanpa R/Python + checklist manual docs/11.
 2. ~~Autosave + recovery~~ — selesai (ADR-040: `project.autosave`, `project.recovery_list`, `project.recovery_discard`).

@@ -130,5 +130,6 @@ Log dev ada di `.cache\logs` (`app.log`, `engine.log`). Aplikasi terpasang menul
 - [docs/17-handoff-agen.md](docs/17-handoff-agen.md): **mulai di sini bila melanjutkan pekerjaan** (pola kerja, checklist, jebakan, backlog)
 - [docs/README.md](docs/README.md): daftar isi
 - [docs/18-panduan-pengguna.md](docs/18-panduan-pengguna.md): panduan untuk anggota tim (pengguna)
+- [docs/19-ui-ux-redesign.md](docs/19-ui-ux-redesign.md): **pekerjaan berikutnya**, redesign UI/UX (diagnosis, arah desain, cara kerja agen §5)
 - [docs/12-roadmap.md](docs/12-roadmap.md): fase & milestone
 - [docs/15-decisions.md](docs/15-decisions.md): log keputusan (ADR)
