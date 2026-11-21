@@ -1398,24 +1398,27 @@ input[type="radio"] {
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: none;
   background: var(--paper);
   border: 1px solid var(--rule);
   border-radius: var(--radius-control);
   box-shadow: var(--shadow-lift);
 }
 
-.menu::-webkit-scrollbar,
-.rail::-webkit-scrollbar,
-.sheet::-webkit-scrollbar,
-.data-scroll::-webkit-scrollbar {
-  display: none;
-}
-
+/*
+ * Scrollbars stay visible: a 41-column data grid or a long rail must show that there is more,
+ * and a mouse without a tilt wheel needs something to drag. Thin and in the theme's rule color.
+ */
+.menu,
 .rail,
 .sheet,
-.data-scroll {
-  scrollbar-width: none;
+.data-scroll,
+.tray,
+.column-picker-list,
+.narrative-editor,
+.transform-panel,
+.sheet-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule-strong) transparent;
 }
 
 .menu-note {
