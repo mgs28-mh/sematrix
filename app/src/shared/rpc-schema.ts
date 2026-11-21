@@ -220,6 +220,12 @@ export interface ProjectModel {
   layout: Record<string, Point>;
   moderations?: ModerationSpec[];
   hypotheses?: HypothesisSpec[];
+  /** All model variants, the active one included. Absent when the project has one model. */
+  variants?: ModelVariant[];
+  /** id of the variant the top-level fields hold. */
+  active_variant?: string;
+  /** result_id -> id of the variant it was calculated from. */
+  result_variants?: Record<string, string>;
 }
 
 export interface ProjectOpenResult {
@@ -264,6 +270,17 @@ export interface TransformOperation {
   max?: number;
   name?: string;
   fn?: "mean" | "sum";
+}
+
+/** A named alternative model kept in the same project (e.g. with and without a path). The top-level model fields always hold the active variant. */
+export interface ModelVariant {
+  id: string;
+  name: string;
+  constructs: ConstructSpec[];
+  paths: PathSpec[];
+  layout: Record<string, Point>;
+  moderations?: ModerationSpec[];
+  hypotheses?: HypothesisSpec[];
 }
 
 export interface JobParams {

@@ -866,6 +866,24 @@
           "items": {
             "$ref": "#/$defs/HypothesisSpec"
           }
+        },
+        "variants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ModelVariant"
+          },
+          "description": "All model variants, the active one included. Absent when the project has one model."
+        },
+        "active_variant": {
+          "type": "string",
+          "description": "id of the variant the top-level fields hold."
+        },
+        "result_variants": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "result_id -> id of the variant it was calculated from."
         }
       }
     },
@@ -1046,6 +1064,55 @@
             "mean",
             "sum"
           ]
+        }
+      }
+    },
+    "ModelVariant": {
+      "type": "object",
+      "description": "A named alternative model kept in the same project (e.g. with and without a path). The top-level model fields always hold the active variant.",
+      "required": [
+        "id",
+        "name",
+        "constructs",
+        "paths",
+        "layout"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "constructs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConstructSpec"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PathSpec"
+          }
+        },
+        "layout": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Point"
+          }
+        },
+        "moderations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ModerationSpec"
+          }
+        },
+        "hypotheses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HypothesisSpec"
+          }
         }
       }
     }
