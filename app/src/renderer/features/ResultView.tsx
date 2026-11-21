@@ -281,11 +281,22 @@ export function ResultView() {
   const groups = useMemo(() => (result ? groupTables(result) : []), [result]);
   const [selectedTable, setSelectedTable] = useState<string | null>(null);
   const [showRCode, setShowRCode] = useState(false);
-  const tableName =
-    selectedTable && result && selectedTable in result.tables
+  // "Asal angka" in Chapter IV opens a cell: its table wins until the user picks another one.
+  const traceTarget = useStore((s) => s.traceTarget);
+  const clearTrace = useStore((s) => s.clearTrace);
+  const traced =
+    traceTarget && result && traceTarget.result_id === result.result_id && traceTarget.table in result.tables
+      ? traceTarget
+      : null;
+  const tableName = traced
+    ? traced.table
+    : selectedTable && result && selectedTable in result.tables
       ? selectedTable
       : (groups[0]?.tables[0] ?? null);
-  const setTableName = setSelectedTable;
+  const setTableName = (name: string) => {
+    clearTrace();
+    setSelectedTable(name);
+  };
   const [copied, setCopied] = useState(false);
   const [heatmap, setHeatmap] = useState(true);
 
@@ -453,8 +464,14 @@ export function ResultView() {
                         }
                         const finding = findingsMap.get(`${i}:${j + keyOffset}`);
                         const mark = markFor(finding);
+                        const isTraced = traced !== null && traced.row === i && traced.col === j + keyOffset;
                         return (
-                          <td key={j} style={style} className={cellClass}>
+                          <td
+                            key={j}
+                            style={style}
+                            className={isTraced ? `${cellClass ?? ""} traced`.trim() : cellClass}
+                            aria-current={isTraced ? "true" : undefined}
+                          >
                             <span>{cell}</span>
                             {mark && finding && (
                               <span

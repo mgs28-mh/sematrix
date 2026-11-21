@@ -516,3 +516,22 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
 - **Tes:** Vitest `alignedLayout`; pytest `test_project_variants.py` (simpan/buka varian, skema); smoke menjalankan varian
   (duplikat, pindah, draf per varian, simpan dan buka ulang, hapus), perataan + undo, serta screenshot kedua tema yang gagal
   bila tema tidak benar-benar berganti.
+
+## ADR-043: Angka di Bab IV bisa dilacak ke sel tabel asalnya (Accepted, 2026-11-21)
+- **Konteks:** docs/19 §3 menjadikan "naskah yang bisa dilacak" elemen pembeda SEMora: setiap angka di Bab IV harus bisa
+  ditunjukkan asal tabel dan selnya. Sampai Tahap 1, `narrative.generate` hanya mengembalikan teks.
+- **Keputusan:**
+  1. Generator (`narrative/generator.py`) membungkus setiap angka pecahan dari tabel hasil sebagai `Traced` (subkelas
+     `float` dengan sumber `{result_id, table, row, col}`). Template tidak berubah. Formatter `num`, `num2`, `pval`, dan `p`
+     menandai angka `Traced` dengan karakter private-use; setelah render, penanda dibuang dan posisinya menjadi `spans`.
+     Angka hasil hitungan ulang di generator (misalnya `abs()` untuk skewness) tidak dilacak.
+  2. `NarrativeResult` mendapat `spans: NarrativeSpan[]` (opsional). Offset memakai satuan UTF-16 agar sama dengan indeks
+     string JavaScript. `row` dan `col` memakai indeks yang sama dengan temuan interpretasi.
+  3. Spans hanya berlaku untuk teks persis seperti yang dihasilkan. Begitu naskah disunting, renderer membuang spans dan
+     mengatakannya di panel "Asal angka"; "Buat ulang draf" mengembalikan pelacakan. Spans ikut tersimpan di proyek
+     (narasi proyek dan narasi per varian).
+  4. UI: Bab IV punya mode Baca (angka berupa tombol bergaris bawah) dan Sunting. Panel "Asal angka" menampilkan tabel,
+     baris, kolom, perhitungan, subsampel, dan seed; "Buka di tab Hasil" membuka tabel itu dan menandai selnya.
+  5. Teks dan DOCX tidak berubah: `text` tetap teks polos.
+- **Tes:** `tests/test_narrative_spans.py` (setiap span menunjuk sel yang nilainya tercetak di posisi itu, teks tanpa
+  penanda, skema); smoke: angka reliabilitas di naskah membuka sel bertanda dengan nilai yang sama.

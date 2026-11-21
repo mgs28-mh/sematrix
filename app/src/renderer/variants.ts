@@ -50,7 +50,15 @@ export function snapshotOf(s: Snapshot): Snapshot {
 export function storedVariants(s: State): ModelVariant[] {
   const live = {
     ...snapshotOf(s),
-    ...(s.narrativeText ? { narrative: { language: s.narrativeLang, text: s.narrativeText } } : {}),
+    ...(s.narrativeText
+      ? {
+          narrative: {
+            language: s.narrativeLang,
+            text: s.narrativeText,
+            ...(s.narrativeSpans ? { spans: s.narrativeSpans } : {}),
+          },
+        }
+      : {}),
   };
   return s.variants.map((v) => {
     if (v.id !== s.activeVariant) return v;
@@ -84,6 +92,7 @@ export function variantActions(
         // The copy starts without a draft: Chapter IV is written once it has its own results.
         variants: [...storedVariants(s), { id, name: name.trim() || `Model ${n}`, ...snapshotOf(s) }],
         narrativeText: "",
+        narrativeSpans: null,
         variantRevisions: { ...s.variantRevisions, [s.activeVariant]: s.modelRevision },
         activeVariant: id,
         modelRevision: fresh,
@@ -106,6 +115,7 @@ export function variantActions(
         // Each variant keeps its own Chapter IV draft.
         narrativeText: target.narrative?.text ?? "",
         narrativeLang: target.narrative?.language === "en" ? "en" : "id",
+        narrativeSpans: target.narrative?.spans ?? null,
         activeVariant: id,
         constructs: target.constructs,
         paths: target.paths,

@@ -192,6 +192,8 @@ export interface InterpretResult {
 export interface NarrativeResult {
   language: string;
   text: string;
+  /** Traceable numbers; valid only for the text as generated (dropped once the text is edited). */
+  spans?: NarrativeSpan[];
 }
 
 export interface FilePathResult {
@@ -282,10 +284,18 @@ export interface ModelVariant {
   moderations?: ModerationSpec[];
   hypotheses?: HypothesisSpec[];
   /** This variant's Chapter IV draft as last edited; the project-level narrative holds the active variant's. */
-  narrative?: {
-    language: "id" | "en";
-    text: string;
-  };
+  narrative?: NarrativeResult;
+}
+
+/** One number in the narrative text and the result table cell it was read from. start/end are UTF-16 offsets (JavaScript string indices) into NarrativeResult.text. */
+export interface NarrativeSpan {
+  start: number;
+  end: number;
+  result_id: string;
+  table: string;
+  row: number;
+  /** Column index in the table's columns (list) or matrix columns, as interpret findings use. */
+  col: number;
 }
 
 export interface JobParams {

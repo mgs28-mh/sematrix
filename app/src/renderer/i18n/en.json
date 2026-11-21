@@ -289,7 +289,21 @@
     "eval_hint": "Badges ✓ / ⚠ / ✗ are also shown inline on cells in the Results tab.",
     "copy": "Copy text",
     "export_docx": "Export DOCX",
-    "exported": "DOCX file saved."
+    "exported": "DOCX file saved.",
+    "mode_label": "Draft view",
+    "mode_read": "Read",
+    "mode_edit": "Edit",
+    "source_title": "Where this number comes from",
+    "source_empty": "Click an underlined number in the draft to see the table, row and column it comes from.",
+    "source_edited": "The draft has been edited, so its numbers can no longer be traced. Regenerate the draft to trace them again (your edits will be lost).",
+    "source_in_edit": "Switch to Read to trace numbers.",
+    "source_missing": "The table this number came from is no longer in the project.",
+    "source_table": "Table",
+    "source_row": "Row",
+    "source_column": "Column",
+    "source_run": "Calculation",
+    "source_open": "Open in Results",
+    "trace_label": "{{value}}, see where it comes from"
   },
   "errors": {
     "PROJECT_CONFLICT": "The project file on disk changed since it was opened.",

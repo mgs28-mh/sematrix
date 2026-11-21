@@ -94,6 +94,17 @@ window.__semoraSmoke = async (dataPath: string, examplePath = "") => {
   await store().generateNarrative("id");
   const narrativeChars = store().narrativeText.length;
   if (narrativeChars < 200) throw new Error(`narrative too short: ${narrativeChars} chars`);
+  // Traceable numbers: a reliability number in the draft opens and marks the same cell in Results.
+  const spans = store().narrativeSpans ?? [];
+  const reliabilitySpan = spans.find((span) => span.table === "reliability");
+  if (spans.length < 10 || !reliabilitySpan)
+    throw new Error(`narrative: only ${spans.length} traced numbers`);
+  const tracedShown = store().narrativeText.slice(reliabilitySpan.start, reliabilitySpan.end);
+  store().showSource(reliabilitySpan);
+  await pause(500);
+  const tracedCell = document.querySelector("td.traced span")?.textContent ?? null;
+  if (tracedCell !== tracedShown.replace(",", "."))
+    throw new Error(`trace: draft shows ${tracedShown}, marked cell shows ${tracedCell}`);
   await store().exportDocx("Smoke test");
   if (store().notice !== "narrative.exported")
     throw new Error(`export.docx failed: ${store().error?.message ?? store().notice}`);
@@ -187,6 +198,7 @@ window.__semoraSmoke = async (dataPath: string, examplePath = "") => {
     projectSaved: projectPath,
     exampleConstructs,
     variantsChecked,
+    tracedNumbers: spans.length,
     edgeLabels,
     r2OnCanvas,
     nodesOnCanvas,

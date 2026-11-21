@@ -21,6 +21,7 @@ import type {
   ModerationMethod,
   ModerationSpec,
   ModelVariant,
+  NarrativeSpan,
 } from "../shared/rpc-types";
 import { type AlignMode, type Point, alignedLayout, autoLayout, nextFreePosition } from "./lib/layout";
 import { autoGroup, pruneHypotheses, pruneModerations, toModelSpec, uniqueId } from "./lib/model";
@@ -169,6 +170,10 @@ export interface State {
   recommendations: Record<string, RecommendResult>;
   narrativeText: string;
   narrativeLang: "id" | "en";
+  /** Where each number of the draft came from; null once the text is edited (offsets no longer hold). */
+  narrativeSpans: NarrativeSpan[] | null;
+  /** A table cell to open and mark in Results (from "Asal angka" in Chapter IV). */
+  traceTarget: NarrativeSpan | null;
   projectPath: string | null;
   projectUuid: string | null;
   projectRevision: string | null;
@@ -224,6 +229,8 @@ export interface State {
   evaluateResult: (id: string) => Promise<void>;
   loadRecommendations: (id: string, withWhatIf?: boolean) => Promise<void>;
   setNarrativeText: (text: string) => void;
+  showSource: (span: NarrativeSpan) => void;
+  clearTrace: () => void;
   generateNarrative: (language: "id" | "en", apaStrict?: boolean) => Promise<void>;
   exportDocx: (title: string) => Promise<void>;
   exportXlsx: () => Promise<void>;
@@ -305,7 +312,13 @@ export const useStore = create<State>((set, get) => {
           : {}),
       },
       result_ids: s.results.map((r) => r.result_id),
-      narrative: s.narrativeText ? { language: s.narrativeLang, text: s.narrativeText } : null,
+      narrative: s.narrativeText
+        ? {
+            language: s.narrativeLang,
+            text: s.narrativeText,
+            ...(s.narrativeSpans ? { spans: s.narrativeSpans } : {}),
+          }
+        : null,
     };
   }
 
@@ -481,6 +494,8 @@ export const useStore = create<State>((set, get) => {
     recommendations: {},
     narrativeText: "",
     narrativeLang: "id",
+    narrativeSpans: null,
+    traceTarget: null,
     projectPath: null,
     projectUuid: null,
     projectRevision: null,
@@ -846,7 +861,19 @@ export const useStore = create<State>((set, get) => {
         set((state) => ({ recommendations: { ...state.recommendations, [id]: rec } }));
       }
     },
-    setNarrativeText: (text) => set({ narrativeText: text }),
+    // An edit moves the text under the spans, so the numbers stop being traceable.
+    setNarrativeText: (text) => set({ narrativeText: text, narrativeSpans: null }),
+    showSource: (span) => {
+      set({ activeResultId: span.result_id, traceTarget: span, view: "results" });
+      // Two frames: one for Results to mount, one for the table to render the marked cell.
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() =>
+          document.querySelector("td.traced")?.scrollIntoView({ block: "center", inline: "nearest" }),
+        ),
+      );
+      if (!get().interpretations[span.result_id]) void get().evaluateResult(span.result_id);
+    },
+    clearTrace: () => set({ traceTarget: null }),
     generateNarrative: async (language, apaStrict = true) => {
       const results = variantResults(get());
       if (results.length === 0) return;
@@ -855,7 +882,7 @@ export const useStore = create<State>((set, get) => {
         language,
         apa_strict: apaStrict,
       });
-      if (out) set({ narrativeText: out.text, narrativeLang: language });
+      if (out) set({ narrativeText: out.text, narrativeLang: language, narrativeSpans: out.spans ?? null });
     },
     exportDocx: async (title) => {
       const { narrativeText, narrativeLang } = get();
@@ -1023,6 +1050,8 @@ export const useStore = create<State>((set, get) => {
         recommendations: {},
         narrativeText: loaded.narrative?.text ?? "",
         narrativeLang: loaded.narrative?.language === "en" ? "en" : "id",
+        narrativeSpans: loaded.narrative?.spans ?? null,
+        traceTarget: null,
         selectedConstruct: null,
         selectedConstructs: [],
         selectedPath: null,
@@ -1074,6 +1103,8 @@ export const useStore = create<State>((set, get) => {
         recommendations: {},
         narrativeText: "",
         narrativeLang: "id",
+        narrativeSpans: null,
+        traceTarget: null,
         projectPath: null,
         projectUuid: null,
         projectRevision: null,

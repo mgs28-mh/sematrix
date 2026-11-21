@@ -2336,3 +2336,52 @@ dialog.app-dialog::backdrop {
 .align-menu .menu-item {
   padding: 7px 14px;
 }
+
+/* ---- Chapter IV: traceable numbers ---- */
+
+/* Read mode: the same page as the editor, with the generated line breaks kept. */
+.narrative-read {
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+/* A number that leads to its table cell: underlined in pen, the only blue on the page. */
+.trace-num {
+  display: inline;
+  height: auto;
+  padding: 0 1px;
+  border: none;
+  border-radius: 2px;
+  background: none;
+  font: inherit;
+  color: var(--pen);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  white-space: normal;
+}
+
+.trace-num:hover:not(:disabled) {
+  background: var(--pen-tint);
+}
+
+.trace-num.picked {
+  background: var(--pen-tint);
+  text-decoration-thickness: 2px;
+}
+
+.narrative-source {
+  width: 260px;
+}
+
+.source-value {
+  font: 600 var(--fs-xl) / 1.2 var(--figure);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The cell Chapter IV pointed at, in Results. */
+table.report td.traced {
+  outline: 2px solid var(--pen);
+  outline-offset: -2px;
+  background: var(--pen-tint);
+}

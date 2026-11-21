@@ -1,6 +1,6 @@
 # 19 — Rencana redesign UI/UX
 
-Status: **Tahap 0 (prototipe) & Tahap 1 (fondasi desktop workbench) selesai** (2026-11-21); Tahap 2–5 lanjutan belum dikerjakan (lihat catatan terbaru di [docs/17-handoff-agen.md](17-handoff-agen.md)). Pemilik proyek menilai tampilan awal sederhana dan generik ("AI slop"). Dokumen ini mencatat diagnosisnya, arah desain yang diusulkan, dan urutan kerjanya. Keputusan final dicatat sebagai ADR-042 setelah seluruh tahap disetujui.
+Status (2026-11-21): **Tahap 0, 1, dan inti Tahap 4 selesai**: prototipe, fondasi (palet Tinta & Kertas, menu native, ADR-042), serta Bab IV sebagai halaman dengan angka yang bisa dilacak ke tabel (ADR-043). Sebagian Tahap 3 juga sudah ada (pemeriksaan kriteria di bawah setiap tabel Hasil). Belum: header langkah bernomor, kartu skor model pengukuran, CI sebagai batang di sel, rich text dan tabel APA di dalam halaman Bab IV, palet perintah (Ctrl+K).
 
 ## 1. Diagnosis: kenapa terasa generik
 Dari screenshot audit (`SEMORA_SMOKE_SHOTS=1 npm run smoke`, `.cache\smoke\ui-*.png`):

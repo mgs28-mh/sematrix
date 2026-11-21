@@ -95,7 +95,7 @@ mediasi (`result/mediation.py`), deskriptif (`rworker/R/describe.R`).
 8. **Tes**: unit Python (`orchestrator/tests`), validasi dengan R + literatur (`validation/`, marker `literature`),
    testthat (`rworker/tests/testthat`), vitest (`*.test.ts`). Tambahkan silang-cek ke fungsi paket R bila Anda mereplikasi
    definisinya (contoh: `test-mediation.R` vs `seminr::specific_effect_significance`).
-9. **Docs**: catat keputusan di `docs/15-decisions.md` (ADR baru, nomor berikutnya: ADR-043), centang `docs/12-roadmap.md`,
+9. **Docs**: catat keputusan di `docs/15-decisions.md` (ADR baru, nomor berikutnya: ADR-044), centang `docs/12-roadmap.md`,
    perbarui ringkasan status di CLAUDE.md.
 
 ## 4. Checklist sebelum menyatakan selesai

@@ -1,6 +1,8 @@
 """Bab IV / Results narrative generator (docs/08-interpretation-narrative.md).
 
-Every number comes from the Results and is formatted by export/format.py (ADR-021). Thresholds
+Every number comes from the Results and is formatted by export/format.py (ADR-021). Numbers read
+from a result table stay `Traced` floats, so the text can say which cell each printed number came
+from (`spans`, used by the Chapter IV page to link a number to its table). Thresholds
 come from the interpretation profile (interpret/rules/<profile>.yaml): rule levels for the
 values that also mark cells, `narrative.*_bands` for named effect sizes. Significance uses the
 alpha and tails the bootstrap ran with (ADR-014). Templates only turn the prepared facts into
@@ -9,6 +11,7 @@ sentences.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +23,67 @@ from semora.result.modes import construct_modes, reflective_only
 
 _ENV = Environment(autoescape=False, trim_blocks=True, lstrip_blocks=True)
 _TEMPLATES_DIR = Path(__file__).parent / "templates"
+
+
+class Traced(float):
+    """A number read from a result table, with the cell it came from.
+
+    A float subclass, so templates compare and format it like any number. Arithmetic (abs, sums)
+    gives a plain float: only values printed as read are traced.
+    """
+
+    source: dict[str, Any]
+
+    def __new__(cls, value: float, source: dict[str, Any]) -> Traced:
+        obj = super().__new__(cls, value)
+        obj.source = source
+        return obj
+
+
+def _traced_table(table: Any, name: str, result_id: Any) -> Any:
+    """The same table with every float cell traced to (result, table, row, column index)."""
+    if not isinstance(table, dict) or table.get("kind") not in ("list", "matrix"):
+        return table
+    data = [
+        [
+            Traced(v, {"result_id": str(result_id), "table": name, "row": i, "col": j})
+            if isinstance(v, float) and result_id is not None
+            else v
+            for j, v in enumerate(row)
+        ]
+        for i, row in enumerate(table.get("data", []))
+    ]
+    return {**table, "data": data}
+
+
+_MARK = re.compile(r"\ue000(\d+)\ue001(.*?)\ue002", re.S)
+
+
+def _utf16(text: str) -> int:
+    """Length in UTF-16 code units, the unit of JavaScript string offsets."""
+    return len(text.encode("utf-16-le")) // 2
+
+
+def _unmark(raw: str, sources: list[dict[str, Any]]) -> tuple[str, list[dict[str, Any]]]:
+    """Plain text without the markers, and where each marked number ended up in it."""
+    parts: list[str] = []
+    spans: list[dict[str, Any]] = []
+    offset = 0
+    last = 0
+    for m in _MARK.finditer(raw):
+        before = raw[last : m.start()]
+        parts.append(before)
+        offset += _utf16(before)
+        shown = m.group(2)
+        parts.append(shown)
+        spans.append({"start": offset, "end": offset + _utf16(shown), **sources[int(m.group(1))]})
+        offset += _utf16(shown)
+        last = m.end()
+    parts.append(raw[last:])
+    plain = "".join(parts)
+    text = plain.strip()
+    shift = _utf16(plain[: len(plain) - len(plain.lstrip())])
+    return text, [{**s, "start": s["start"] - shift, "end": s["end"] - shift} for s in spans]
 
 
 def _table_rows(table: dict[str, Any] | None) -> list[dict[str, Any]]:
@@ -85,7 +149,9 @@ def _merge(results: list[dict[str, Any]]) -> tuple[dict[str, Any], dict[str, Any
     tables: dict[str, Any] = {}
     boot_settings: dict[str, Any] = {}
     for res in results:
-        tables.update(res.get("tables", {}))
+        rid = res.get("result_id")
+        for name, table in res.get("tables", {}).items():
+            tables[name] = _traced_table(table, name, rid)
         if res.get("kind") == "pls.bootstrap":
             boot_settings = dict(res.get("settings", {}))
     return tables, boot_settings
@@ -136,7 +202,7 @@ def _facts(
             if modes.get(str(name), "reflective") == "reflective"
         }
         htmt_vals = [
-            float(c)
+            c
             for row_name, row in zip(htmt.get("index", []), htmt.get("data", []), strict=False)
             for col_name, c in zip(htmt.get("columns", []), row, strict=False)
             if _is_num(c) and row_name in refl and col_name in refl
@@ -150,7 +216,7 @@ def _facts(
     for r in f2_rows:
         r["band"] = band(r["value"], bands.get("f2_bands", []))
     q2 = [
-        float(r["q2_predict"])
+        r["q2_predict"]
         for r in _table_rows(tables.get("predict_mv"))
         if _is_num(r.get("q2_predict"))
     ]
@@ -266,14 +332,26 @@ def generate_narrative(
     facts = _facts(results, profile, decimal_sep)
     tpl_name = "en.j2" if language == "en" else "id.j2"
     template = _ENV.from_string((_TEMPLATES_DIR / tpl_name).read_text(encoding="utf-8"))
-    text = template.render(
+    sources: list[dict[str, Any]] = []
+
+    def mark(value: Any, shown: str) -> str:
+        """Wrap a printed table value in private-use markers; _unmark turns them into spans."""
+        if not isinstance(value, Traced) or not shown:
+            return shown
+        sources.append(value.source)
+        return f"\ue000{len(sources) - 1}\ue001{shown}\ue002"
+
+    raw = template.render(
         **facts,
-        num=lambda v: format_num(v, 3, decimal_sep),
-        num2=lambda v: format_num(v, 2, decimal_sep),
+        num=lambda v: mark(v, format_num(v, 3, decimal_sep)),
+        num2=lambda v: mark(v, format_num(v, 2, decimal_sep)),
         thr=lambda v: format_threshold(v, decimal_sep),
         pct=lambda v: format_percent(v, 1, decimal_sep),
-        pval=lambda v: format_pval(v, apa_strict=apa_strict, decimal_sep=decimal_sep),
+        pval=lambda v: mark(v, format_pval(v, apa_strict=apa_strict, decimal_sep=decimal_sep)),
         # "p = 0,013" or "p < 0,001" (APA): never "p = < 0,001".
-        p=lambda v: _p_phrase(format_pval(v, apa_strict=apa_strict, decimal_sep=decimal_sep)),
+        p=lambda v: mark(
+            v, _p_phrase(format_pval(v, apa_strict=apa_strict, decimal_sep=decimal_sep))
+        ),
     )
-    return {"language": language, "text": text.strip()}
+    text, spans = _unmark(raw, sources)
+    return {"language": language, "text": text, "spans": spans}

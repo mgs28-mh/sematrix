@@ -289,7 +289,21 @@
     "eval_hint": "Badge ✓ / ⚠ / ✗ juga ditampilkan langsung pada tiap sel di tab Hasil.",
     "copy": "Salin teks",
     "export_docx": "Ekspor DOCX",
-    "exported": "File DOCX berhasil disimpan."
+    "exported": "File DOCX berhasil disimpan.",
+    "mode_label": "Tampilan naskah",
+    "mode_read": "Baca",
+    "mode_edit": "Sunting",
+    "source_title": "Asal angka",
+    "source_empty": "Klik angka bergaris bawah di naskah untuk melihat tabel, baris, dan kolom asalnya.",
+    "source_edited": "Naskah sudah disunting, jadi angkanya tidak lagi bisa dilacak. Buat ulang draf untuk melacaknya lagi (suntingan akan hilang).",
+    "source_in_edit": "Pindah ke Baca untuk melacak angka.",
+    "source_missing": "Tabel asal angka ini tidak ada lagi di proyek.",
+    "source_table": "Tabel",
+    "source_row": "Baris",
+    "source_column": "Kolom",
+    "source_run": "Perhitungan",
+    "source_open": "Buka di tab Hasil",
+    "trace_label": "{{value}}, lihat asal angka"
   },
   "errors": {
     "PROJECT_CONFLICT": "File proyek di disk berubah sejak terakhir dibuka.",

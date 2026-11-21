@@ -83,6 +83,9 @@ mana pun.
 - **Kode R (seminr, hanya-baca)** menunjukkan kode setara untuk reviewer yang ingin mereplikasi.
 
 ### 2.5 Bab IV dan ekspor
+- **Baca** menampilkan naskah sebagai halaman. Angka yang bergaris bawah bisa diklik: panel **Asal angka** di kanan
+  menunjukkan tabel, baris, kolom, dan perhitungan asalnya, dan **Buka di tab Hasil** membuka sel itu dalam keadaan
+  ditandai. **Sunting** untuk mengubah teks. Setelah disunting, angka tidak lagi bisa dilacak sampai draf dibuat ulang.
 1. Tab **Bab IV** menyusun draf narasi (Indonesia/Inggris) dari hasil yang sudah dihitung. Angka diambil langsung dari hasil,
    bukan diketik ulang.
 2. Sunting teks seperlunya, lalu **Ekspor DOCX**. Tabel di DOCX mengikuti APA 7. Naskah Indonesia memakai desimal koma
