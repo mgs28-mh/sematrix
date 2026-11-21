@@ -5,6 +5,7 @@ import { BrowserWindow, Menu, app, dialog, ipcMain, nativeTheme, session } from 
 import { engineLaunch } from "./engine";
 import { RotatingLog } from "./log";
 import { Sidecar } from "./sidecar";
+import type { MenuCommand, MenuState } from "../shared/rpc-types";
 
 const devUrl = process.env.SEMORA_DEV_URL;
 const smoke = process.env.SEMORA_SMOKE === "1";
@@ -40,13 +41,14 @@ function projectFromArgv(argv: string[]): string | null {
 let pendingProject = app.isPackaged ? projectFromArgv(process.argv) : null;
 
 function createWindow(): BrowserWindow {
+  const isDark = nativeTheme.shouldUseDarkColors;
   const win = new BrowserWindow({
     width: 1360,
     height: 860,
     minWidth: 1000,
     minHeight: 640,
     title: "SEMora",
-    backgroundColor: nativeTheme.shouldUseDarkColors ? "#111413" : "#e6eae8",
+    backgroundColor: isDark ? BENCH.dark : BENCH.light,
     webPreferences: {
       preload: path.join(__dirname, "..", "preload", "index.js"),
       contextIsolation: true,
@@ -65,7 +67,35 @@ function createWindow(): BrowserWindow {
   return win;
 }
 
+/** Window background before the page paints: the same values as --bench in styles.css. */
+const BENCH = { light: "#eef1f4", dark: "#14181d" } as const;
+
+function isMenuState(value: unknown): value is MenuState {
+  if (!value || typeof value !== "object") return false;
+  const v = value as Partial<MenuState>;
+  return (
+    (v.theme === "light" || v.theme === "dark") &&
+    (v.density === "normal" || v.density === "compact") &&
+    (v.language === "id" || v.language === "en") &&
+    typeof v.engineReady === "boolean" &&
+    typeof v.canUndo === "boolean" &&
+    typeof v.canRedo === "boolean" &&
+    typeof v.modelView === "boolean" &&
+    !!v.labels &&
+    Object.keys(DEFAULT_MENU_STATE.labels).every(
+      (key) => typeof (v.labels as Record<string, unknown>)[key] === "string",
+    )
+  );
+}
+
 function registerIpc(): void {
+  ipcMain.on("menu:state", (_event, state: unknown) => {
+    if (!isMenuState(state)) return;
+    // The title bar and the window background follow the app's theme, not only the OS one.
+    nativeTheme.themeSource = state.theme;
+    window?.setBackgroundColor(BENCH[state.theme]);
+    Menu.setApplicationMenu(buildAppMenu(state));
+  });
   ipcMain.handle("rpc:call", (_event, method: unknown, params: unknown) => {
     if (typeof method !== "string") throw new Error("method must be a string");
     return sidecar.call(method, (params ?? {}) as Record<string, unknown>);
@@ -154,7 +184,15 @@ async function captureViews(win: BrowserWindow, outDir: string): Promise<void> {
     [1366, 768],
   ];
   for (const theme of ["light", "dark"] as const) {
-    nativeTheme.themeSource = theme;
+    // The app keeps its own theme (View > Theme, saved in localStorage), so switch that one; the
+    // OS theme alone would leave a saved choice on screen.
+    await win.webContents.executeJavaScript(`window.__semoraTheme(${JSON.stringify(theme)})`, true);
+    const applied: unknown = await win.webContents.executeJavaScript(
+      "document.documentElement.dataset.theme",
+      true,
+    );
+    if (applied !== theme)
+      throw new Error(`screenshots: theme ${theme} not applied (got ${String(applied)})`);
     for (const [w, h] of sizes) {
       win.setContentSize(w, h);
       for (const view of ["data", "model", "results", "narrative"]) {
@@ -190,6 +228,208 @@ async function runSmoke(win: BrowserWindow): Promise<void> {
   app.quit();
 }
 
+/** Until the renderer reports its preferences and translations (menu:state). */
+const DEFAULT_MENU_STATE: MenuState = {
+  theme: nativeTheme.shouldUseDarkColors ? "dark" : "light",
+  density: "normal",
+  language: "en",
+  engineReady: false,
+  canUndo: false,
+  canRedo: false,
+  modelView: false,
+  labels: {
+    new_project: "New project",
+    undo: "Undo model change",
+    redo: "Redo model change",
+    diagram: "Diagram",
+    diagram_zoom_in: "Zoom in",
+    diagram_zoom_out: "Zoom out",
+    diagram_fit: "Fit to window",
+    app_zoom: "Interface size",
+    open_project: "Open project…",
+    save_project: "Save project",
+    save_project_as: "Save project as…",
+    open_data: "Open data…",
+    quit: "Quit",
+    theme: "Theme",
+    theme_light: "Light",
+    theme_dark: "Dark",
+    density: "Density",
+    density_normal: "Normal",
+    density_compact: "Compact",
+    language: "Interface language",
+    zoom_reset: "Actual size",
+    zoom_in: "Zoom in",
+    zoom_out: "Zoom out",
+    fullscreen: "Full screen",
+    diagnostics: "Diagnostic package…",
+    about: "About SEMora",
+  },
+};
+
+/** View > Interface size: step the whole page zoom; 0 resets it. */
+function zoomInterface(step: number): void {
+  const contents = window?.webContents;
+  if (!contents) return;
+  const level = step === 0 ? 0 : Math.max(-3, Math.min(3, contents.getZoomLevel() + step));
+  contents.setZoomLevel(level);
+}
+
+/**
+ * Native menu bar (File, Edit, View, Help: the names the project owner asked for). Every item
+ * either uses an Electron role or sends a command to the renderer, which owns the state.
+ */
+function buildAppMenu(state: MenuState): Menu {
+  const l = state.labels;
+  const send = (command: MenuCommand) => () => window?.webContents.send("menu:command", command);
+  const viewSubmenu: Electron.MenuItemConstructorOptions[] = [
+    {
+      label: l.theme,
+      submenu: [
+        { label: l.theme_light, type: "radio", checked: state.theme === "light", click: send("theme-light") },
+        { label: l.theme_dark, type: "radio", checked: state.theme === "dark", click: send("theme-dark") },
+      ],
+    },
+    {
+      label: l.density,
+      submenu: [
+        {
+          label: l.density_normal,
+          type: "radio",
+          checked: state.density === "normal",
+          click: send("density-normal"),
+        },
+        {
+          label: l.density_compact,
+          type: "radio",
+          checked: state.density === "compact",
+          click: send("density-compact"),
+        },
+      ],
+    },
+    {
+      label: l.language,
+      submenu: [
+        { label: "Indonesia", type: "radio", checked: state.language === "id", click: send("lang-id") },
+        { label: "English", type: "radio", checked: state.language === "en", click: send("lang-en") },
+      ],
+    },
+    { type: "separator" },
+    // Ctrl+plus/minus/0 zoom the diagram (handled by the renderer on the Model screen), so the
+    // whole-interface zoom has no shortcut of its own.
+    {
+      label: l.diagram,
+      submenu: [
+        {
+          label: l.diagram_zoom_in,
+          enabled: state.modelView,
+          accelerator: "CmdOrCtrl+=",
+          registerAccelerator: false,
+          click: send("diagram-zoom-in"),
+        },
+        {
+          label: l.diagram_zoom_out,
+          enabled: state.modelView,
+          accelerator: "CmdOrCtrl+-",
+          registerAccelerator: false,
+          click: send("diagram-zoom-out"),
+        },
+        {
+          label: l.diagram_fit,
+          enabled: state.modelView,
+          accelerator: "CmdOrCtrl+0",
+          registerAccelerator: false,
+          click: send("diagram-fit"),
+        },
+      ],
+    },
+    {
+      label: l.app_zoom,
+      submenu: [
+        { label: l.zoom_in, click: () => zoomInterface(0.5) },
+        { label: l.zoom_out, click: () => zoomInterface(-0.5) },
+        { label: l.zoom_reset, click: () => zoomInterface(0) },
+      ],
+    },
+    { type: "separator" },
+    { role: "togglefullscreen", label: l.fullscreen },
+  ];
+  if (devUrl) {
+    viewSubmenu.push({ type: "separator" }, { role: "reload" }, { role: "toggleDevTools" });
+  }
+  const ready = state.engineReady;
+  return Menu.buildFromTemplate([
+    {
+      label: "File",
+      submenu: [
+        {
+          label: l.new_project,
+          enabled: ready,
+          accelerator: "CmdOrCtrl+N",
+          registerAccelerator: false,
+          click: send("new-project"),
+        },
+        { label: l.open_project, enabled: ready, click: send("open-project") },
+        // The renderer handles Ctrl+S itself (it also works when the menu bar is hidden), so the
+        // menu only shows the shortcut.
+        {
+          label: l.save_project,
+          enabled: ready,
+          accelerator: "CmdOrCtrl+S",
+          registerAccelerator: false,
+          click: send("save-project"),
+        },
+        {
+          label: l.save_project_as,
+          enabled: ready,
+          accelerator: "CmdOrCtrl+Shift+S",
+          registerAccelerator: false,
+          click: send("save-project-as"),
+        },
+        { type: "separator" },
+        { label: l.open_data, enabled: ready, click: send("open-data") },
+        { type: "separator" },
+        { role: "quit", label: l.quit },
+      ],
+    },
+    {
+      label: "Edit",
+      submenu: [
+        // Undo/redo act on the model (the canvas history). Text fields keep their own Ctrl+Z,
+        // which is why these shortcuts are shown but not registered.
+        {
+          label: l.undo,
+          enabled: state.canUndo,
+          accelerator: "CmdOrCtrl+Z",
+          registerAccelerator: false,
+          click: send("undo"),
+        },
+        {
+          label: l.redo,
+          enabled: state.canRedo,
+          accelerator: "CmdOrCtrl+Y",
+          registerAccelerator: false,
+          click: send("redo"),
+        },
+        { type: "separator" },
+        { role: "cut" },
+        { role: "copy" },
+        { role: "paste" },
+        { role: "selectAll" },
+      ],
+    },
+    { label: "View", submenu: viewSubmenu },
+    {
+      label: "Help",
+      submenu: [
+        { label: l.diagnostics, enabled: ready, click: send("diagnostics") },
+        { type: "separator" },
+        { label: l.about, click: send("about") },
+      ],
+    },
+  ]);
+}
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -203,8 +443,8 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   void app.whenReady().then(() => {
+    Menu.setApplicationMenu(buildAppMenu(DEFAULT_MENU_STATE));
     if (!devUrl) {
-      Menu.setApplicationMenu(null);
       session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
         callback({
           responseHeaders: {

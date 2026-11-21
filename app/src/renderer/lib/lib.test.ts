@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 import type { AnalysisResult, ConstructSpec, DatasetColumn } from "../../shared/rpc-types";
 import { buildDiagramSvg } from "./exportDiagram";
 import { decimalsOf, formatCell, formatDuration, formatNumber } from "./format";
-import { CONSTRUCT_W, INDICATOR_W, autoLayout, depths, indicatorPositions, indicatorSide } from "./layout";
+import {
+  CONSTRUCT_W,
+  INDICATOR_W,
+  alignedLayout,
+  autoLayout,
+  depths,
+  indicatorPositions,
+  indicatorSide,
+} from "./layout";
 import { autoGroup, uniqueId, usedIndicators } from "./model";
 import { buildOverlay, pathKey } from "./overlay";
 
@@ -210,5 +218,31 @@ describe("diagram svg export", () => {
     expect(svg).toContain("0.504 (0.001)");
     expect(svg).toContain("R² 0.254");
     expect(svg).toContain("x1");
+  });
+});
+
+describe("alignedLayout (Ratakan)", () => {
+  const layout = { A: { x: 10, y: 40 }, B: { x: 100, y: 0 }, C: { x: 40, y: 200 }, D: { x: 999, y: 999 } };
+
+  it("lines up only the selected constructs", () => {
+    const left = alignedLayout(layout, ["A", "B", "C"], "left");
+    expect([left.A?.x, left.B?.x, left.C?.x]).toEqual([10, 10, 10]);
+    expect(left.D).toEqual(layout.D);
+    expect(left.B?.y).toBe(0);
+  });
+
+  it("centres between the outermost ones", () => {
+    const middle = alignedLayout(layout, ["A", "B", "C"], "middle");
+    expect([middle.A?.y, middle.B?.y, middle.C?.y]).toEqual([100, 100, 100]);
+  });
+
+  it("spaces three or more evenly and keeps their order", () => {
+    const spaced = alignedLayout(layout, ["A", "B", "C"], "distribute-v");
+    expect([spaced.B?.y, spaced.A?.y, spaced.C?.y]).toEqual([0, 100, 200]);
+  });
+
+  it("does nothing with fewer constructs than the action needs", () => {
+    expect(alignedLayout(layout, ["A"], "left")).toBe(layout);
+    expect(alignedLayout(layout, ["A", "B"], "distribute-h")).toBe(layout);
   });
 });

@@ -1,5 +1,8 @@
 import { useTranslation } from "react-i18next";
 import type { ResultTable } from "../../shared/rpc-types";
+import { formatNumber } from "../lib/format";
+
+// Colors come from the theme tokens (classes in styles.css), so both themes stay readable.
 
 /** SVG chart for simple slope moderation lines (-1 SD, Mean, +1 SD). */
 export function SimpleSlopeChart({ table }: { table: ResultTable }) {
@@ -26,7 +29,8 @@ export function SimpleSlopeChart({ table }: { table: ResultTable }) {
   const ys = slopes.flatMap((s) => [-s.slope, s.slope]);
   const maxAbs = Math.max(0.2, ...ys.map((v) => Math.abs(v)));
   const toY = (v: number) => h - pad - ((v + maxAbs) / (2 * maxAbs)) * (h - 2 * pad);
-  const colors = ["#c9513e", "#2b5b84", "#0e6b5f"];
+  // Ordered levels (-1 SD, mean, +1 SD): graphite, ink, pen.
+  const tones = ["slope-low", "slope-mid", "slope-high"];
   const labels: Record<number, string> = { [-1]: "-1 SD", 0: "Mean", 1: "+1 SD" };
 
   return (
@@ -35,13 +39,13 @@ export function SimpleSlopeChart({ table }: { table: ResultTable }) {
         {t("charts.simple_slope")}: {iv} → {dv} ({t("charts.moderator")}: {mod})
       </h4>
       <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={t("charts.simple_slope")}>
-        <line x1={pad} y1={toY(0)} x2={w - pad} y2={toY(0)} stroke="#d5d8dc" strokeDasharray="3 3" />
-        <line x1={pad} y1={pad} x2={pad} y2={h - pad} stroke="#9aa0a6" />
-        <line x1={pad} y1={h - pad} x2={w - pad} y2={h - pad} stroke="#9aa0a6" />
-        <text x={pad} y={h - 14} fontSize={11} fill="#5f6368">
+        <line x1={pad} y1={toY(0)} x2={w - pad} y2={toY(0)} className="chart-zero" strokeDasharray="3 3" />
+        <line x1={pad} y1={pad} x2={pad} y2={h - pad} className="chart-axis" />
+        <line x1={pad} y1={h - pad} x2={w - pad} y2={h - pad} className="chart-axis" />
+        <text x={pad} y={h - 14} className="chart-note">
           {t("charts.low_sd", { name: iv })}
         </text>
-        <text x={w - pad - 85} y={h - 14} fontSize={11} fill="#5f6368">
+        <text x={w - pad - 85} y={h - 14} className="chart-note">
           {t("charts.high_sd", { name: iv })}
         </text>
         {slopes.map((s, idx) => (
@@ -51,11 +55,11 @@ export function SimpleSlopeChart({ table }: { table: ResultTable }) {
               y1={toY(-s.slope)}
               x2={w - pad}
               y2={toY(s.slope)}
-              stroke={colors[idx % colors.length]}
+              className={`chart-series ${tones[idx % tones.length]}`}
               strokeWidth={2.5}
             />
-            <text x={w - pad + 4} y={toY(s.slope) + 4} fontSize={10} fill={colors[idx % colors.length]}>
-              {labels[s.level] ?? s.level} ({s.slope.toFixed(2)})
+            <text x={w - pad + 4} y={toY(s.slope) + 4} className={`chart-note ${tones[idx % tones.length]}`}>
+              {labels[s.level] ?? s.level} ({formatNumber(s.slope, 2)})
             </text>
           </g>
         ))}
@@ -94,16 +98,23 @@ export function BootstrapIntervalChart({ table }: { table: ResultTable }) {
     <div className="chart-card">
       <h4>{t("charts.bootstrap_ci")}</h4>
       <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={t("charts.bootstrap_ci")}>
-        <line x1={toX(0)} y1={16} x2={toX(0)} y2={h - 24} stroke="#c9513e" strokeDasharray="3 3" />
+        <line x1={toX(0)} y1={16} x2={toX(0)} y2={h - 24} className="chart-zero" strokeDasharray="3 3" />
         {items.map((item, idx) => {
           const y = 26 + idx * rowH;
           return (
             <g key={item.label}>
-              <text x={4} y={y + 4} fontSize={11} fill="#3c4043">
+              <text x={4} y={y + 4} className="chart-label">
                 {item.label}
               </text>
-              <line x1={toX(item.lo)} y1={y} x2={toX(item.hi)} y2={y} stroke="#0e6b5f" strokeWidth={2} />
-              <circle cx={toX(item.o)} cy={y} r={4} fill="#0e6b5f" />
+              <line
+                x1={toX(item.lo)}
+                y1={y}
+                x2={toX(item.hi)}
+                y2={y}
+                className="chart-series slope-high"
+                strokeWidth={2}
+              />
+              <circle cx={toX(item.o)} cy={y} r={4} className="chart-dot" />
             </g>
           );
         })}

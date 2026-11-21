@@ -2,7 +2,9 @@
   "app": {
     "engine_starting": "Menyalakan mesin analisis",
     "engine_failed": "Mesin analisis gagal menyala",
-    "dismiss": "Tutup pesan"
+    "dismiss": "Tutup pesan",
+    "resize_left": "Ubah lebar panel kiri",
+    "resize_right": "Ubah lebar panel kanan"
   },
   "view": {
     "data": "Data",
@@ -27,7 +29,12 @@
     "recovery_untitled": "proyek tanpa nama",
     "recovery_restore": "Pulihkan",
     "recovery_discard": "Buang",
-    "recovery_later": "Nanti"
+    "recovery_later": "Nanti",
+    "created": "Proyek baru dibuat. Mulai dengan membuka data.",
+    "new_title": "Mulai proyek baru?",
+    "new_body": "Data, model, hasil, dan draf Bab IV yang sedang terbuka akan ditutup. Perubahan sejak terakhir disimpan akan hilang.",
+    "new_save_first": "Simpan dulu",
+    "new_discard": "Tutup tanpa menyimpan"
   },
   "data": {
     "heading": "Data",
@@ -43,7 +50,8 @@
     "reimport": "Baca ulang",
     "describe": "Statistik deskriptif",
     "sheet": "Sheet",
-    "header_row": "Baris header"
+    "header_row": "Baris header",
+    "missing_cell": "kosong"
   },
   "tray": {
     "heading": "Indikator",
@@ -56,7 +64,11 @@
     "select_all": "Pilih semua",
     "clear_pick": "Batal",
     "make": "Jadikan konstruk",
-    "no_data": "Buka file data (CSV) untuk mulai. Kolom berisi angka akan muncul di sini sebagai indikator."
+    "no_data": "Buka file data (CSV) untuk mulai. Kolom berisi angka akan muncul di sini sebagai indikator.",
+    "filter": "Tampilkan indikator",
+    "filter_free": "Belum dipakai",
+    "filter_all": "Semua",
+    "go_to_construct": "Dipakai di {{name}}. Klik untuk memilih konstruk ini."
   },
   "canvas": {
     "toolbar": "Alat kanvas",
@@ -83,7 +95,20 @@
     "step_1": "Seret indikator dari daftar di kiri ke sini. Setiap kali dilepas di tempat kosong, terbentuk satu konstruk.",
     "step_2": "Pilih alat Jalur, lalu tarik dari konstruk penyebab ke konstruk akibat.",
     "step_3": "Pilih Hitung di kanan atas.",
-    "hint_no_data": "Buka data untuk mulai menggambar model."
+    "hint_no_data": "Buka data untuk mulai menggambar model.",
+    "align": "Ratakan",
+    "align_hint": "Ratakan {{count}} konstruk yang dipilih",
+    "align_need": "Pilih dua konstruk atau lebih (Ctrl+klik, atau Shift+seret kotak)",
+    "align_need_three": "Perlu tiga konstruk atau lebih",
+    "align_left": "Rata kiri",
+    "align_center": "Rata tengah (horizontal)",
+    "align_right": "Rata kanan",
+    "align_top": "Rata atas",
+    "align_middle": "Rata tengah (vertikal)",
+    "align_bottom": "Rata bawah",
+    "align_distribute_h": "Jarak horizontal sama",
+    "align_distribute_v": "Jarak vertikal sama",
+    "variant_not_run": "Varian ini belum dihitung. Tekan Hitung untuk melihat angkanya di gambar."
   },
   "inspector": {
     "model": "Model",
@@ -162,7 +187,8 @@
     "busy": "Perhitungan lain sedang berjalan.",
     "ci": "Interval kepercayaan",
     "ci_bca_slower": "lebih lama",
-    "ci_bca_hint": "BCa menambah tabel 'bias corrected' dan menjalankan n estimasi jackknife tambahan."
+    "ci_bca_hint": "BCa menambah tabel 'bias corrected' dan menjalankan n estimasi jackknife tambahan.",
+    "group_levels_placeholder": "mis. 1, 2"
   },
   "results": {
     "none_title": "Belum ada hasil",
@@ -237,7 +263,20 @@
       "standard": "Standar",
       "robust": "Robust"
     },
-    "info_toggle": "Tampilkan/sembunyikan info perhitungan"
+    "info_toggle": "Tampilkan/sembunyikan info perhitungan",
+    "checks_title": "Pemeriksaan kriteria tabel ini",
+    "checks_body": "Dibaca dari evaluasi mesin analisis; ambang dan sumbernya sama dengan tanda di sel tabel.",
+    "checks_item": "Baris",
+    "checks_value": "Nilai",
+    "checks_verdict": "Hasil",
+    "checks_rule": "Ambang",
+    "checks_source": "Sumber",
+    "verdict_pass": "Memenuhi",
+    "verdict_warn": "Perlu perhatian",
+    "verdict_fail": "Tidak memenuhi",
+    "verdict_descriptive": "Deskriptif",
+    "next_title": "Langkah berikutnya",
+    "to_narrative": "Buka draf Bab IV"
   },
   "narrative": {
     "title": "Draf Narasi Bab IV",
@@ -390,5 +429,45 @@
       "invariance_supported": "Invarians pengukuran didukung (|ΔCFI| <= 0,01).",
       "invariance_failed": "Invarians pengukuran tidak terpenuhi (|ΔCFI| > 0,01)."
     }
+  },
+  "menu": {
+    "open_project": "Buka proyek…",
+    "save_project": "Simpan proyek",
+    "save_project_as": "Simpan proyek sebagai…",
+    "open_data": "Buka data…",
+    "quit": "Keluar",
+    "theme": "Tema",
+    "theme_light": "Terang",
+    "theme_dark": "Gelap",
+    "density": "Kerapatan",
+    "density_normal": "Normal",
+    "density_compact": "Padat",
+    "language": "Bahasa antarmuka",
+    "zoom_reset": "Ukuran asli",
+    "zoom_in": "Perbesar",
+    "zoom_out": "Perkecil",
+    "fullscreen": "Layar penuh",
+    "diagnostics": "Paket diagnostik…",
+    "about": "Tentang SEMora",
+    "new_project": "Proyek baru",
+    "undo": "Urungkan perubahan model",
+    "redo": "Ulangi perubahan model",
+    "diagram": "Diagram",
+    "diagram_zoom_in": "Perbesar diagram",
+    "diagram_zoom_out": "Perkecil diagram",
+    "diagram_fit": "Pas ke jendela",
+    "app_zoom": "Ukuran antarmuka"
+  },
+  "variants": {
+    "heading": "Varian model",
+    "active": "Varian yang dikerjakan",
+    "name": "Nama varian",
+    "duplicate": "Duplikat varian",
+    "copy_name": "{{name}} (salinan)",
+    "remove": "Hapus varian",
+    "remove_title": "Hapus \"{{name}}\"?",
+    "remove_body": "Model varian ini dihapus dari proyek. Hasil perhitungannya tetap ada di tab Hasil.",
+    "hint": "Duplikat untuk mencoba model lain (misalnya tanpa satu jalur) tanpa kehilangan model ini.",
+    "removed": "varian terhapus"
   }
 }

@@ -2,7 +2,9 @@
   "app": {
     "engine_starting": "Starting the analysis engine",
     "engine_failed": "The analysis engine failed to start",
-    "dismiss": "Dismiss message"
+    "dismiss": "Dismiss message",
+    "resize_left": "Resize left panel",
+    "resize_right": "Resize right panel"
   },
   "view": {
     "data": "Data",
@@ -27,7 +29,12 @@
     "recovery_untitled": "untitled project",
     "recovery_restore": "Recover",
     "recovery_discard": "Discard",
-    "recovery_later": "Later"
+    "recovery_later": "Later",
+    "created": "New project created. Start by opening data.",
+    "new_title": "Start a new project?",
+    "new_body": "The open data, model, results and Chapter IV draft will be closed. Changes since the last save will be lost.",
+    "new_save_first": "Save first",
+    "new_discard": "Close without saving"
   },
   "data": {
     "heading": "Data",
@@ -43,7 +50,8 @@
     "reimport": "Re-read",
     "describe": "Descriptive statistics",
     "sheet": "Sheet",
-    "header_row": "Header row"
+    "header_row": "Header row",
+    "missing_cell": "empty"
   },
   "tray": {
     "heading": "Indicators",
@@ -56,7 +64,11 @@
     "select_all": "Select all",
     "clear_pick": "Clear",
     "make": "Make construct",
-    "no_data": "Open a data file (CSV) to begin. Numeric columns appear here as indicators."
+    "no_data": "Open a data file (CSV) to begin. Numeric columns appear here as indicators.",
+    "filter": "Show indicators",
+    "filter_free": "Unused",
+    "filter_all": "All",
+    "go_to_construct": "Used in {{name}}. Click to select that construct."
   },
   "canvas": {
     "toolbar": "Canvas tools",
@@ -83,7 +95,20 @@
     "step_1": "Drag indicators here from the list on the left. Each drop on empty space makes one construct.",
     "step_2": "Pick the Path tool, then drag from the cause to the effect.",
     "step_3": "Choose Calculate at the top right.",
-    "hint_no_data": "Open data to start drawing a model."
+    "hint_no_data": "Open data to start drawing a model.",
+    "align": "Align",
+    "align_hint": "Align the {{count}} selected constructs",
+    "align_need": "Select two or more constructs (Ctrl+click, or Shift+drag a box)",
+    "align_need_three": "Needs three or more constructs",
+    "align_left": "Align left",
+    "align_center": "Align centre (horizontal)",
+    "align_right": "Align right",
+    "align_top": "Align top",
+    "align_middle": "Align middle (vertical)",
+    "align_bottom": "Align bottom",
+    "align_distribute_h": "Equal horizontal spacing",
+    "align_distribute_v": "Equal vertical spacing",
+    "variant_not_run": "This variant has not been calculated. Press Calculate to see its numbers on the drawing."
   },
   "inspector": {
     "model": "Model",
@@ -162,7 +187,8 @@
     "busy": "Another calculation is running.",
     "ci": "Confidence interval",
     "ci_bca_slower": "slower",
-    "ci_bca_hint": "BCa adds 'bias corrected' tables and runs n extra jackknife estimations."
+    "ci_bca_hint": "BCa adds 'bias corrected' tables and runs n extra jackknife estimations.",
+    "group_levels_placeholder": "e.g. 1, 2"
   },
   "results": {
     "none_title": "No results yet",
@@ -237,7 +263,20 @@
       "standard": "Standard",
       "robust": "Robust"
     },
-    "info_toggle": "Show or hide run details"
+    "info_toggle": "Show or hide run details",
+    "checks_title": "Criteria checks for this table",
+    "checks_body": "Read from the analysis engine's evaluation; thresholds and sources match the marks in the table cells.",
+    "checks_item": "Row",
+    "checks_value": "Value",
+    "checks_verdict": "Result",
+    "checks_rule": "Threshold",
+    "checks_source": "Source",
+    "verdict_pass": "Met",
+    "verdict_warn": "Needs attention",
+    "verdict_fail": "Not met",
+    "verdict_descriptive": "Descriptive",
+    "next_title": "Next step",
+    "to_narrative": "Open the Chapter IV draft"
   },
   "narrative": {
     "title": "Chapter IV Narrative Draft",
@@ -390,5 +429,45 @@
       "invariance_supported": "Measurement invariance supported (|ΔCFI| <= 0.01).",
       "invariance_failed": "Measurement invariance not supported (|ΔCFI| > 0.01)."
     }
+  },
+  "menu": {
+    "open_project": "Open project…",
+    "save_project": "Save project",
+    "save_project_as": "Save project as…",
+    "open_data": "Open data…",
+    "quit": "Quit",
+    "theme": "Theme",
+    "theme_light": "Light",
+    "theme_dark": "Dark",
+    "density": "Density",
+    "density_normal": "Normal",
+    "density_compact": "Compact",
+    "language": "Interface language",
+    "zoom_reset": "Actual size",
+    "zoom_in": "Zoom in",
+    "zoom_out": "Zoom out",
+    "fullscreen": "Full screen",
+    "diagnostics": "Diagnostic package…",
+    "about": "About SEMora",
+    "new_project": "New project",
+    "undo": "Undo model change",
+    "redo": "Redo model change",
+    "diagram": "Diagram",
+    "diagram_zoom_in": "Zoom in",
+    "diagram_zoom_out": "Zoom out",
+    "diagram_fit": "Fit to window",
+    "app_zoom": "Interface size"
+  },
+  "variants": {
+    "heading": "Model variants",
+    "active": "Variant in use",
+    "name": "Variant name",
+    "duplicate": "Duplicate variant",
+    "copy_name": "{{name}} (copy)",
+    "remove": "Delete variant",
+    "remove_title": "Delete \"{{name}}\"?",
+    "remove_body": "This variant's model is removed from the project. Its results stay in the Results tab.",
+    "hint": "Duplicate to try another model (for example without one path) without losing this one.",
+    "removed": "deleted variant"
   }
 }

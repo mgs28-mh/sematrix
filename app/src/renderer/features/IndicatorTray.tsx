@@ -17,7 +17,10 @@ export function IndicatorTray() {
   const importData = useStore((s) => s.importData);
   const addConstruct = useStore((s) => s.addConstruct);
   const addIndicators = useStore((s) => s.addIndicators);
+  const selectConstruct = useStore((s) => s.selectConstruct);
   const [query, setQuery] = useState("");
+  // "free": what can still be dragged onto the canvas; "all": also the used ones, with their construct.
+  const [filter, setFilter] = useState<"free" | "all">("free");
   const [rawPicked, setPicked] = useState<string[]>([]);
 
   const free = useMemo(() => {
@@ -25,13 +28,22 @@ export function IndicatorTray() {
     return (dataset?.columns ?? []).filter((c) => c.type === "numeric" && !used.has(c.name));
   }, [dataset, constructs]);
 
+  const owner = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const construct of constructs) for (const name of construct.indicators) map.set(name, construct.id);
+    return map;
+  }, [constructs]);
+
+  const numeric = useMemo(() => (dataset?.columns ?? []).filter((c) => c.type === "numeric"), [dataset]);
+
   const freeNames = useMemo(() => new Set(free.map((column) => column.name)), [free]);
   const picked = useMemo(() => rawPicked.filter((name) => freeNames.has(name)), [rawPicked, freeNames]);
 
+  const listed = filter === "free" ? free : numeric;
   const shown = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return needle ? free.filter((c) => c.name.toLowerCase().includes(needle)) : free;
-  }, [free, query]);
+    return needle ? listed.filter((c) => c.name.toLowerCase().includes(needle)) : listed;
+  }, [listed, query]);
 
   if (!dataset) {
     return (
@@ -47,7 +59,7 @@ export function IndicatorTray() {
 
   function selectShown() {
     const next = new Set(picked);
-    for (const column of shown) next.add(column.name);
+    for (const column of shown) if (!owner.has(column.name)) next.add(column.name);
     setPicked([...next]);
   }
 
@@ -98,14 +110,28 @@ export function IndicatorTray() {
 
       <section className="rail-block fill">
         <div className="rail-head">
-          <h2>
-            {t("tray.heading")} <span className="count">{free.length}</span>
-          </h2>
+          <h2>{t("tray.heading")}</h2>
           {shown.length > 0 && (
             <button className="bare link-btn" onClick={selectShown}>
               {t("tray.select_all")}
             </button>
           )}
+        </div>
+        <div className="segmented tray-filter" role="group" aria-label={t("tray.filter")}>
+          <button
+            className={filter === "free" ? "on" : ""}
+            aria-pressed={filter === "free"}
+            onClick={() => setFilter("free")}
+          >
+            {t("tray.filter_free")} <span className="filter-count">{free.length}</span>
+          </button>
+          <button
+            className={filter === "all" ? "on" : ""}
+            aria-pressed={filter === "all"}
+            onClick={() => setFilter("all")}
+          >
+            {t("tray.filter_all")} <span className="filter-count">{numeric.length}</span>
+          </button>
         </div>
         <div className="search-box">
           <IconSearch className="search-icon" />
@@ -125,33 +151,52 @@ export function IndicatorTray() {
             </button>
           )}
         </div>
-        {free.length === 0 ? (
+        {listed.length === 0 ? (
           <p className="quiet">{t("tray.empty")}</p>
         ) : shown.length === 0 ? (
           <p className="quiet">{t("tray.none_match")}</p>
         ) : (
           <ul className="tray" aria-label={t("tray.heading")}>
-            {shown.map((column) => (
-              <li
-                key={column.name}
-                draggable
-                onDragStart={(event) => onDragStart(event, column.name)}
-                onDoubleClick={() => {
-                  if (selectedConstruct) void addIndicators(selectedConstruct, [column.name]);
-                }}
-                className={picked.includes(column.name) ? "picked" : ""}
-              >
-                <label>
-                  <IconGrip className="tray-grip" />
-                  <input
-                    type="checkbox"
-                    checked={picked.includes(column.name)}
-                    onChange={() => toggle(column.name)}
-                  />
-                  <span>{column.name}</span>
-                </label>
-              </li>
-            ))}
+            {shown.map((column) => {
+              const usedBy = owner.get(column.name);
+              if (usedBy) {
+                // Already in the model: not draggable; the construct name takes you to it.
+                return (
+                  <li key={column.name} className="used">
+                    <span className="tray-used-name">{column.name}</span>
+                    <button
+                      className="bare tray-owner"
+                      title={t("tray.go_to_construct", { name: usedBy })}
+                      aria-label={t("tray.go_to_construct", { name: usedBy })}
+                      onClick={() => selectConstruct(usedBy)}
+                    >
+                      {usedBy}
+                    </button>
+                  </li>
+                );
+              }
+              return (
+                <li
+                  key={column.name}
+                  draggable
+                  onDragStart={(event) => onDragStart(event, column.name)}
+                  onDoubleClick={() => {
+                    if (selectedConstruct) void addIndicators(selectedConstruct, [column.name]);
+                  }}
+                  className={picked.includes(column.name) ? "picked" : ""}
+                >
+                  <label>
+                    <IconGrip className="tray-grip" />
+                    <input
+                      type="checkbox"
+                      checked={picked.includes(column.name)}
+                      onChange={() => toggle(column.name)}
+                    />
+                    <span>{column.name}</span>
+                  </label>
+                </li>
+              );
+            })}
           </ul>
         )}
         <div className="tray-foot">

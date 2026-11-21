@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import type { AnalysisResult, Cell, InterpretFinding, JobKind } from "../../shared/rpc-types";
 import { IconCheck, IconCopy, IconDownload } from "../components/Icons";
 import { BootstrapIntervalChart, SimpleSlopeChart } from "../components/ResultCharts";
+import { formatNumber } from "../lib/format";
 import { toSeminrCode } from "../lib/seminrCode";
 import { groupTables, toDisplay, toTsv } from "../lib/tables";
 import { useStore } from "../store";
@@ -40,6 +41,59 @@ function markFor(finding: InterpretFinding | undefined): { symbol: string; tone:
   if (finding.status === "pass") return { symbol: "✓", tone: "pass" };
   if (finding.descriptive) return { symbol: "–", tone: "neutral" };
   return finding.status === "warn" ? { symbol: "⚠", tone: "warn" } : { symbol: "✗", tone: "fail" };
+}
+
+/**
+ * The findings behind the ✓/⚠/✗ marks, as a list under the table: what was checked, against
+ * which threshold, from which source. Read from interpret.evaluate; nothing is computed here.
+ */
+function CriteriaChecks({ findings }: { findings: InterpretFinding[] }) {
+  const { t } = useTranslation();
+  if (findings.length === 0) return null;
+  const verdict = (f: InterpretFinding) =>
+    f.status === "pass"
+      ? t("results.verdict_pass")
+      : f.descriptive
+        ? t("results.verdict_descriptive")
+        : f.status === "warn"
+          ? t("results.verdict_warn")
+          : t("results.verdict_fail");
+  return (
+    <section className="checks">
+      <h2>{t("results.checks_title")}</h2>
+      <p className="quiet">{t("results.checks_body")}</p>
+      <table className="checks-table">
+        <thead>
+          <tr>
+            <th scope="col">{t("results.checks_item")}</th>
+            <th scope="col">{t("results.checks_value")}</th>
+            <th scope="col">{t("results.checks_verdict")}</th>
+            <th scope="col">{t("results.checks_rule")}</th>
+            <th scope="col">{t("results.checks_source")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {findings.map((f) => {
+            const mark = markFor(f);
+            return (
+              <tr key={`${f.rule_id}:${f.row}:${f.col}`}>
+                <th scope="row">
+                  {f.key}
+                  <span className="quiet">, {f.column}</span>
+                </th>
+                <td className="num">{formatNumber(f.value)}</td>
+                <td className={`verdict-cell ${mark?.tone ?? ""}`}>
+                  <span aria-hidden="true">{mark?.symbol}</span> {verdict(f)}
+                </td>
+                <td>{f.threshold}</td>
+                <td className="quiet">{f.source}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </section>
+  );
 }
 
 function settingValue(t: TFunction, value: unknown): string {
@@ -211,6 +265,8 @@ export function ResultView() {
     });
   };
   const results = useStore((s) => s.results);
+  const variants = useStore((s) => s.variants);
+  const resultVariants = useStore((s) => s.resultVariants);
   const times = useStore((s) => s.resultTimes);
   const activeId = useStore((s) => s.activeResultId);
   const interpretations = useStore((s) => s.interpretations);
@@ -290,6 +346,8 @@ export function ResultView() {
               {results.map((r, i) => (
                 <option key={r.result_id} value={r.result_id}>
                   {KIND_NAME[r.kind]} {results.length - i}, {clock(times[r.result_id], i18n.language)}
+                  {variants.length > 1 &&
+                    `, ${variants.find((v) => v.id === resultVariants[r.result_id])?.name ?? t("variants.removed")}`}
                 </option>
               ))}
             </select>
@@ -338,7 +396,7 @@ export function ResultView() {
                   </span>
                 </h1>
                 <p className="quiet">
-                  {KIND_NAME[result.kind]} · {t("results.source")}{" "}
+                  {KIND_NAME[result.kind]}, {t("results.source")}{" "}
                   {table.meta.source === "semora" ? "SEMora" : table.meta.source}
                 </p>
               </div>
@@ -406,7 +464,7 @@ export function ResultView() {
                                     ? t(`interpret.hints.${finding.hint}`, { defaultValue: "" })
                                     : "";
                                   return hintText
-                                    ? `${hintText} — ${finding.threshold} (${finding.source})`
+                                    ? `${hintText}: ${finding.threshold} (${finding.source})`
                                     : `${finding.threshold} (${finding.source})`;
                                 })()}
                               >
@@ -425,6 +483,13 @@ export function ResultView() {
             {tableName === "path_coefficients" && table.columns.includes("ci_lo") && (
               <BootstrapIntervalChart table={table} />
             )}
+            <CriteriaChecks findings={(tableName && interp?.tables[tableName]) || []} />
+            <section className="next-step">
+              <h2>{t("results.next_title")}</h2>
+              <button type="button" className="btn-secondary" onClick={() => setView("narrative")}>
+                {t("results.to_narrative")}
+              </button>
+            </section>
             <details
               className="r-code-box"
               open={showRCode}

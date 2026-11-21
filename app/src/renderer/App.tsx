@@ -1,5 +1,15 @@
-import { useEffect } from "react";
+import { createTheme, ThemeProvider } from "@mui/material/styles";
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
+import type { MenuCommand, MenuLabel } from "../shared/rpc-types";
+import { AppDialog } from "./components/AppDialog";
 import {
   IconBrandMark,
   IconDatabase,
@@ -10,10 +20,10 @@ import {
   IconTable,
   IconX,
 } from "./components/Icons";
-import { AboutButton } from "./features/AboutDialog";
+import { AboutDialog } from "./features/AboutDialog";
 import { Canvas } from "./features/Canvas";
 import { DataView } from "./features/DataView";
-import { DiagnosticsButton } from "./features/DiagnosticsDialog";
+import { DiagnosticsDialog } from "./features/DiagnosticsDialog";
 import { IndicatorTray } from "./features/IndicatorTray";
 import { Inspector } from "./features/Inspector";
 import { NarrativeView } from "./features/NarrativeView";
@@ -42,8 +52,70 @@ function baseName(filePath: string): string {
   return parts[parts.length - 1] || filePath;
 }
 
+async function pickAndImportData(): Promise<void> {
+  const path = await window.semora.openDataFile();
+  if (path) await useStore.getState().importData(path);
+}
+
+async function pickAndOpenProject(): Promise<void> {
+  const path = await window.semora.openProjectFile();
+  if (path) await useStore.getState().openProject(path);
+}
+
+const MENU_LABELS: MenuLabel[] = [
+  "new_project",
+  "undo",
+  "redo",
+  "diagram",
+  "diagram_zoom_in",
+  "diagram_zoom_out",
+  "diagram_fit",
+  "app_zoom",
+  "open_project",
+  "save_project",
+  "save_project_as",
+  "open_data",
+  "quit",
+  "theme",
+  "theme_light",
+  "theme_dark",
+  "density",
+  "density_normal",
+  "density_compact",
+  "language",
+  "zoom_reset",
+  "zoom_in",
+  "zoom_out",
+  "fullscreen",
+  "diagnostics",
+  "about",
+];
+
+const RAIL_LIMITS = { left: [180, 400], right: [220, 440] } as const;
+const RAIL_STEP = 16;
+
+function readPref(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writePref(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Preferences are a convenience; the app works without them.
+  }
+}
+
+/**
+ * The top bar holds only the work: the document, the four steps, and Hitung. Theme, density,
+ * language, diagnostics and About live in the native View and Help menus.
+ */
 function TopBar() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const dataset = useStore((s) => s.dataset);
   const dataPath = useStore((s) => s.dataPath);
   const projectPath = useStore((s) => s.projectPath);
@@ -51,19 +123,7 @@ function TopBar() {
   const view = useStore((s) => s.view);
   const setView = useStore((s) => s.setView);
   const resultCount = useStore((s) => s.results.length);
-  const importData = useStore((s) => s.importData);
   const saveProject = useStore((s) => s.saveProject);
-  const openProject = useStore((s) => s.openProject);
-
-  async function openData() {
-    const path = await window.semora.openDataFile();
-    if (path) await importData(path);
-  }
-
-  async function openProj() {
-    const path = await window.semora.openProjectFile();
-    if (path) await openProject(path);
-  }
 
   return (
     <header className="topbar">
@@ -77,7 +137,7 @@ function TopBar() {
           title={t("project.open")}
           aria-label={t("project.open")}
           disabled={!ready}
-          onClick={() => void openProj()}
+          onClick={() => void pickAndOpenProject()}
         >
           <IconFolderOpen />
         </button>
@@ -100,7 +160,7 @@ function TopBar() {
         )}
         <button
           className={dataset ? "btn-icon" : "primary btn-icon"}
-          onClick={() => void openData()}
+          onClick={() => void pickAndImportData()}
           disabled={!ready}
         >
           <IconDatabase />
@@ -127,26 +187,54 @@ function TopBar() {
         </button>
       </div>
       <span className="grow" />
-      <RunMenu />
-      <div className="segmented lang-switch" role="group" aria-label="Language">
-        <button
-          className={i18n.language === "id" ? "on" : ""}
-          aria-pressed={i18n.language === "id"}
-          onClick={() => void i18n.changeLanguage("id")}
-        >
-          ID
-        </button>
-        <button
-          className={i18n.language === "en" ? "on" : ""}
-          aria-pressed={i18n.language === "en"}
-          onClick={() => void i18n.changeLanguage("en")}
-        >
-          EN
-        </button>
-      </div>
-      <DiagnosticsButton />
-      <AboutButton />
+      {/* One filled button per screen: Buka data before any data, then Hitung on Data and Model, Ekspor DOCX on Bab IV. */}
+      <RunMenu prominent={dataset !== null && (view === "data" || view === "model")} />
     </header>
+  );
+}
+
+/** Keyboard-operable panel divider: arrows move it 16px, Shift+arrows 48px, Home/End to the limits. */
+function Splitter({
+  side,
+  width,
+  setWidth,
+  onDragStart,
+  label,
+}: {
+  side: "left" | "right";
+  width: number;
+  setWidth: (w: number) => void;
+  onDragStart: () => void;
+  label: string;
+}) {
+  const [min, max] = RAIL_LIMITS[side];
+  function onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    const step = event.shiftKey ? RAIL_STEP * 3 : RAIL_STEP;
+    // The right rail grows to the left, so its arrows are mirrored.
+    const grow = side === "left" ? "ArrowRight" : "ArrowLeft";
+    const shrink = side === "left" ? "ArrowLeft" : "ArrowRight";
+    let next: number | null = null;
+    if (event.key === grow) next = width + step;
+    else if (event.key === shrink) next = width - step;
+    else if (event.key === "Home") next = min;
+    else if (event.key === "End") next = max;
+    if (next === null) return;
+    event.preventDefault();
+    setWidth(Math.max(min, Math.min(max, next)));
+  }
+  return (
+    <div
+      className="splitter"
+      role="separator"
+      tabIndex={0}
+      aria-orientation="vertical"
+      aria-label={label}
+      aria-valuenow={width}
+      aria-valuemin={min}
+      aria-valuemax={max}
+      onMouseDown={onDragStart}
+      onKeyDown={onKeyDown}
+    />
   );
 }
 
@@ -170,7 +258,7 @@ function StatusBar() {
           ? ""
           : issue
             ? t(`errors.${issue.code}`, { defaultValue: issue.message })
-            : `${t("inspector.constructs_count", { count: constructs })} · ${t("inspector.paths_count", { count: paths })}`}
+            : `${t("inspector.constructs_count", { count: constructs })}, ${t("inspector.paths_count", { count: paths })}`}
       </span>
       {projectPath && (
         <span className="quiet" title={projectPath}>
@@ -198,7 +286,7 @@ function StatusBar() {
         <span>
           {engine === "starting" && t("app.engine_starting")}
           {engine === "failed" && t("app.engine_failed")}
-          {engine === "ready" && hello && `R ${hello.r_version} · seminr ${hello.r_packages.seminr ?? "?"}`}
+          {engine === "ready" && hello && `R ${hello.r_version}, seminr ${hello.r_packages.seminr ?? "?"}`}
         </span>
       </span>
     </footer>
@@ -206,7 +294,7 @@ function StatusBar() {
 }
 
 export function App() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const error = useStore((s) => s.error);
   const notice = useStore((s) => s.notice);
   const projectConflict = useStore((s) => s.projectConflict);
@@ -215,14 +303,185 @@ export function App() {
   const dismiss = useStore((s) => s.dismiss);
   const init = useStore((s) => s.init);
   const saveProject = useStore((s) => s.saveProject);
+  const engineReady = useStore((s) => s.engine === "ready");
+  const openProject = useStore((s) => s.openProject);
+  const [dark, setDark] = useState<boolean>(() => {
+    const saved = readPref("semora-theme");
+    if (saved) return saved === "dark";
+    return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
+  });
+  const [compact, setCompact] = useState<boolean>(() => readPref("semora-density") === "compact");
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
+  const [confirmNew, setConfirmNew] = useState(false);
+  const canUndo = useStore((s) => s.past.length > 0);
+  const canRedo = useStore((s) => s.future.length > 0);
+  const newProject = useStore((s) => s.newProject);
+
+  /** File > Proyek baru: ask first when something is open, since unsaved work would be dropped. */
+  const askNewProject = useCallback(() => {
+    const s = useStore.getState();
+    if (s.engine !== "ready" || s.job) return;
+    if (s.dataset || s.constructs.length > 0 || s.results.length > 0) setConfirmNew(true);
+    else s.newProject();
+  }, []);
+  const [leftWidth, setLeftWidth] = useState(244);
+  const [rightWidth, setRightWidth] = useState(276);
+  const draggingRef = useRef<"left" | "right" | null>(null);
+
+  const startResize = useCallback((side: "left" | "right") => {
+    draggingRef.current = side;
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+  }, []);
+
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      if (!draggingRef.current) return;
+      if (draggingRef.current === "left") {
+        setLeftWidth(Math.max(RAIL_LIMITS.left[0], Math.min(RAIL_LIMITS.left[1], e.clientX)));
+      } else {
+        setRightWidth(
+          Math.max(RAIL_LIMITS.right[0], Math.min(RAIL_LIMITS.right[1], window.innerWidth - e.clientX)),
+        );
+      }
+    };
+    const onUp = () => {
+      if (!draggingRef.current) return;
+      draggingRef.current = null;
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    writePref("semora-theme", dark ? "dark" : "light");
+  }, [dark]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-density", compact ? "compact" : "normal");
+    writePref("semora-density", compact ? "compact" : "normal");
+  }, [compact]);
+
+  useEffect(() => {
+    document.documentElement.lang = i18n.language;
+  }, [i18n.language]);
+
+  // Used by smoke screenshots (SEMORA_SMOKE_SHOTS=1) to show each view in both themes.
+  useEffect(() => {
+    window.__semoraTheme = (theme: "light" | "dark") => {
+      document.documentElement.setAttribute("data-theme", theme);
+      setDark(theme === "dark");
+    };
+    return () => {
+      window.__semoraTheme = undefined;
+    };
+  }, []);
+
+  // The native menu draws the current preferences in the current language.
+  useEffect(() => {
+    const labels = Object.fromEntries(MENU_LABELS.map((key) => [key, t(`menu.${key}`)])) as Record<
+      MenuLabel,
+      string
+    >;
+    window.semora.setMenuState({
+      theme: dark ? "dark" : "light",
+      density: compact ? "compact" : "normal",
+      language: i18n.language === "en" ? "en" : "id",
+      engineReady,
+      canUndo,
+      canRedo,
+      modelView: view === "model",
+      labels,
+    });
+  }, [dark, compact, i18n.language, engineReady, canUndo, canRedo, view, t]);
+
+  useEffect(
+    () =>
+      window.semora.onMenuCommand((command: MenuCommand) => {
+        const ready = useStore.getState().engine === "ready";
+        switch (command) {
+          case "new-project":
+            askNewProject();
+            break;
+          case "undo":
+            void useStore.getState().undo();
+            break;
+          case "redo":
+            void useStore.getState().redo();
+            break;
+          case "diagram-zoom-in":
+            useStore.getState().canvas("zoom-in");
+            break;
+          case "diagram-zoom-out":
+            useStore.getState().canvas("zoom-out");
+            break;
+          case "diagram-fit":
+            useStore.getState().canvas("fit");
+            break;
+          case "open-project":
+            if (ready) void pickAndOpenProject();
+            break;
+          case "save-project":
+            if (ready) void useStore.getState().saveProject(false);
+            break;
+          case "save-project-as":
+            if (ready) void useStore.getState().saveProject(true);
+            break;
+          case "open-data":
+            if (ready) void pickAndImportData();
+            break;
+          case "diagnostics":
+            setDiagnosticsOpen(true);
+            break;
+          case "about":
+            setAboutOpen(true);
+            break;
+          case "theme-light":
+            setDark(false);
+            break;
+          case "theme-dark":
+            setDark(true);
+            break;
+          case "density-normal":
+            setCompact(false);
+            break;
+          case "density-compact":
+            setCompact(true);
+            break;
+          case "lang-id":
+            void i18n.changeLanguage("id");
+            break;
+          case "lang-en":
+            void i18n.changeLanguage("en");
+            break;
+        }
+      }),
+    [i18n, askNewProject],
+  );
+
+  // MUI renders only the dialogs; their colors come from the CSS tokens (.app-dialog).
+  const muiTheme = useMemo(
+    () =>
+      createTheme({
+        palette: { mode: dark ? "dark" : "light" },
+        typography: { fontFamily: "inherit" },
+      }),
+    [dark],
+  );
 
   useEffect(() => {
     void init();
   }, [init]);
 
   // .semproj opened from Explorer (NSIS file association).
-  const engineReady = useStore((s) => s.engine === "ready");
-  const openProject = useStore((s) => s.openProject);
   useEffect(() => {
     if (!engineReady) return;
     void window.semora.takePendingProject().then((filePath) => {
@@ -236,56 +495,125 @@ export function App() {
       if (event.ctrlKey && event.key.toLowerCase() === "s") {
         event.preventDefault();
         void saveProject(event.shiftKey);
+      } else if (event.ctrlKey && !event.shiftKey && event.key.toLowerCase() === "n") {
+        event.preventDefault();
+        askNewProject();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [saveProject]);
+  }, [saveProject, askNewProject]);
 
   return (
-    <div className="app">
-      <TopBar />
-      {(error || notice) && (
-        <div className={error ? "alert problem" : "alert"} role="alert">
-          <span>
-            {error
-              ? `${t(`errors.${error.code}`, { defaultValue: t("errors.unknown") })}${error.message ? ` ${error.message}` : ""}`
-              : t(notice ?? "")}
-          </span>
-          <button className="bare" onClick={dismiss} aria-label={t("app.dismiss")}>
-            <IconX />
-          </button>
-        </div>
-      )}
-      {/* The canvas stays mounted so zoom and pan survive a visit to other tabs. */}
-      <main className={view === "model" ? "workbench" : "workbench hidden"}>
-        <IndicatorTray />
-        <Canvas />
-        <Inspector />
-      </main>
-      {view === "data" && (
-        <main className="workbench">
-          <DataView />
+    <ThemeProvider theme={muiTheme}>
+      <div className="app">
+        <TopBar />
+        {(error || notice) && (
+          <div className={error ? "alert problem" : "alert"} role="alert">
+            <span>
+              {error
+                ? `${t(`errors.${error.code}`, { defaultValue: t("errors.unknown") })}${error.message ? ` ${error.message}` : ""}`
+                : t(notice ?? "")}
+            </span>
+            <button className="bare" onClick={dismiss} aria-label={t("app.dismiss")}>
+              <IconX />
+            </button>
+          </div>
+        )}
+        {/* The canvas stays mounted so zoom and pan survive a visit to other tabs. */}
+        <main
+          className={view === "model" ? "workbench" : "workbench hidden"}
+          style={
+            {
+              "--left-rail-w": `${leftWidth}px`,
+              "--right-rail-w": `${rightWidth}px`,
+            } as React.CSSProperties
+          }
+        >
+          <IndicatorTray />
+          <Splitter
+            side="left"
+            width={leftWidth}
+            setWidth={setLeftWidth}
+            onDragStart={() => startResize("left")}
+            label={t("app.resize_left")}
+          />
+          <Canvas />
+          <Splitter
+            side="right"
+            width={rightWidth}
+            setWidth={setRightWidth}
+            onDragStart={() => startResize("right")}
+            label={t("app.resize_right")}
+          />
+          <Inspector />
         </main>
-      )}
-      {view === "results" && (
-        <main className="workbench">
-          <ResultView />
-        </main>
-      )}
-      {view === "narrative" && (
-        <main className="workbench">
-          <NarrativeView />
-        </main>
-      )}
-      <StatusBar />
-      <RecoveryDialog />
-      {projectConflict && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true">
-          <div className="modal-card">
-            <h3>{t("project.conflict_title")}</h3>
-            <p>{t("project.conflict_body", { path: baseName(projectConflict.path) })}</p>
-            <div className="modal-actions">
+        {view === "data" && (
+          <main className="workbench">
+            <DataView />
+          </main>
+        )}
+        {view === "results" && (
+          <main className="workbench">
+            <ResultView />
+          </main>
+        )}
+        {view === "narrative" && (
+          <main className="workbench">
+            <NarrativeView />
+          </main>
+        )}
+        <StatusBar />
+        <RecoveryDialog />
+        <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
+        <DiagnosticsDialog open={diagnosticsOpen} onClose={() => setDiagnosticsOpen(false)} />
+        <AppDialog
+          open={confirmNew}
+          onClose={() => setConfirmNew(false)}
+          title={t("project.new_title")}
+          actions={
+            <>
+              <button type="button" className="btn-secondary" onClick={() => setConfirmNew(false)}>
+                {t("project.cancel")}
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => {
+                  setConfirmNew(false);
+                  void saveProject(false).then(() => {
+                    // Only start over when the save went through (not cancelled, no conflict).
+                    const s = useStore.getState();
+                    if (s.projectPath && !s.projectConflict && !s.error) newProject();
+                  });
+                }}
+              >
+                {t("project.new_save_first")}
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => {
+                  setConfirmNew(false);
+                  newProject();
+                }}
+              >
+                {t("project.new_discard")}
+              </button>
+            </>
+          }
+        >
+          <p>{t("project.new_body")}</p>
+        </AppDialog>
+        <AppDialog
+          open={Boolean(projectConflict)}
+          onClose={dismissConflict}
+          title={t("project.conflict_title")}
+          actions={
+            <>
+              <button type="button" className="btn-secondary" onClick={dismissConflict}>
+                {t("project.cancel")}
+              </button>
               <button
                 type="button"
                 className="btn-secondary"
@@ -299,13 +627,12 @@ export function App() {
               <button type="button" className="btn-primary" onClick={() => void saveProject(false, true)}>
                 {t("project.overwrite")}
               </button>
-              <button type="button" className="btn-secondary" onClick={dismissConflict}>
-                {t("project.cancel")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+            </>
+          }
+        >
+          <p>{t("project.conflict_body", { path: projectConflict ? baseName(projectConflict.path) : "" })}</p>
+        </AppDialog>
+      </div>
+    </ThemeProvider>
   );
 }

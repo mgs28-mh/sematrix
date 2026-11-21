@@ -26,8 +26,73 @@ export interface RpcFailure {
 
 export type RpcReply<T = unknown> = { ok: true; result: T } | { ok: false; error: RpcFailure };
 
+/** What a native menu item asks the renderer to do (main -> renderer). */
+export type MenuCommand =
+  | "new-project"
+  | "undo"
+  | "redo"
+  | "diagram-zoom-in"
+  | "diagram-zoom-out"
+  | "diagram-fit"
+  | "open-project"
+  | "save-project"
+  | "save-project-as"
+  | "open-data"
+  | "diagnostics"
+  | "about"
+  | "theme-light"
+  | "theme-dark"
+  | "density-normal"
+  | "density-compact"
+  | "lang-id"
+  | "lang-en";
+
+export type MenuLabel =
+  | "new_project"
+  | "undo"
+  | "redo"
+  | "diagram"
+  | "diagram_zoom_in"
+  | "diagram_zoom_out"
+  | "diagram_fit"
+  | "app_zoom"
+  | "open_project"
+  | "save_project"
+  | "save_project_as"
+  | "open_data"
+  | "quit"
+  | "theme"
+  | "theme_light"
+  | "theme_dark"
+  | "density"
+  | "density_normal"
+  | "density_compact"
+  | "language"
+  | "zoom_reset"
+  | "zoom_in"
+  | "zoom_out"
+  | "fullscreen"
+  | "diagnostics"
+  | "about";
+
+/** The renderer owns the preferences and the translations; main only draws them (renderer -> main). */
+export interface MenuState {
+  theme: "light" | "dark";
+  density: "normal" | "compact";
+  language: "id" | "en";
+  engineReady: boolean;
+  /** Model history, for Edit > Undo/Redo (they act on the model, not on text fields). */
+  canUndo: boolean;
+  canRedo: boolean;
+  /** Diagram zoom only makes sense on the Model screen. */
+  modelView: boolean;
+  labels: Record<MenuLabel, string>;
+}
+
 /** API exposed to the renderer by the preload script. */
 export interface SemoraBridge {
+  setMenuState(state: MenuState): void;
+  onMenuCommand(listener: (command: MenuCommand) => void): () => void;
   call<T = unknown>(method: string, params?: Record<string, unknown>): Promise<RpcReply<T>>;
   onNotification(listener: (notification: RpcNotification) => void): () => void;
   /** .semproj passed on the command line at start (file association), once. */

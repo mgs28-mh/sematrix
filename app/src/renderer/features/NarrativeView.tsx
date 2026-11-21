@@ -1,12 +1,19 @@
 // Chapter IV / Narrative generator view: evaluation summary, editable draft, and DOCX export.
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { IconCheck, IconCopy, IconDownload } from "../components/Icons";
-import { useStore } from "../store";
+import { useStore, variantResults } from "../store";
 
 export function NarrativeView() {
   const { t, i18n } = useTranslation();
-  const results = useStore((s) => s.results);
+  // Chapter IV is written from the variant on the canvas only.
+  const allResults = useStore((s) => s.results);
+  const resultVariants = useStore((s) => s.resultVariants);
+  const activeVariant = useStore((s) => s.activeVariant);
+  const results = useMemo(
+    () => variantResults({ results: allResults, resultVariants, activeVariant }),
+    [allResults, resultVariants, activeVariant],
+  );
   const interpretations = useStore((s) => s.interpretations);
   const evaluateResult = useStore((s) => s.evaluateResult);
   const narrativeText = useStore((s) => s.narrativeText);

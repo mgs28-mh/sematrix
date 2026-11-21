@@ -20,8 +20,9 @@ import type {
   TransformOperation,
   ModerationMethod,
   ModerationSpec,
+  ModelVariant,
 } from "../shared/rpc-types";
-import { type Point, autoLayout, nextFreePosition } from "./lib/layout";
+import { type AlignMode, type Point, alignedLayout, autoLayout, nextFreePosition } from "./lib/layout";
 import { autoGroup, pruneHypotheses, pruneModerations, toModelSpec, uniqueId } from "./lib/model";
 
 declare global {
@@ -29,6 +30,7 @@ declare global {
     semora: SemoraBridge;
     __semoraSmoke?: (dataPath: string, examplePath?: string) => Promise<unknown>;
     __semoraView?: (view: string) => Promise<void>;
+    __semoraTheme?: (theme: "light" | "dark") => void;
   }
 }
 
@@ -53,6 +55,23 @@ interface Snapshot {
   moderations: ModerationSpec[];
   hypotheses: HypothesisSpec[];
   layout: Record<string, Point>;
+}
+
+/** A one-off instruction for the canvas, which owns the zoom (React Flow). */
+export type CanvasCommandKind = "zoom-in" | "zoom-out" | "fit";
+
+const FIRST_VARIANT = "v1";
+
+function blankVariant(): ModelVariant {
+  return {
+    id: FIRST_VARIANT,
+    name: "Model 1",
+    constructs: [],
+    paths: [],
+    moderations: [],
+    hypotheses: [],
+    layout: {},
+  };
 }
 
 export interface RecommendWhatIf {
@@ -128,11 +147,21 @@ interface State {
   resultRevisions: Record<string, number>;
   resultTimes: Record<string, number>;
   selectedConstruct: string | null;
+  /** Every selected construct (Ctrl+click, Shift+drag); selectedConstruct is set only when there is one. */
+  selectedConstructs: string[];
   selectedPath: PathSpec | null;
   editingConstruct: string | null;
   tool: Tool;
   /** Incremented when the canvas should zoom to show the whole model. */
   fitRequest: number;
+  canvasCommand: { kind: CanvasCommandKind; seq: number } | null;
+  /** Model variants of this project; the live model fields hold the active one. */
+  variants: ModelVariant[];
+  activeVariant: string;
+  /** modelRevision each inactive variant had when it was left, so its results show again on return. */
+  variantRevisions: Record<string, number>;
+  /** Which variant each result was calculated from. */
+  resultVariants: Record<string, string>;
   past: Snapshot[];
   future: Snapshot[];
   validation: ValidationReport | null;
@@ -211,9 +240,30 @@ interface State {
   discardRecovery: (key: string) => Promise<void>;
   setView: (view: View) => void;
   dismiss: () => void;
+  newProject: () => void;
+  setConstructSelection: (ids: string[]) => void;
+  alignConstructs: (mode: AlignMode) => void;
+  canvas: (kind: CanvasCommandKind) => void;
+  duplicateVariant: (name: string) => Promise<void>;
+  switchVariant: (id: string) => Promise<void>;
+  renameVariant: (id: string, name: string) => void;
+  removeVariant: (id: string) => Promise<void>;
 }
 
 const HISTORY_LIMIT = 60;
+const jobVariants = new Map<string, string>();
+
+/** Results calculated from the active variant (results from before variants existed count as its own). */
+export function variantResults(state: {
+  results: AnalysisResult[];
+  resultVariants: Record<string, string>;
+  activeVariant: string;
+}): AnalysisResult[] {
+  return state.results.filter(
+    (r) => (state.resultVariants[r.result_id] ?? state.activeVariant) === state.activeVariant,
+  );
+}
+
 const waiters = new Map<string, (result: AnalysisResult | null) => void>();
 const jobRevisions = new Map<string, number>();
 let subscribed = false;
@@ -267,6 +317,16 @@ export const useStore = create<State>((set, get) => {
         moderations: s.moderations,
         hypotheses: s.hypotheses,
         layout: s.layout,
+        // One model: the file stays exactly as before variants existed.
+        ...(s.variants.length > 1
+          ? {
+              variants: s.variants.map((v) => (v.id === s.activeVariant ? { ...v, ...snapshot() } : v)),
+              active_variant: s.activeVariant,
+              result_variants: Object.fromEntries(
+                s.results.map((r) => [r.result_id, s.resultVariants[r.result_id] ?? s.activeVariant]),
+              ),
+            }
+          : {}),
       },
       result_ids: s.results.map((r) => r.result_id),
       narrative: s.narrativeText ? { language: s.narrativeLang, text: s.narrativeText } : null,
@@ -313,6 +373,7 @@ export const useStore = create<State>((set, get) => {
       modelRevision: state.modelRevision + 1,
       selectedConstruct:
         state.selectedConstruct && known.has(state.selectedConstruct) ? state.selectedConstruct : null,
+      selectedConstructs: state.selectedConstructs.filter((id) => known.has(id)),
       selectedPath: null,
       editingConstruct: null,
     }));
@@ -340,8 +401,10 @@ export const useStore = create<State>((set, get) => {
       if (result) {
         const done = result;
         const revision = jobRevisions.get(jobId) ?? -1;
+        const variant = jobVariants.get(jobId) ?? get().activeVariant;
         set((state) => ({
           results: [done, ...state.results],
+          resultVariants: { ...state.resultVariants, [done.result_id]: variant },
           activeResultId: done.result_id,
           resultRevisions: { ...state.resultRevisions, [done.result_id]: revision },
           resultTimes: { ...state.resultTimes, [done.result_id]: Date.now() },
@@ -356,6 +419,7 @@ export const useStore = create<State>((set, get) => {
       else set({ error: { code: error?.code ?? "unknown", message: error?.message ?? "" } });
     }
     jobRevisions.delete(jobId);
+    jobVariants.delete(jobId);
     if (get().job?.id === jobId) set({ job: null });
     waiters.get(jobId)?.(result);
     waiters.delete(jobId);
@@ -397,6 +461,7 @@ export const useStore = create<State>((set, get) => {
         modelRevision: state.modelRevision + 1,
         selectedConstruct:
           state.selectedConstruct && known.has(state.selectedConstruct) ? state.selectedConstruct : null,
+        selectedConstructs: state.selectedConstructs.filter((id) => known.has(id)),
         selectedPath: pathStillThere ? path : null,
       };
     });
@@ -421,10 +486,16 @@ export const useStore = create<State>((set, get) => {
     resultRevisions: {},
     resultTimes: {},
     selectedConstruct: null,
+    selectedConstructs: [],
     selectedPath: null,
     editingConstruct: null,
     tool: "select",
     fitRequest: 0,
+    canvasCommand: null,
+    variants: [blankVariant()],
+    activeVariant: FIRST_VARIANT,
+    variantRevisions: {},
+    resultVariants: {},
     past: [],
     future: [],
     validation: null,
@@ -498,7 +569,14 @@ export const useStore = create<State>((set, get) => {
       }));
       if (!sameColumns) {
         await applyModel([], [], false);
-        set({ past: [], future: [] });
+        // Other variants name columns this data does not have, so one empty model remains.
+        set({
+          past: [],
+          future: [],
+          variants: [blankVariant()],
+          activeVariant: FIRST_VARIANT,
+          variantRevisions: {},
+        });
       }
     },
 
@@ -702,9 +780,31 @@ export const useStore = create<State>((set, get) => {
     },
 
     selectConstruct: (id) =>
-      set((state) => ({ selectedConstruct: id, selectedPath: id ? null : state.selectedPath })),
+      set((state) => ({
+        selectedConstruct: id,
+        selectedConstructs: id ? [id] : [],
+        selectedPath: id ? null : state.selectedPath,
+      })),
+    setConstructSelection: (ids) =>
+      set((state) => ({
+        selectedConstructs: ids,
+        selectedConstruct: ids.length === 1 ? (ids[0] ?? null) : null,
+        selectedPath: ids.length > 0 ? null : state.selectedPath,
+      })),
+    alignConstructs: (mode) => {
+      const { layout, selectedConstructs } = get();
+      const next = alignedLayout(layout, selectedConstructs, mode);
+      if (next === layout) return;
+      remember();
+      set({ layout: next });
+    },
+    canvas: (kind) => set((state) => ({ canvasCommand: { kind, seq: (state.canvasCommand?.seq ?? 0) + 1 } })),
     selectPath: (path) =>
-      set((state) => ({ selectedPath: path, selectedConstruct: path ? null : state.selectedConstruct })),
+      set((state) => ({
+        selectedPath: path,
+        selectedConstruct: path ? null : state.selectedConstruct,
+        selectedConstructs: path ? [] : state.selectedConstructs,
+      })),
     setEditing: (id) => set({ editingConstruct: id }),
     setTool: (tool) => set({ tool }),
 
@@ -738,6 +838,7 @@ export const useStore = create<State>((set, get) => {
       const started = await call<{ job_id: string }>(kind, params);
       if (!started) return null;
       jobRevisions.set(started.job_id, modelRevision);
+      jobVariants.set(started.job_id, get().activeVariant);
       set({ job: { id: started.job_id, kind, fraction: null, etaSeconds: null } });
       return new Promise((resolve) => waiters.set(started.job_id, resolve));
     },
@@ -772,7 +873,7 @@ export const useStore = create<State>((set, get) => {
     },
     setNarrativeText: (text) => set({ narrativeText: text }),
     generateNarrative: async (language, apaStrict = true) => {
-      const { results } = get();
+      const results = variantResults(get());
       if (results.length === 0) return;
       const out = await call<NarrativeResult>("narrative.generate", {
         result_ids: results.map((r) => r.result_id),
@@ -782,7 +883,8 @@ export const useStore = create<State>((set, get) => {
       if (out) set({ narrativeText: out.text, narrativeLang: language });
     },
     exportDocx: async (title) => {
-      const { narrativeText, narrativeLang, results } = get();
+      const { narrativeText, narrativeLang } = get();
+      const results = variantResults(get());
       const path = await window.semora.saveDocxFile();
       if (!path) return;
       const res = await call<{ path: string }>("export.docx", {
@@ -795,7 +897,7 @@ export const useStore = create<State>((set, get) => {
       if (res) set({ notice: "narrative.exported" });
     },
     exportXlsx: async () => {
-      const { results } = get();
+      const results = variantResults(get());
       if (results.length === 0) return;
       const path = await window.semora.saveXlsxFile();
       if (!path) return;
@@ -897,6 +999,22 @@ export const useStore = create<State>((set, get) => {
         revs[r.result_id] = 1;
         times[r.result_id] = Date.now();
       }
+      // Older projects have one model and no variants: that model becomes "Model 1".
+      const savedVariants = loaded.model.variants ?? [];
+      const active =
+        savedVariants.find((v) => v.id === loaded.model.active_variant)?.id ??
+        savedVariants[0]?.id ??
+        FIRST_VARIANT;
+      const variants: ModelVariant[] =
+        savedVariants.length > 0
+          ? savedVariants
+          : [{ ...blankVariant(), ...loaded.model, id: FIRST_VARIANT, name: "Model 1" }];
+      const resultVariants: Record<string, string> = {};
+      for (const r of loaded.results) {
+        resultVariants[r.result_id] = loaded.model.result_variants?.[r.result_id] ?? active;
+      }
+      // Every variant starts at revision 1, the revision its saved results were drawn at.
+      const variantRevisions = Object.fromEntries(variants.map((v) => [v.id, 1]));
       set({
         projectPath: loaded.path,
         projectUuid: loaded.manifest.project_uuid,
@@ -918,6 +1036,10 @@ export const useStore = create<State>((set, get) => {
           loaded.model.layout ?? {},
         ),
         modelRevision: 1,
+        variants,
+        activeVariant: active,
+        variantRevisions,
+        resultVariants,
         results: loaded.results,
         activeResultId: loaded.results[0]?.result_id ?? null,
         resultRevisions: revs,
@@ -927,6 +1049,7 @@ export const useStore = create<State>((set, get) => {
         narrativeText: loaded.narrative?.text ?? "",
         narrativeLang: loaded.narrative?.language === "en" ? "en" : "id",
         selectedConstruct: null,
+        selectedConstructs: [],
         selectedPath: null,
         past: [],
         future: [],
@@ -940,5 +1063,124 @@ export const useStore = create<State>((set, get) => {
     },
     setView: (view) => set({ view }),
     dismiss: () => set({ error: null, notice: null }),
+
+    newProject: () => {
+      // The engine, its versions and the recovery list belong to the session, not to a project.
+      lastAutosave = "";
+      set((state) => ({
+        dataset: null,
+        sourceDataset: null,
+        transforms: [],
+        demographics: null,
+        dataPath: null,
+        constructs: [],
+        paths: [],
+        moderations: [],
+        hypotheses: [],
+        layout: {},
+        modelRevision: state.modelRevision + 1,
+        resultRevisions: {},
+        resultTimes: {},
+        selectedConstruct: null,
+        selectedConstructs: [],
+        selectedPath: null,
+        editingConstruct: null,
+        tool: "select",
+        variants: [blankVariant()],
+        activeVariant: FIRST_VARIANT,
+        variantRevisions: {},
+        resultVariants: {},
+        past: [],
+        future: [],
+        validation: null,
+        results: [],
+        activeResultId: null,
+        interpretations: {},
+        recommendations: {},
+        narrativeText: "",
+        narrativeLang: "id",
+        projectPath: null,
+        projectUuid: null,
+        projectRevision: null,
+        projectConflict: null,
+        autosaveKey: `s-${crypto.randomUUID()}`,
+        view: "data",
+        error: null,
+        notice: "project.created",
+      }));
+    },
+
+    duplicateVariant: async (name) => {
+      const s = get();
+      if (s.job) return;
+      const taken = new Set(s.variants.map((v) => v.id));
+      let n = s.variants.length + 1;
+      while (taken.has(`v${n}`)) n += 1;
+      const id = `v${n}`;
+      const current = snapshot();
+      const fresh = Math.max(s.modelRevision, ...Object.values(s.variantRevisions)) + 1;
+      set({
+        variants: [
+          ...s.variants.map((v) => (v.id === s.activeVariant ? { ...v, ...current } : v)),
+          { id, name: name.trim() || `Model ${n}`, ...current },
+        ],
+        variantRevisions: { ...s.variantRevisions, [s.activeVariant]: s.modelRevision },
+        activeVariant: id,
+        modelRevision: fresh,
+        past: [],
+        future: [],
+      });
+      await validate();
+    },
+
+    switchVariant: async (id) => {
+      const s = get();
+      if (id === s.activeVariant || s.job) return;
+      const target = s.variants.find((v) => v.id === id);
+      if (!target) return;
+      const revisions = { ...s.variantRevisions, [s.activeVariant]: s.modelRevision };
+      const back = revisions[id] ?? Math.max(s.modelRevision, ...Object.values(revisions)) + 1;
+      set({
+        variants: s.variants.map((v) => (v.id === s.activeVariant ? { ...v, ...snapshot() } : v)),
+        variantRevisions: revisions,
+        activeVariant: id,
+        constructs: target.constructs,
+        paths: target.paths,
+        moderations: target.moderations ?? [],
+        hypotheses: target.hypotheses ?? [],
+        layout: withPositions(target.constructs, target.paths, target.layout),
+        modelRevision: back,
+        selectedConstruct: null,
+        selectedConstructs: [],
+        selectedPath: null,
+        editingConstruct: null,
+        past: [],
+        future: [],
+        activeResultId:
+          variantResults({ results: s.results, resultVariants: s.resultVariants, activeVariant: id })[0]
+            ?.result_id ?? s.activeResultId,
+        fitRequest: s.fitRequest + 1,
+      });
+      await validate();
+    },
+
+    renameVariant: (id, name) => {
+      const clean = name.trim();
+      if (!clean) return;
+      set((state) => ({ variants: state.variants.map((v) => (v.id === id ? { ...v, name: clean } : v)) }));
+    },
+
+    removeVariant: async (id) => {
+      const s = get();
+      if (s.variants.length <= 1 || s.job) return;
+      if (id === s.activeVariant) {
+        const other = s.variants.find((v) => v.id !== id);
+        if (other) await get().switchVariant(other.id);
+      }
+      set((state) => {
+        const { [id]: _gone, ...revisions } = state.variantRevisions;
+        return { variants: state.variants.filter((v) => v.id !== id), variantRevisions: revisions };
+      });
+    },
   };
 });

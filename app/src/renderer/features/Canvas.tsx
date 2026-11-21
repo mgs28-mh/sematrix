@@ -26,9 +26,19 @@ import {
   useReactFlow,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { type DragEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type DragEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
+  IconAlign,
+  IconChevronDown,
   IconCursor,
   IconDownload,
   IconFit,
@@ -45,6 +55,7 @@ import { buildDiagramSvg, svgToPngDataUrl } from "../lib/exportDiagram";
 import { formatNumber } from "../lib/format";
 import { type Box, along, centre, outlinePoint } from "../lib/geometry";
 import {
+  type AlignMode,
   CONSTRUCT_H,
   CONSTRUCT_W,
   INDICATOR_H,
@@ -217,6 +228,93 @@ function isTyping(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName);
 }
 
+/** The app's own theme (View > Theme sets data-theme on <html>), not the OS one. */
+function subscribeTheme(onChange: () => void): () => void {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+}
+function readTheme(): "light" | "dark" {
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+}
+
+const ALIGN_GROUPS: AlignMode[][] = [
+  ["left", "center", "right"],
+  ["top", "middle", "bottom"],
+  ["distribute-h", "distribute-v"],
+];
+
+/** Ratakan: line up or space out the selected constructs (Ctrl+click or Shift+drag to select). */
+function AlignMenu({ count }: { count: number }) {
+  const { t } = useTranslation();
+  const align = useStore((s) => s.alignConstructs);
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const first = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    first.current?.focus();
+    const close = (event: MouseEvent) => {
+      if (wrap.current && !wrap.current.contains(event.target as globalThis.Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const enabled = count >= 2;
+  return (
+    <div className="menu-wrap" ref={wrap}>
+      <button
+        className="btn-icon"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        disabled={!enabled}
+        title={enabled ? t("canvas.align_hint", { count }) : t("canvas.align_need")}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <IconAlign />
+        <span className="compact-label">{t("canvas.align")}</span>
+        <IconChevronDown />
+      </button>
+      {open && (
+        <div className="menu menu-left align-menu" role="menu" aria-label={t("canvas.align")}>
+          {ALIGN_GROUPS.map((group, gi) => (
+            <div key={gi} className={gi > 0 ? "menu-group" : undefined}>
+              {group.map((mode, i) => {
+                const needsThree = mode.startsWith("distribute");
+                return (
+                  <button
+                    key={mode}
+                    ref={gi === 0 && i === 0 ? first : undefined}
+                    role="menuitem"
+                    className="menu-item"
+                    disabled={needsThree && count < 3}
+                    onClick={() => {
+                      align(mode);
+                      setOpen(false);
+                    }}
+                  >
+                    <strong>{t(`canvas.align_${mode.replace("-", "_")}`)}</strong>
+                    {needsThree && count < 3 && <span>{t("canvas.align_need_three")}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Flow() {
   const { t } = useTranslation();
   const flow = useReactFlow();
@@ -225,8 +323,13 @@ function Flow() {
   const moderations = useStore((s) => s.moderations);
   const layout = useStore((s) => s.layout);
   const selected = useStore((s) => s.selectedConstruct);
+  const selection = useStore((s) => s.selectedConstructs);
   const selectedPath = useStore((s) => s.selectedPath);
   const results = useStore((s) => s.results);
+  const resultVariants = useStore((s) => s.resultVariants);
+  const activeVariant = useStore((s) => s.activeVariant);
+  const variantCount = useStore((s) => s.variants.length);
+  const canvasCommand = useStore((s) => s.canvasCommand);
   const revisions = useStore((s) => s.resultRevisions);
   const revision = useStore((s) => s.modelRevision);
   const hasData = useStore((s) => s.dataset !== null);
@@ -238,6 +341,7 @@ function Flow() {
   const actions = useStore((s) => s);
   const [showResults, setShowResults] = useState(true);
   const [snap, setSnap] = useState(false);
+  const appTheme = useSyncExternalStore(subscribeTheme, readTheme);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
 
   // Zoom to the whole model when asked (auto-group, tidy up). If the canvas is hidden at that
@@ -252,6 +356,16 @@ function Flow() {
     return () => clearTimeout(timer);
   }, [fitRequest, visible, flow]);
 
+  // Diagram zoom from the View menu or Ctrl+plus/minus/0.
+  const handled = useRef(0);
+  useEffect(() => {
+    if (!visible || !canvasCommand || handled.current === canvasCommand.seq) return;
+    handled.current = canvasCommand.seq;
+    if (canvasCommand.kind === "zoom-in") void flow.zoomIn({ duration: 150 });
+    else if (canvasCommand.kind === "zoom-out") void flow.zoomOut({ duration: 150 });
+    else void flow.fitView({ padding: 0.12, maxZoom: 1.6, duration: 200 });
+  }, [canvasCommand, visible, flow]);
+
   useEffect(() => {
     if (!visible) return;
     const onKey = (event: KeyboardEvent) => {
@@ -263,6 +377,15 @@ function Flow() {
       } else if (event.ctrlKey && (key === "y" || (key === "z" && event.shiftKey))) {
         event.preventDefault();
         void actions.redo();
+      } else if (event.ctrlKey && (key === "=" || key === "+")) {
+        event.preventDefault();
+        actions.canvas("zoom-in");
+      } else if (event.ctrlKey && key === "-") {
+        event.preventDefault();
+        actions.canvas("zoom-out");
+      } else if (event.ctrlKey && key === "0") {
+        event.preventDefault();
+        actions.canvas("fit");
       } else if (!event.ctrlKey && !event.altKey && key === "v") {
         actions.setTool("select");
       } else if (!event.ctrlKey && !event.altKey && key === "j") {
@@ -278,8 +401,17 @@ function Flow() {
   }, [visible, actions]);
 
   const overlay = useMemo(
-    () => buildOverlay(results, (id) => revisions[id] === revision, constructs),
-    [results, revisions, revision, constructs],
+    () =>
+      buildOverlay(
+        results,
+        // Drawn only when the result belongs to this variant and to its current revision.
+        (id) => revisions[id] === revision && (resultVariants[id] ?? activeVariant) === activeVariant,
+        constructs,
+      ),
+    [results, revisions, revision, constructs, resultVariants, activeVariant],
+  );
+  const variantHasResults = results.some(
+    (r) => (resultVariants[r.result_id] ?? activeVariant) === activeVariant,
   );
   const draw = showResults && overlay.source !== null;
 
@@ -292,7 +424,7 @@ function Flow() {
         id: construct.id,
         type: "construct",
         position,
-        selected: construct.id === selected,
+        selected: selection.includes(construct.id),
         width: CONSTRUCT_W,
         height: CONSTRUCT_H,
         data: {
@@ -323,7 +455,7 @@ function Flow() {
       });
     }
     return list;
-  }, [constructs, paths, layout, selected, overlay, draw, dropTarget]);
+  }, [constructs, paths, layout, selection, overlay, draw, dropTarget]);
 
   const edges = useMemo(() => {
     const list: Edge[] = [];
@@ -428,18 +560,24 @@ function Flow() {
 
   const onNodesChange = useCallback(
     (changes: NodeChange[]) => {
+      // Selection changes arrive one node at a time; gather them so Ctrl+click and Shift+drag
+      // build up a multi-selection (used by Ratakan).
+      let picked: string[] | null = null;
       for (const change of changes) {
         if (change.type === "add" || change.type === "replace") continue;
         if (change.id.startsWith("ind:")) continue;
         if (change.type === "position" && change.position) {
           actions.moveConstruct(change.id, change.position);
         } else if (change.type === "select") {
-          if (change.selected) actions.selectConstruct(change.id);
-          else if (useStore.getState().selectedConstruct === change.id) actions.selectConstruct(null);
+          picked ??= [...useStore.getState().selectedConstructs];
+          const at = picked.indexOf(change.id);
+          if (change.selected && at < 0) picked.push(change.id);
+          else if (!change.selected && at >= 0) picked.splice(at, 1);
         } else if (change.type === "remove") {
           void actions.removeConstruct(change.id);
         }
       }
+      if (picked) actions.setConstructSelection(picked);
     },
     [actions],
   );
@@ -606,6 +744,7 @@ function Flow() {
           <IconLayout />
           <span className="compact-label">{t("canvas.tidy")}</span>
         </button>
+        <AlignMenu count={selection.length} />
         <span className="sep" />
         <button
           className="btn-icon-only"
@@ -636,9 +775,9 @@ function Flow() {
         </button>
         <button
           className="btn-icon-only"
-          onClick={() => void flow.fitView({ padding: 0.12, maxZoom: 1.6, duration: 200 })}
+          onClick={() => actions.canvas("fit")}
           disabled={empty}
-          title={t("canvas.fit")}
+          title={`${t("canvas.fit")} (Ctrl+0)`}
           aria-label={t("canvas.fit")}
         >
           <IconFit />
@@ -678,8 +817,11 @@ function Flow() {
         </label>
       </div>
       {tool === "path" && <p className="canvas-note">{t("canvas.path_mode_hint")}</p>}
-      {tool !== "path" && overlay.source === null && results.length > 0 && !empty && (
+      {tool !== "path" && overlay.source === null && !empty && variantHasResults && (
         <p className="canvas-note">{t("canvas.stale")}</p>
+      )}
+      {tool !== "path" && !empty && !variantHasResults && variantCount > 1 && results.length > 0 && (
+        <p className="canvas-note">{t("canvas.variant_not_run")}</p>
       )}
       <ReactFlow
         nodes={nodes}
@@ -707,12 +849,13 @@ function Flow() {
         snapGrid={[16, 16]}
         connectionLineType={ConnectionLineType.Straight}
         deleteKeyCode={["Delete", "Backspace"]}
-        colorMode="system"
+        colorMode={appTheme}
         minZoom={0.2}
         maxZoom={2.5}
         proOptions={{ hideAttribution: true }}
       >
-        <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} />
+        {/* Plain paper like a journal figure; the dots appear only while snapping, on the same 16px grid. */}
+        {snap && <Background variant={BackgroundVariant.Dots} gap={16} size={1.2} />}
         <Controls showInteractive={false} position="bottom-right" />
       </ReactFlow>
       {empty && (

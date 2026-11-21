@@ -116,3 +116,48 @@ export function nextFreePosition(layout: Record<string, Point>): Point {
   if (points.length === 0) return { x: 180, y: 120 };
   return { x: 180, y: Math.max(...points.map((p) => p.y)) + CONSTRUCT_H + 90 };
 }
+
+/** Arranging several selected constructs on the canvas (Model > Ratakan). */
+export type AlignMode =
+  "left" | "center" | "right" | "top" | "middle" | "bottom" | "distribute-h" | "distribute-v";
+
+/** Same-size construct nodes, so aligning by their top-left corner aligns them exactly. */
+export function alignedLayout(
+  layout: Record<string, Point>,
+  ids: string[],
+  mode: AlignMode,
+): Record<string, Point> {
+  const points = ids.map((id) => ({ id, p: layout[id] })).filter((e): e is { id: string; p: Point } => !!e.p);
+  if (points.length < 2) return layout;
+  const xs = points.map((e) => e.p.x);
+  const ys = points.map((e) => e.p.y);
+  const next = { ...layout };
+  const place = (id: string, p: Point) => {
+    next[id] = p;
+  };
+  if (mode === "distribute-h" || mode === "distribute-v") {
+    if (points.length < 3) return layout;
+    const axis = mode === "distribute-h" ? "x" : "y";
+    const along = points.map((e) => e.p[axis]).sort((a, b) => a - b);
+    const sorted = [...points].sort((a, b) => a.p[axis] - b.p[axis]);
+    const first = along[0] ?? 0;
+    const step = ((along[along.length - 1] ?? first) - first) / (sorted.length - 1);
+    sorted.forEach((e, i) => place(e.id, { ...e.p, [axis]: first + step * i }));
+    return next;
+  }
+  const target =
+    mode === "left"
+      ? Math.min(...xs)
+      : mode === "right"
+        ? Math.max(...xs)
+        : mode === "center"
+          ? (Math.min(...xs) + Math.max(...xs)) / 2
+          : mode === "top"
+            ? Math.min(...ys)
+            : mode === "bottom"
+              ? Math.max(...ys)
+              : (Math.min(...ys) + Math.max(...ys)) / 2;
+  const horizontal = mode === "left" || mode === "center" || mode === "right";
+  for (const e of points) place(e.id, horizontal ? { ...e.p, x: target } : { ...e.p, y: target });
+  return next;
+}

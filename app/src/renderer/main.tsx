@@ -124,6 +124,42 @@ window.__semoraSmoke = async (dataPath: string, examplePath = "") => {
       );
     await store().openProject(projectPath);
   }
+  // Model variants: duplicate, change the copy, switch back and forth, survive save + open.
+  store().setView("model");
+  const pathsInOriginal = store().paths.length;
+  const originalVariant = store().activeVariant;
+  await store().duplicateVariant("Smoke tanpa COMP->CUSL");
+  const copyVariant = store().activeVariant;
+  await store().removePath("COMP", "CUSL");
+  await store().switchVariant(originalVariant);
+  if (store().paths.length !== pathsInOriginal)
+    throw new Error(`variants: original has ${store().paths.length}/${pathsInOriginal} paths`);
+  // Back on the original, its earlier results are drawn again.
+  for (let waited = 0; waited < 8000 && readLabels().length < 14; waited += 200) await pause(200);
+  if (readLabels().length === 0) throw new Error("variants: original lost its numbers on the canvas");
+  await store().switchVariant(copyVariant);
+  if (store().paths.length !== pathsInOriginal - 1) throw new Error("variants: copy lost its change");
+  await store().saveProject(false);
+  await store().openProject(projectPath);
+  const reopened = store();
+  if (reopened.variants.length !== 2 || reopened.activeVariant !== copyVariant)
+    throw new Error(
+      `variants: reopened ${reopened.variants.length} variants, active ${reopened.activeVariant}`,
+    );
+  await store().removeVariant(copyVariant);
+  if (store().variants.length !== 1 || store().paths.length !== pathsInOriginal)
+    throw new Error("variants: delete did not return to the original model");
+  // Align: two constructs to the same left edge, then undo puts them back.
+  const beforeAlign = { ...store().layout };
+  store().setConstructSelection(["COMP", "LIKE"]);
+  store().alignConstructs("left");
+  const aligned = store().layout;
+  if (aligned.COMP?.x !== aligned.LIKE?.x) throw new Error("align: COMP and LIKE not on one edge");
+  await store().undo();
+  if (store().layout.COMP?.x !== beforeAlign.COMP?.x || store().layout.LIKE?.x !== beforeAlign.LIKE?.x)
+    throw new Error("align: undo did not restore the layout");
+  store().setConstructSelection([]);
+  const variantsChecked = true;
   // Leave the canvas on screen for the screenshot, with fresh numbers.
   const rerun = await store().run("pls.run");
   if (!rerun) throw new Error("re-run failed");
@@ -145,6 +181,7 @@ window.__semoraSmoke = async (dataPath: string, examplePath = "") => {
     narrativeChars,
     projectSaved: projectPath,
     exampleConstructs,
+    variantsChecked,
     edgeLabels,
     r2OnCanvas,
     nodesOnCanvas,

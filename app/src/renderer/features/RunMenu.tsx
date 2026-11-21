@@ -5,7 +5,8 @@ import type { JobKind } from "../../shared/rpc-types";
 import { IconChevronDown, IconPlay } from "../components/Icons";
 import { useStore } from "../store";
 
-export function RunMenu() {
+/** `prominent`: filled on the screens where calculating is the next step, outlined elsewhere. */
+export function RunMenu({ prominent = true }: { prominent?: boolean }) {
   const { t } = useTranslation();
   const dataset = useStore((s) => s.dataset);
   const constructs = useStore((s) => s.constructs);
@@ -63,7 +64,7 @@ export function RunMenu() {
   return (
     <div className="menu-wrap" ref={wrap}>
       <button
-        className="primary btn-icon"
+        className={prominent ? "primary btn-icon" : "btn-icon"}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
@@ -173,7 +174,7 @@ export function RunMenu() {
                 {t("run.group_levels")}
                 <input
                   type="text"
-                  placeholder="e.g. 1, 2"
+                  placeholder={t("run.group_levels_placeholder")}
                   value={groupLevels}
                   onChange={(e) => setGroupLevels(e.target.value)}
                 />

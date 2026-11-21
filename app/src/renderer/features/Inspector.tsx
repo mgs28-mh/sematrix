@@ -2,12 +2,24 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ConstructMode, ModerationMethod } from "../../shared/rpc-types";
+import { AppDialog } from "../components/AppDialog";
 import { IconTrash, IconX } from "../components/Icons";
 import { formatNumber } from "../lib/format";
 import { interactionTerm } from "../lib/model";
 import { HypothesesEditor } from "./HypothesesEditor";
 import { buildOverlay, isSignificant, pathKey } from "../lib/overlay";
-import { useStore } from "../store";
+import { useStore, variantResults } from "../store";
+
+/** Results of the variant on the canvas; other variants' numbers never mark this one's paths. */
+function useActiveVariantResults() {
+  const all = useStore((s) => s.results);
+  const resultVariants = useStore((s) => s.resultVariants);
+  const activeVariant = useStore((s) => s.activeVariant);
+  return useMemo(
+    () => variantResults({ results: all, resultVariants, activeVariant }),
+    [all, resultVariants, activeVariant],
+  );
+}
 
 const MODES: ConstructMode[] = ["reflective", "formative", "single_item"];
 const MODERATION_METHODS: ModerationMethod[] = ["two_stage", "product_indicator", "orthogonal"];
@@ -19,7 +31,7 @@ function Moderators({ from, to }: { from: string; to: string }) {
   const moderations = useStore((s) => s.moderations);
   const addModeration = useStore((s) => s.addModeration);
   const removeModeration = useStore((s) => s.removeModeration);
-  const results = useStore((s) => s.results);
+  const results = useActiveVariantResults();
   const revisions = useStore((s) => s.resultRevisions);
   const revision = useStore((s) => s.modelRevision);
   const overlay = useMemo(
@@ -154,7 +166,7 @@ function ConstructEditor({ id }: { id: string }) {
     <section className="rail-block">
       <div className="rail-head">
         <h2>{t("inspector.construct")}</h2>
-        <span className={endogenous ? "badge teal" : "badge indigo"}>
+        <span className={"badge muted"}>
           {endogenous ? t("inspector.role_endogenous") : t("inspector.role_exogenous")}
         </span>
       </div>
@@ -230,7 +242,7 @@ function ConstructEditor({ id }: { id: string }) {
 
 function PathInfo({ from, to }: { from: string; to: string }) {
   const { t } = useTranslation();
-  const results = useStore((s) => s.results);
+  const results = useActiveVariantResults();
   const revisions = useStore((s) => s.resultRevisions);
   const revision = useStore((s) => s.modelRevision);
   const constructs = useStore((s) => s.constructs);
@@ -257,7 +269,7 @@ function PathInfo({ from, to }: { from: string; to: string }) {
               <dd>{formatNumber(found.p)}</dd>
               <dt>{t("inspector.significance")}</dt>
               <dd>
-                <span className={significant ? "badge teal" : "badge muted"}>
+                <span className={significant ? "badge pen" : "badge muted"}>
                   {significant
                     ? t("inspector.sig_yes", { alpha: overlay.alpha })
                     : t("inspector.sig_no", { alpha: overlay.alpha })}
@@ -309,7 +321,7 @@ function ModelSummary() {
             <button className="bare row-button" onClick={() => select(construct.id)}>
               <strong>{construct.id}</strong>
               <span className="quiet">
-                {t(`model.mode.${construct.mode}`)} · {construct.indicators.length}
+                {t(`model.mode.${construct.mode}`)}, {construct.indicators.length}
               </span>
             </button>
           </li>
@@ -318,6 +330,102 @@ function ModelSummary() {
       <p className="quiet">{t("inspector.paths_count", { count: paths.length })}</p>
       <HypothesesEditor />
       <button onClick={() => void clear([], [])}>{t("inspector.clear")}</button>
+    </section>
+  );
+}
+
+/**
+ * Model variants: alternative models in one project (e.g. with and without a path), each with
+ * its own results. Duplicate the current one, then edit the copy on the canvas.
+ */
+function VariantPanel() {
+  const { t } = useTranslation();
+  const variants = useStore((s) => s.variants);
+  const active = useStore((s) => s.activeVariant);
+  const busy = useStore((s) => s.job !== null);
+  const duplicate = useStore((s) => s.duplicateVariant);
+  const switchVariant = useStore((s) => s.switchVariant);
+  const rename = useStore((s) => s.renameVariant);
+  const remove = useStore((s) => s.removeVariant);
+  const [draft, setDraft] = useState<string | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const current = variants.find((v) => v.id === active);
+
+  function commit() {
+    if (draft !== null) rename(active, draft);
+    setDraft(null);
+  }
+
+  return (
+    <section className="rail-block">
+      <div className="rail-head">
+        <h2>{t("variants.heading")}</h2>
+      </div>
+      {variants.length > 1 && (
+        <label className="field">
+          <span>{t("variants.active")}</span>
+          <select value={active} disabled={busy} onChange={(e) => void switchVariant(e.target.value)}>
+            {variants.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <label className="field">
+        <span>{t("variants.name")}</span>
+        <input
+          type="text"
+          value={draft ?? current?.name ?? ""}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") commit();
+            else if (e.key === "Escape") setDraft(null);
+          }}
+        />
+      </label>
+      <div className="variant-actions">
+        <button
+          type="button"
+          className="btn-secondary"
+          disabled={busy}
+          onClick={() => void duplicate(t("variants.copy_name", { name: current?.name ?? "" }))}
+        >
+          {t("variants.duplicate")}
+        </button>
+        {variants.length > 1 && (
+          <button type="button" className="danger" disabled={busy} onClick={() => setConfirmRemove(true)}>
+            {t("variants.remove")}
+          </button>
+        )}
+      </div>
+      {variants.length === 1 && <p className="quiet">{t("variants.hint")}</p>}
+      <AppDialog
+        open={confirmRemove}
+        onClose={() => setConfirmRemove(false)}
+        title={t("variants.remove_title", { name: current?.name ?? "" })}
+        actions={
+          <>
+            <button type="button" className="btn-secondary" onClick={() => setConfirmRemove(false)}>
+              {t("project.cancel")}
+            </button>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => {
+                setConfirmRemove(false);
+                void remove(active);
+              }}
+            >
+              {t("variants.remove")}
+            </button>
+          </>
+        }
+      >
+        <p>{t("variants.remove_body")}</p>
+      </AppDialog>
     </section>
   );
 }
@@ -334,7 +442,10 @@ export function Inspector() {
       ) : path ? (
         <PathInfo from={path.from} to={path.to} />
       ) : (
-        <ModelSummary />
+        <>
+          <VariantPanel />
+          <ModelSummary />
+        </>
       )}
     </aside>
   );

@@ -166,7 +166,7 @@ export function DataView() {
                   <td className="row-num">{offset + idx + 1}</td>
                   {row.map((cell, j) => (
                     <td key={j} className={cell === null ? "missing" : ""}>
-                      {cell === null ? "—" : String(cell)}
+                      {cell === null ? t("data.missing_cell") : String(cell)}
                     </td>
                   ))}
                 </tr>

@@ -1,5 +1,6 @@
-import { useState } from "react";
+// Help > About SEMora: versions, R package citations, third-party licenses.
 import { useTranslation } from "react-i18next";
+import { AppDialog } from "../components/AppDialog";
 import { useStore } from "../store";
 
 const CITATIONS = [
@@ -11,55 +12,50 @@ const CITATIONS = [
 
 const LICENSES = [
   "SEMora UI & Orchestrator: MIT / Proprietary project workspace",
-  "Electron, React, @xyflow/react, Zustand, i18next, Apache ECharts: MIT / Apache-2.0",
+  "IBM Plex Sans & Literata fonts: SIL Open Font License 1.1 (OFL-1.1)",
+  "Electron, React, @mui/material, @mui/icons-material, @xyflow/react, Zustand, i18next, Apache ECharts: MIT / Apache-2.0",
   "Python, pandas, numpy, pyarrow, python-docx, openpyxl, PyYAML: BSD / PSF / MIT",
   "R runtime, seminr, cSEM, lavaan, semTools: GPL-2 / GPL-3",
 ];
 
-export function AboutButton() {
+export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
   const hello = useStore((s) => s.hello);
   const updateInfo = useStore((s) => s.updateInfo);
 
   return (
-    <>
-      <button type="button" className="btn-icon" onClick={() => setOpen(true)}>
-        <span>{t("about.button")}</span>
-      </button>
-      {open && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true">
-          <div className="modal-card">
-            <h3>SEMora {hello?.app_version ?? ""}</h3>
-            <p className="muted">
-              {t("about.r_version")}: {hello?.r_version ?? "-"}
-            </p>
-            {updateInfo?.available && (
-              <p className="problem">
-                {t("about.update_available", { version: updateInfo.latest_version ?? "" })}{" "}
-                {updateInfo.notes ? `(${updateInfo.notes})` : ""}
-              </p>
-            )}
-            <h4>{t("about.citations")}</h4>
-            <ul className="about-list">
-              {CITATIONS.map((c) => (
-                <li key={c}>{c}</li>
-              ))}
-            </ul>
-            <h4>{t("about.licenses")}</h4>
-            <ul className="about-list">
-              {LICENSES.map((l) => (
-                <li key={l}>{l}</li>
-              ))}
-            </ul>
-            <div className="modal-actions">
-              <button type="button" className="btn-primary" onClick={() => setOpen(false)}>
-                {t("about.close")}
-              </button>
-            </div>
-          </div>
-        </div>
+    <AppDialog
+      open={open}
+      onClose={onClose}
+      wide
+      title={`SEMora ${hello?.app_version ?? ""}`}
+      actions={
+        <button type="button" className="btn-primary" onClick={onClose}>
+          {t("about.close")}
+        </button>
+      }
+    >
+      <p className="quiet">
+        {t("about.r_version")}: {hello?.r_version ?? "-"}
+      </p>
+      {updateInfo?.available && (
+        <p className="problem">
+          {t("about.update_available", { version: updateInfo.latest_version ?? "" })}{" "}
+          {updateInfo.notes ? `(${updateInfo.notes})` : ""}
+        </p>
       )}
-    </>
+      <h3>{t("about.citations")}</h3>
+      <ul className="about-list">
+        {CITATIONS.map((c) => (
+          <li key={c}>{c}</li>
+        ))}
+      </ul>
+      <h3>{t("about.licenses")}</h3>
+      <ul className="about-list">
+        {LICENSES.map((l) => (
+          <li key={l}>{l}</li>
+        ))}
+      </ul>
+    </AppDialog>
   );
 }
