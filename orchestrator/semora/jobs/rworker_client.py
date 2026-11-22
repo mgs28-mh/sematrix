@@ -72,13 +72,19 @@ class RWorker:
         self,
         fn: str,
         args: dict[str, Any],
-        timeout: float = 1800.0,
+        timeout: float | None = None,
         on_progress: Callable[[dict[str, Any]], None] | None = None,
     ) -> dict[str, Any]:
         """Send one request and wait for its result. Raises RWorkerError on error or timeout.
 
         `timeout` is the longest silence allowed; every progress message restarts it.
         """
+        if timeout is None:
+            raw_timeout = os.environ.get("SEMORA_JOB_TIMEOUT", "")
+            try:
+                timeout = float(raw_timeout) if raw_timeout else 1800.0
+            except ValueError:
+                timeout = 1800.0
         proc = self._require_proc()
         self._next_id += 1
         request_id = self._next_id

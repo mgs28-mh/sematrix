@@ -80,8 +80,8 @@ export function TransformPanel() {
     <aside className="transform-panel">
       <h2>{t("transform.transform")}</h2>
 
-      <section>
-        <h3 title={t("transform.reverse_hint")}>{t("transform.reverse")}</h3>
+      <details>
+        <summary title={t("transform.reverse_hint")}>{t("transform.reverse")}</summary>
         <ColumnPicker
           label={t("transform.columns")}
           options={numeric}
@@ -110,11 +110,12 @@ export function TransformPanel() {
           </button>
         </div>
         <p className="quiet">{t("transform.reverse_hint")}</p>
-      </section>
+      </details>
 
-      <section>
-        <h3>{t("transform.compute")}</h3>
+      <details>
+        <summary>{t("transform.compute")}</summary>
         <input
+          aria-label={t("transform.compute_name")}
           placeholder={t("transform.compute_name")}
           value={scoreName}
           onChange={(e) => setScoreName(e.target.value)}
@@ -126,7 +127,11 @@ export function TransformPanel() {
           onChange={setScoreCols}
         />
         <div className="transform-row">
-          <select value={fn} onChange={(e) => setFn(e.target.value === "sum" ? "sum" : "mean")}>
+          <select
+            aria-label={t("transform.compute")}
+            value={fn}
+            onChange={(e) => setFn(e.target.value === "sum" ? "sum" : "mean")}
+          >
             <option value="mean">{t("transform.fn_mean")}</option>
             <option value="sum">{t("transform.fn_sum")}</option>
           </select>
@@ -141,7 +146,7 @@ export function TransformPanel() {
             {t("transform.apply")}
           </button>
         </div>
-      </section>
+      </details>
 
       <section>
         <h3>{t("transform.steps")}</h3>
@@ -167,8 +172,8 @@ export function TransformPanel() {
         </div>
       </section>
 
-      <section>
-        <h3>{t("transform.demographics")}</h3>
+      <details>
+        <summary>{t("transform.demographics")}</summary>
         <ColumnPicker
           label={t("transform.demographics")}
           options={dataset.columns.map((c) => c.name)}
@@ -176,7 +181,7 @@ export function TransformPanel() {
           onChange={setDemographics}
         />
         <p className="quiet">{t("transform.demographics_hint")}</p>
-      </section>
+      </details>
     </aside>
   );
 }

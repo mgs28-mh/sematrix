@@ -19,25 +19,18 @@ import { DiagnosticsDialog } from "./features/DiagnosticsDialog";
 import { IndicatorTray } from "./features/IndicatorTray";
 import { Inspector } from "./features/Inspector";
 import { NarrativeView } from "./features/NarrativeView";
+import { QuestionDialog } from "./features/QuestionDialog";
 import { RecoveryDialog } from "./features/RecoveryDialog";
 import { ResultView } from "./features/ResultView";
 import { RunMenu } from "./features/RunMenu";
+import { SampleSizeDialog } from "./features/SampleSizeDialog";
+import { StartView } from "./features/StartView";
+import { useCurrentResults } from "./hooks";
 import { formatDuration } from "./lib/format";
-import { useStore } from "./store";
-
-const KIND_NAME = {
-  "pls.run": "PLS Algorithm",
-  "pls.bootstrap": "Bootstrapping",
-  "pls.predict": "PLSpredict",
-  "pls.plsc": "PLSc Algorithm",
-  "pls.plsc_bootstrap": "PLSc Bootstrapping",
-  "pls.mga": "MGA & MICOM",
-  "pls.redundancy": "Redundancy Analysis",
-  "pls.cvpat": "CVPAT",
-  "cb.run": "CB-SEM (lavaan)",
-  "cb.invariance": "CB Invariance",
-  "data.describe": "Descriptives",
-} as const;
+import { KIND_NAME } from "./lib/kinds";
+import { type StepState, stepStates } from "./lib/steps";
+import { draftIsStale } from "./narrative";
+import { type View, useStore } from "./store";
 
 function baseName(filePath: string): string {
   const parts = filePath.split(/[\\/]/);
@@ -79,12 +72,16 @@ const MENU_LABELS: MenuLabel[] = [
   "zoom_in",
   "zoom_out",
   "fullscreen",
+  "sample_size",
   "diagnostics",
   "about",
 ];
 
 const RAIL_LIMITS = { left: [180, 400], right: [220, 440] } as const;
 const RAIL_STEP = 16;
+const PANEL_KEY = "semora-model-panel";
+/** Below this the model panel starts closed. */
+const WIDE_PX = 1280;
 
 function readPref(key: string): string | null {
   try {
@@ -102,6 +99,27 @@ function writePref(key: string, value: string): void {
   }
 }
 
+const STEPS: { id: View; Icon: typeof IconTable }[] = [
+  { id: "data", Icon: IconDatabase },
+  { id: "model", Icon: IconDiagram },
+  { id: "results", Icon: IconTable },
+  { id: "narrative", Icon: IconFileText },
+];
+const STEP_SYMBOL: Record<StepState, string> = { todo: "", done: "✓", problem: "!", outdated: "!" };
+
+/** Where a step stands: a mark for the eye, words for a screen reader. */
+function StepMark({ state, label }: { state: StepState; label: string }) {
+  if (state === "todo") return null;
+  return (
+    <>
+      <span className={`step-mark ${state}`} aria-hidden="true">
+        {STEP_SYMBOL[state]}
+      </span>
+      <span className="visually-hidden">{label}</span>
+    </>
+  );
+}
+
 /**
  * The top bar holds only the work: the document, the four steps, and Hitung. Theme, density,
  * language, diagnostics and About live in the native View and Help menus.
@@ -116,6 +134,34 @@ function TopBar() {
   const setView = useStore((s) => s.setView);
   const resultCount = useStore((s) => s.results.length);
   const saveProject = useStore((s) => s.saveProject);
+  const modelValid = useStore((s) => (s.constructs.length === 0 ? null : (s.validation?.valid ?? null)));
+  const current = useCurrentResults();
+  const hasDraft = useStore((s) => s.narrativeText !== "");
+  const draftStale = useStore((s) =>
+    draftIsStale(
+      s,
+      current.map((r) => r.result_id),
+    ),
+  );
+  const steps = stepStates({
+    hasData: dataset !== null,
+    modelValid,
+    resultCount,
+    currentCount: current.length,
+    hasDraft,
+    draftStale,
+  });
+
+  function moveBetweenSteps(event: ReactKeyboardEvent<HTMLDivElement>) {
+    const move = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+    if (move === 0) return;
+    event.preventDefault();
+    const at = (STEPS.findIndex((step) => step.id === view) + move + STEPS.length) % STEPS.length;
+    const next = STEPS[at];
+    if (!next) return;
+    setView(next.id);
+    event.currentTarget.querySelectorAll<HTMLButtonElement>("button")[at]?.focus();
+  }
 
   return (
     <header className="topbar">
@@ -159,24 +205,21 @@ function TopBar() {
           <span>{dataset ? t("data.change") : t("data.open")}</span>
         </button>
       </div>
-      <div className="switch" role="tablist">
-        <button role="tab" aria-selected={view === "data"} onClick={() => setView("data")}>
-          <IconDatabase />
-          <span>{t("view.data")}</span>
-        </button>
-        <button role="tab" aria-selected={view === "model"} onClick={() => setView("model")}>
-          <IconDiagram />
-          <span>{t("view.model")}</span>
-        </button>
-        <button role="tab" aria-selected={view === "results"} onClick={() => setView("results")}>
-          <IconTable />
-          <span>{t("view.results")}</span>
-          {resultCount > 0 && <span className="count">{resultCount}</span>}
-        </button>
-        <button role="tab" aria-selected={view === "narrative"} onClick={() => setView("narrative")}>
-          <IconFileText />
-          <span>{t("view.narrative")}</span>
-        </button>
+      <div className="switch" role="tablist" aria-label={t("steps.label")} onKeyDown={moveBetweenSteps}>
+        {STEPS.map(({ id, Icon }) => (
+          <button
+            key={id}
+            role="tab"
+            aria-selected={view === id}
+            tabIndex={view === id ? 0 : -1}
+            title={t(`steps.${id}.${steps[id]}`)}
+            onClick={() => setView(id)}
+          >
+            <Icon />
+            <span>{t(`view.${id}`)}</span>
+            <StepMark state={steps[id]} label={t(`steps.${id}.${steps[id]}`)} />
+          </button>
+        ))}
       </div>
       <span className="grow" />
       {/* One filled button per screen: Buka data before any data, then Hitung on Data and Model, Ekspor DOCX on Bab IV. */}
@@ -230,7 +273,7 @@ function Splitter({
   );
 }
 
-function StatusBar() {
+function StatusBar({ dirty }: { dirty: boolean }) {
   const { t } = useTranslation();
   const engine = useStore((s) => s.engine);
   const hello = useStore((s) => s.hello);
@@ -240,6 +283,7 @@ function StatusBar() {
   const constructs = useStore((s) => s.constructs.length);
   const paths = useStore((s) => s.paths.length);
   const projectPath = useStore((s) => s.projectPath);
+  const hasWork = useStore((s) => s.dataset !== null || s.constructs.length > 0);
   const issue = validation && !validation.valid ? validation.errors[0] : null;
   const percent = job?.fraction != null ? Math.round(job.fraction * 100) : null;
 
@@ -255,6 +299,11 @@ function StatusBar() {
       {projectPath && (
         <span className="quiet" title={projectPath}>
           {baseName(projectPath)}
+        </span>
+      )}
+      {hasWork && (
+        <span className={dirty ? "status-save unsaved" : "status-save"}>
+          {t(dirty ? "project.unsaved" : "project.all_saved")}
         </span>
       )}
       {job && (
@@ -305,18 +354,47 @@ export function App() {
   const [compact, setCompact] = useState<boolean>(() => readPref("semora-density") === "compact");
   const [aboutOpen, setAboutOpen] = useState(false);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
-  const [confirmNew, setConfirmNew] = useState(false);
+  const dirty = useStore((s) => s.isDirty());
+  const busy = useStore((s) => s.job !== null);
+  const documentPath = useStore((s) => s.projectPath ?? s.dataset?.file ?? "");
+  const engineFailed = useStore((s) => s.engine === "failed");
+  const restartEngine = useStore((s) => s.restartEngine);
+  const requestClose = useStore((s) => s.requestClose);
   const canUndo = useStore((s) => s.past.length > 0);
   const canRedo = useStore((s) => s.future.length > 0);
-  const newProject = useStore((s) => s.newProject);
 
-  /** File > Proyek baru: ask first when something is open, since unsaved work would be dropped. */
-  const askNewProject = useCallback(() => {
-    const s = useStore.getState();
-    if (s.engine !== "ready" || s.job) return;
-    if (s.dataset || s.constructs.length > 0 || s.results.length > 0) setConfirmNew(true);
-    else s.newProject();
+  const blank = useStore((s) => !s.dataset && s.constructs.length === 0 && s.results.length === 0);
+  // On a narrow window the model panel starts closed and opens for whatever is selected (docs/19 §3.3).
+  const selectedOnCanvas = useStore((s) => s.selectedConstruct !== null || s.selectedPath !== null);
+  const [wide, setWide] = useState(() => window.innerWidth >= WIDE_PX);
+  useEffect(() => {
+    const onResize = () => setWide(window.innerWidth >= WIDE_PX);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
   }, []);
+  // The user's choice is kept per width: closing it on a laptop leaves it open on a monitor.
+  const [panelChoice, setPanelChoice] = useState(() => ({
+    wide: readPref(`${PANEL_KEY}-wide`) !== "0",
+    narrow: readPref(`${PANEL_KEY}-narrow`) === "1",
+  }));
+  const panelWidth = wide ? "wide" : "narrow";
+  const setPanelOpen = (open: boolean) => {
+    setPanelChoice((now) => ({ ...now, [panelWidth]: open }));
+    writePref(`${PANEL_KEY}-${panelWidth}`, open ? "1" : "0");
+  };
+  const showRight = panelChoice[panelWidth] || selectedOnCanvas;
+
+  // The canvas changed width: show the whole model again (it waits while the canvas is hidden).
+  const canvasShape = `${showRight}:${wide}`;
+  const lastShape = useRef(canvasShape);
+  useEffect(() => {
+    if (lastShape.current === canvasShape) return;
+    lastShape.current = canvasShape;
+    useStore.setState((s) => ({ fitRequest: s.fitRequest + 1 }));
+  }, [canvasShape]);
+  const [sampleOpen, setSampleOpen] = useState(false);
+
+  const askNewProject = useCallback(() => void useStore.getState().requestNewProject(), []);
   const [leftWidth, setLeftWidth] = useState(244);
   const [rightWidth, setRightWidth] = useState(276);
   const draggingRef = useRef<"left" | "right" | null>(null);
@@ -430,6 +508,9 @@ export function App() {
           case "open-data":
             if (ready) void pickAndImportData();
             break;
+          case "sample-size":
+            setSampleOpen(true);
+            break;
           case "diagnostics":
             setDiagnosticsOpen(true);
             break;
@@ -463,6 +544,13 @@ export function App() {
     void init();
   }, [init]);
 
+  // Main cannot wait for an answer when the window closes, so it is told in advance.
+  useEffect(() => {
+    window.semora.setDocumentState({ dirty, busy, name: baseName(documentPath) });
+  }, [dirty, busy, documentPath]);
+
+  useEffect(() => window.semora.onCloseRequest(() => void requestClose()), [requestClose]);
+
   // .semproj opened from Explorer (NSIS file association).
   useEffect(() => {
     if (!engineReady) return;
@@ -489,7 +577,15 @@ export function App() {
   return (
     <div className="app">
       <TopBar />
-      {(error || notice) && (
+      {engineFailed && (
+        <div className="alert problem" role="alert">
+          <span>{t("app.engine_stopped")}</span>
+          <button className="btn-secondary" onClick={() => void restartEngine()}>
+            {t("app.engine_restart")}
+          </button>
+        </div>
+      )}
+      {(notice || (error && !engineFailed)) && (
         <div className={error ? "alert problem" : "alert"} role="alert">
           <span>
             {error
@@ -501,9 +597,16 @@ export function App() {
           </button>
         </div>
       )}
+      {blank && (
+        <main className="workbench">
+          <StartView />
+        </main>
+      )}
       {/* The canvas stays mounted so zoom and pan survive a visit to other tabs. */}
       <main
-        className={view === "model" ? "workbench" : "workbench hidden"}
+        className={["workbench", view === "model" && !blank ? "" : "hidden", showRight ? "" : "right-closed"]
+          .filter(Boolean)
+          .join(" ")}
         style={
           {
             "--left-rail-w": `${leftWidth}px`,
@@ -520,72 +623,55 @@ export function App() {
           label={t("app.resize_left")}
         />
         <Canvas />
-        <Splitter
-          side="right"
-          width={rightWidth}
-          setWidth={setRightWidth}
-          onDragStart={() => startResize("right")}
-          label={t("app.resize_right")}
-        />
-        <Inspector />
+        {showRight ? (
+          <>
+            <Splitter
+              side="right"
+              width={rightWidth}
+              setWidth={setRightWidth}
+              onDragStart={() => startResize("right")}
+              label={t("app.resize_right")}
+            />
+            <div className="inspector-slot">
+              {!selectedOnCanvas && (
+                <button
+                  className="bare panel-toggle"
+                  aria-expanded="true"
+                  onClick={() => setPanelOpen(false)}
+                >
+                  {t("app.panel_hide")}
+                </button>
+              )}
+              <Inspector />
+            </div>
+          </>
+        ) : (
+          <button className="bare panel-tab" aria-expanded="false" onClick={() => setPanelOpen(true)}>
+            {t("app.panel_show")}
+          </button>
+        )}
       </main>
-      {view === "data" && (
+      {!blank && view === "data" && (
         <main className="workbench">
           <DataView />
         </main>
       )}
-      {view === "results" && (
+      {!blank && view === "results" && (
         <main className="workbench">
           <ResultView />
         </main>
       )}
-      {view === "narrative" && (
+      {!blank && view === "narrative" && (
         <main className="workbench">
           <NarrativeView />
         </main>
       )}
-      <StatusBar />
+      <StatusBar dirty={dirty} />
       <RecoveryDialog />
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
       <DiagnosticsDialog open={diagnosticsOpen} onClose={() => setDiagnosticsOpen(false)} />
-      <AppDialog
-        open={confirmNew}
-        onClose={() => setConfirmNew(false)}
-        title={t("project.new_title")}
-        actions={
-          <>
-            <button type="button" className="btn-secondary" onClick={() => setConfirmNew(false)}>
-              {t("project.cancel")}
-            </button>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => {
-                setConfirmNew(false);
-                void saveProject(false).then(() => {
-                  // Only start over when the save went through (not cancelled, no conflict).
-                  const s = useStore.getState();
-                  if (s.projectPath && !s.projectConflict && !s.error) newProject();
-                });
-              }}
-            >
-              {t("project.new_save_first")}
-            </button>
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={() => {
-                setConfirmNew(false);
-                newProject();
-              }}
-            >
-              {t("project.new_discard")}
-            </button>
-          </>
-        }
-      >
-        <p>{t("project.new_body")}</p>
-      </AppDialog>
+      <QuestionDialog />
+      <SampleSizeDialog open={sampleOpen} onClose={() => setSampleOpen(false)} />
       <AppDialog
         open={Boolean(projectConflict)}
         onClose={dismissConflict}

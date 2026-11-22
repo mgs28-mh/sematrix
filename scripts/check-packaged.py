@@ -46,6 +46,7 @@ def engine_env(res: Path) -> dict[str, str]:
             # Keep this check off drive C (the installed app uses %APPDATA% / %LOCALAPPDATA%).
             "SEMORA_LOG_DIR": str(CACHE / "logs-packaged"),
             "SEMORA_TMP": str(CACHE / "tmp"),
+            "SEMORA_WORK": str(CACHE / "work"),
         }
     )
     return env
@@ -113,38 +114,92 @@ MODEL = {
 }
 
 
+def _run_job(engine: Engine, method: str, params: dict[str, Any]) -> dict[str, Any]:
+    job = engine.call(method, params)["result"]
+    done = engine.wait(
+        lambda m: m.get("method") in ("job.done", "job.failed")
+        and m["params"]["job_id"] == job["job_id"],
+        timeout=300,
+    )
+    if done["method"] != "job.done":
+        raise SystemExit(f"{method} job failed: {done['params']}")
+    return engine.call("result.get", {"result_id": done["params"]["result_id"]})["result"]
+
+
+def _table_rows(result: dict[str, Any], table: str) -> list[dict[str, Any]]:
+    tbl = result["tables"][table]
+    return [dict(zip(tbl["columns"], row, strict=True)) for row in tbl["data"]]
+
+
 def main() -> int:
     res = resources_dir()
     print(f"resources: {res}")
+    expected_version = json.loads((REPO / "app" / "package.json").read_text(encoding="utf-8"))[
+        "version"
+    ]
     folder = CACHE / "tmp" / "Dàta Ñame survei"
     folder.mkdir(parents=True, exist_ok=True)
     data = folder / "corp rep.csv"
     shutil.copyfile(REPO / "validation" / "datasets" / "corp_rep.csv", data)
+    docx_out = CACHE / "tmp" / "check-packaged.docx"
+    docx_out.unlink(missing_ok=True)
 
     engine = Engine(res)
     try:
         hello = engine.call("engine.hello", {})["result"]
-        print(f"engine {hello['app_version']}, R {hello['r_version']}, "
-              f"seminr {hello['r_packages'].get('seminr')}")
-        ds = engine.call("data.import", {"path": str(data), "missing_markers": [-99]})["result"]
-        job = engine.call("pls.run", {"dataset_id": ds["dataset_id"], "model": MODEL})["result"]
-        done = engine.wait(
-            lambda m: m.get("method") in ("job.done", "job.failed")
-            and m["params"]["job_id"] == job["job_id"],
-            timeout=300,
+        if hello["app_version"] != expected_version:
+            raise SystemExit(
+                f"app_version = {hello['app_version']!r}, expected {expected_version!r}"
+            )
+        print(
+            f"engine {hello['app_version']}, R {hello['r_version']}, "
+            f"seminr {hello['r_packages'].get('seminr')}"
         )
-        if done["method"] != "job.done":
-            raise SystemExit(f"job failed: {done['params']}")
-        result = engine.call("result.get", {"result_id": done["params"]["result_id"]})["result"]
+        ds = engine.call("data.import", {"path": str(data), "missing_markers": [-99]})["result"]
+        pls = _run_job(engine, "pls.run", {"dataset_id": ds["dataset_id"], "model": MODEL})
+        cb = _run_job(engine, "cb.run", {"dataset_id": ds["dataset_id"], "model": MODEL})
+        described = _run_job(engine, "data.describe", {"dataset_id": ds["dataset_id"]})
+
+        draft = engine.call(
+            "narrative.generate",
+            {"result_ids": [described["result_id"], cb["result_id"], pls["result_id"]]},
+        )["result"]
+        docx = engine.call(
+            "export.docx",
+            {
+                "path": str(docx_out),
+                "narrative_text": draft["text"],
+                "result_ids": [described["result_id"], cb["result_id"], pls["result_id"]],
+            },
+        )["result"]
     finally:
         engine.close()
 
-    rows = {(r[0], r[1]): r[2] for r in result["tables"]["path_coefficients"]["data"]}
+    rows = {(r[0], r[1]): r[2] for r in pls["tables"]["path_coefficients"]["data"]}
     value = rows[("CUSA", "CUSL")]
     # Hair et al. (2022), SmartPLS 4: CUSA -> CUSL = 0.504 (simple model, mean replacement).
     if abs(value - 0.504) > 0.0005:
-        raise SystemExit(f"CUSA -> CUSL = {value}, expected 0.504")
-    print(f"CUSA -> CUSL = {value:.3f} (SmartPLS 4: 0.504) - packaged engine OK")
+        raise SystemExit(f"PLS CUSA -> CUSL = {value}, expected 0.504")
+    print(f"PLS CUSA -> CUSL = {value:.3f} (SmartPLS 4: 0.504) - OK")
+
+    cb_rel = {r["construct"]: r for r in _table_rows(cb, "cb_reliability")}
+    cusl_cr = cb_rel["CUSL"]["cr"]
+    cusl_ave = cb_rel["CUSL"]["ave"]
+    if cusl_cr is None or abs(cusl_cr - 0.856) > 0.001:
+        raise SystemExit(f"CB CUSL CR = {cusl_cr}, expected 0.856")
+    if cusl_ave is None or abs(cusl_ave - 0.658) > 0.001:
+        raise SystemExit(f"CB CUSL AVE = {cusl_ave}, expected 0.658")
+    print(f"CB CUSL CR = {cusl_cr:.3f} (0.856), AVE = {cusl_ave:.3f} (0.658) - OK")
+
+    text = draft.get("text", "")
+    if "seminr" not in text or "lavaan" not in text or "built-in" in text:
+        raise SystemExit("Chapter IV narrative check failed")
+    print("Chapter IV narrative (PLS + CB) - OK")
+
+    docx_path = Path(docx["path"])
+    if not docx_path.is_file() or docx_path.stat().st_size <= 10000:
+        raise SystemExit(f"DOCX export missing or too small: {docx_path}")
+    print(f"DOCX export ({docx_path.stat().st_size} bytes) - OK")
     return 0
 
 

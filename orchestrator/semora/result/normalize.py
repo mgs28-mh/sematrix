@@ -61,6 +61,23 @@ def _warning(message: str) -> dict[str, Any]:
     return {"code": "R_WARNING", "params": {"message": message}}
 
 
+_SAFE_ID = re.compile(r"\b(?:c\d{3}|i\d{4}|g\d{2})\b")
+
+
+def _warnings(messages: list[Any], idmap: IdMap) -> list[dict[str, Any]]:
+    """Each warning once, with the user's names instead of the safe ids (ADR-016)."""
+    known = {
+        safe: name
+        for mapping in (idmap.indicators, idmap.constructs, idmap.groups)
+        for name, safe in mapping.items()
+    }
+    readable = dict.fromkeys(
+        _SAFE_ID.sub(lambda m: known.get(m.group(0), m.group(0)), str(message))
+        for message in messages
+    )
+    return [_warning(message) for message in readable]
+
+
 def build_result(
     kind: str,
     raw: dict[str, Any],
@@ -97,8 +114,10 @@ def build_result(
             if key in meta
         },
         "tables": tables,
-        "warnings": [_warning(w) for w in raw.get("warnings", [])],
+        "warnings": _warnings(raw.get("warnings", []), idmap),
     }
     if spec is not None:
         result["constructs"] = [{"id": c.id, "mode": c.mode} for c in spec.constructs]
+        if spec.moderations:
+            result["moderation_methods"] = sorted({m.method for m in spec.moderations})
     return result

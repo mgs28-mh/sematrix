@@ -15,6 +15,11 @@ from semora.model.spec import (
 
 def validate_pls(spec: ModelSpec) -> None:
     """Raise ModelError with a stable code for the first problem found."""
+    if spec.covariances:
+        raise ModelError(
+            "MODEL_UNSUPPORTED",
+            "PLS-SEM does not support error covariances; use CB-SEM for this model",
+        )
     if not spec.constructs:
         raise ModelError("MODEL_EMPTY", "the model has no constructs")
 
@@ -205,4 +210,68 @@ def validate_mga(spec: ModelSpec) -> None:
         raise ModelError(
             "MODEL_INVALID_GROUPS",
             "MGA/MICOM requires a grouping variable with at least two levels",
+        )
+
+
+def validate_cb(spec: ModelSpec) -> None:
+    """CB-SEM fits common factors only. What it cannot fit is refused, never dropped silently."""
+    if not spec.constructs:
+        raise ModelError("MODEL_EMPTY", "model has no constructs")
+    owner: set[str] = set()
+    ids: set[str] = set()
+    for c in spec.constructs:
+        if c.id in ids:
+            raise ModelError(
+                "MODEL_DUPLICATE_CONSTRUCT", f"construct id used more than once: {c.id}"
+            )
+        ids.add(c.id)
+        if c.higher_order is not None:
+            if c.indicators:
+                raise ModelError(
+                    "MODEL_INVALID_HOC",
+                    f"{c.id}: a higher-order construct has no indicators",
+                )
+            continue
+        if c.mode == "formative":
+            raise ModelError(
+                "MODEL_CB_FORMATIVE", f"{c.id} is formative; CB-SEM here fits reflective models"
+            )
+        if not c.indicators:
+            raise ModelError("MODEL_NO_INDICATORS", f"construct {c.id} has no indicators")
+        for indicator in c.indicators:
+            if indicator in owner:
+                raise ModelError("MODEL_DUPLICATE_INDICATOR", f"duplicate indicator: {indicator}")
+            owner.add(indicator)
+    _check_higher_order(spec, ids)
+    seen_paths = {(p.source, p.target) for p in spec.paths}
+    _check_moderations(spec, ids, seen_paths)
+    for path in spec.paths:
+        if path.source not in ids or path.target not in ids:
+            raise ModelError("MODEL_UNKNOWN_CONSTRUCT", "a path refers to an unknown construct")
+    seen_covs: set[tuple[str, str]] = set()
+    for cov in spec.covariances:
+        if cov.a == cov.b:
+            raise ModelError(
+                "MODEL_INVALID_COVARIANCE", f"covariance must link two distinct indicators: {cov.a}"
+            )
+        if cov.a not in owner or cov.b not in owner:
+            raise ModelError(
+                "MODEL_INVALID_COVARIANCE",
+                f"covariance refers to an unknown indicator: {cov.a} ~~ {cov.b}",
+            )
+        pair = (min(cov.a, cov.b), max(cov.a, cov.b))
+        if pair in seen_covs:
+            raise ModelError(
+                "MODEL_DUPLICATE_COVARIANCE", f"covariance {cov.a} ~~ {cov.b} repeated"
+            )
+        seen_covs.add(pair)
+    _check_acyclic(spec, list(spec.paths))
+
+
+def validate_cvpat(spec: ModelSpec) -> None:
+    """CVPAT runs in cSEM, whose syntax here has no interaction or higher-order terms."""
+    validate_pls(spec)
+    if spec.moderations or any(c.higher_order is not None for c in spec.constructs):
+        raise ModelError(
+            "MODEL_UNSUPPORTED", "CVPAT does not support moderation or higher-order models in v1"
         )

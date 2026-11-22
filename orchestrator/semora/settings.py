@@ -82,9 +82,15 @@ class PredictSettings:
         return asdict(self)
 
 
-CbEstimator = Literal["ML", "MLR", "WLSMV"]
-CbMissing = Literal["fiml", "listwise"]
+CbEstimator = Literal["ML", "MLR", "MLM", "GLS", "ULS", "WLS", "DWLS", "WLSMV"]
+CbMissing = Literal["fiml", "listwise", "pairwise"]
 CbSe = Literal["standard", "robust", "bootstrap"]
+CbMimic = Literal["lavaan", "Mplus", "EQS"]
+CbBootCi = Literal["perc", "bca.simple"]
+CbInformation = Literal["default", "expected", "observed"]
+
+CB_ESTIMATORS = ("ML", "MLR", "MLM", "GLS", "ULS", "WLS", "DWLS", "WLSMV")
+CB_ROBUST_ESTIMATORS = ("MLR", "MLM", "WLSMV")
 
 
 @dataclass(frozen=True)
@@ -94,24 +100,51 @@ class CbSettings:
     estimator: CbEstimator = "ML"
     missing: CbMissing = "fiml"
     se: CbSe = "standard"
-    bootstrap: int = 200
+    bootstrap: int = 2000  # ADR-028
     bollen_stine: bool = False
     seed: int = 1234
     # Treat every indicator of the model as ordinal (lavaan `ordered =`, polychoric correlations).
-    # Sent to R as the explicit indicator list or FALSE (docs/05 §2, ADR-039). Needs WLSMV.
+    # Sent to R as the explicit indicator list or FALSE (docs/05 §2, ADR-039). Needs WLSMV/DWLS/ULS.
     ordered: bool = False
+    mimic: CbMimic = "lavaan"
+    std_lv: bool = False
+    boot_ci_type: CbBootCi = "perc"
+    information: CbInformation = "default"
+    group_partial: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
-        if self.ordered and self.estimator != "WLSMV":
-            raise SemoraError("SETTING_INVALID", "ordinal indicators require the WLSMV estimator")
-        if self.estimator not in ("ML", "MLR", "WLSMV"):
+        if self.estimator not in CB_ESTIMATORS:
             raise SemoraError("SETTING_INVALID", f"unknown CB estimator: {self.estimator}")
-        if self.missing not in ("fiml", "listwise"):
+        if self.ordered and self.estimator not in ("WLSMV", "DWLS", "ULS"):
+            raise SemoraError(
+                "SETTING_INVALID", "ordinal indicators require WLSMV, DWLS, or ULS estimator"
+            )
+        if self.missing not in ("fiml", "listwise", "pairwise"):
             raise SemoraError("SETTING_INVALID", f"unknown CB missing method: {self.missing}")
+        if self.missing == "pairwise" and self.estimator in ("ML", "MLR", "MLM"):
+            raise SemoraError(
+                "SETTING_INVALID",
+                "pairwise deletion requires GLS, ULS, WLS, DWLS, or WLSMV",
+            )
         if self.se not in ("standard", "robust", "bootstrap"):
             raise SemoraError("SETTING_INVALID", f"unknown CB se method: {self.se}")
+        if self.mimic not in ("lavaan", "Mplus", "EQS"):
+            raise SemoraError("SETTING_INVALID", f"unknown CB mimic: {self.mimic}")
+        if self.boot_ci_type not in ("perc", "bca.simple"):
+            raise SemoraError("SETTING_INVALID", f"unknown CB boot_ci_type: {self.boot_ci_type}")
+        if self.information not in ("default", "expected", "observed"):
+            raise SemoraError("SETTING_INVALID", f"unknown CB information: {self.information}")
         if self.bootstrap < 2:
             raise SemoraError("SETTING_INVALID", "bootstrap must be at least 2")
+        if self.estimator == "ML":
+            return
+        if self.bollen_stine or self.se == "bootstrap":
+            raise SemoraError(
+                "CB_BOOTSTRAP_NEEDS_ML", "bootstrap and Bollen-Stine need estimator ML"
+            )
+        if self.estimator in CB_ROBUST_ESTIMATORS:
+            # "standard" would override the robust SE that define MLR, MLM, and WLSMV.
+            object.__setattr__(self, "se", "robust")
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

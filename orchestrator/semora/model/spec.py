@@ -42,6 +42,14 @@ class Path:
 
 
 @dataclass(frozen=True)
+class Covariance:
+    """Error covariance `a ~~ b` between two indicators in CB-SEM (docs/09, ADR-047)."""
+
+    a: str
+    b: str
+
+
+@dataclass(frozen=True)
 class Moderation:
     """Moderator on the path iv -> dv (ADR-020). Default method two-stage, as SmartPLS 4.
 
@@ -87,6 +95,7 @@ class GroupSpec:
 class ModelSpec:
     constructs: tuple[Construct, ...]
     paths: tuple[Path, ...]
+    covariances: tuple[Covariance, ...] = ()
     moderations: tuple[Moderation, ...] = ()
     hypotheses: tuple[Hypothesis, ...] = ()
     groups: GroupSpec | None = None
@@ -114,6 +123,10 @@ class ModelSpec:
                 for c in raw["constructs"]
             )
             paths = tuple(Path(source=str(p["from"]), target=str(p["to"])) for p in raw["paths"])
+            covariances = tuple(
+                Covariance(a=str(cov["a"]), b=str(cov["b"]))
+                for cov in raw.get("covariances") or ()
+            )
             moderations = tuple(
                 Moderation(
                     id=str(m.get("id") or f"M{n}"),
@@ -150,6 +163,7 @@ class ModelSpec:
         return cls(
             constructs=constructs,
             paths=paths,
+            covariances=covariances,
             moderations=moderations,
             hypotheses=hypotheses,
             groups=groups,

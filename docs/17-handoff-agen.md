@@ -2,9 +2,20 @@
 
 Dokumen ini untuk agen AI (atau developer) yang melanjutkan pekerjaan di repo ini. Baca **CLAUDE.md** dulu: di sana ada
 prinsip yang tidak boleh dilanggar dan perintah dev. Dokumen ini menjelaskan *cara kerja* yang dipakai sejauh ini,
-jebakan yang sudah ditemukan, dan backlog berurutan. Status per 2026-11-16.
+jebakan yang sudah ditemukan, dan backlog berurutan. Status per 2026-11-22.
 
-## 1. Kondisi saat ini (singkat)
+> **Status dan urutan kerja sekarang ada di [20-status-dan-workflow](20-status-dan-workflow.md).** §1 dan §6 di bawah adalah
+> riwayat: kata "lengkap" dan "selesai" di sana tidak berarti sesuai spesifikasi v1. §2-5 tetap berlaku.
+
+## 1. Kondisi saat ini (riwayat)
+- **2026-11-22 (audit + perbaikan, v0.2.0; baca ini dulu, catatan di bawahnya adalah riwayat):** lihat ADR-044/045/046.
+  Pelajaran: tes hijau tidak cukup. Uji selalu urutan **hitung, ubah, hitung lagi, simpan, buka, tutup**; nama tabel yang
+  dibaca UI atau `recommend.py` wajib dicek ke katalog; cocokkan CB-SEM pada model struktural dengan konstruk satu indikator,
+  bukan hanya CFA. `npm run smoke` memakai profil `.cache\userdata-smoke`. Belum diuji di Windows bersih.
+  Tes akhir: 169 pytest, 91 validasi, testthat, 78 Vitest, smoke (termasuk PDF), 69 cek klik Electron.
+  Installer `build\installer\SEMora-Setup-0.2.0.exe` sudah dibangun dan engine bekunya diuji; `test-sandbox.ps1` belum
+  dijalankan karena Windows Sandbox tidak terpasang di mesin ini. Semua perubahan belum di-commit.
+  Cek pembaruan hanya aktif bila env `SEMORA_UPDATE_JSON` menunjuk `latest.json`; belum ada setting-nya di aplikasi.
 - **PLS-SEM v1 lengkap end-to-end:** import CSV/XLSX (pilih sheet & baris header)/SAV (value & column labels) → kanvas →
   PLS / Bootstrapping (percentile + BCa) / PLSpredict / PLSc (`pls.plsc`, `pls.plsc_bootstrap`) / MGA & MICOM (`pls.mga`) /
   Redundancy analysis (`pls.redundancy`) / HTMT2 / CVPAT dua model (`pls.cvpat`).
@@ -95,7 +106,7 @@ mediasi (`result/mediation.py`), deskriptif (`rworker/R/describe.R`).
 8. **Tes**: unit Python (`orchestrator/tests`), validasi dengan R + literatur (`validation/`, marker `literature`),
    testthat (`rworker/tests/testthat`), vitest (`*.test.ts`). Tambahkan silang-cek ke fungsi paket R bila Anda mereplikasi
    definisinya (contoh: `test-mediation.R` vs `seminr::specific_effect_significance`).
-9. **Docs**: catat keputusan di `docs/15-decisions.md` (ADR baru, nomor berikutnya: ADR-044), centang `docs/12-roadmap.md`,
+9. **Docs**: catat keputusan di `docs/15-decisions.md` (ADR baru, nomor berikutnya: ADR-047), centang `docs/12-roadmap.md`,
    perbarui ringkasan status di CLAUDE.md.
 
 ## 4. Checklist sebelum menyatakan selesai
@@ -130,7 +141,7 @@ ulang seluruh repo. Format TS: `npx prettier --write src` (lebar 110). Laporkan 
 | p NA pada item tunggal (distribusi konstan) | wajar; R memberi `t = NA`, tes memakai `t is None` sebagai penanda |
 | seminr mencetak "Generating the seminr model" | di loop berat bungkus dengan `utils::capture.output(suppressMessages(...))` |
 
-## 6. Backlog berurutan (dengan petunjuk)
+## 6. Backlog lama (riwayat; antrean aktif di docs/20 §4)
 **A. Fitur PLS v1 yang tersisa**
 1. ~~**PLSc**~~ — selesai (`pls.plsc`, `pls.plsc_bootstrap`, ADR-035).
 2. ~~**MGA + MICOM**~~ — selesai (`pls.mga`, ADR-036).
@@ -163,8 +174,8 @@ ulang seluruh repo. Format TS: `npx prettier --write src` (lebar 110). Laporkan 
    admin + restart (minta pemilik proyek). Setelah itu uji di satu laptop tim tanpa R/Python + checklist manual docs/11.
 2. ~~Autosave + recovery~~ — selesai (ADR-040: `project.autosave`, `project.recovery_list`, `project.recovery_discard`).
 3. ~~Panduan + glosarium + contoh proyek~~ — selesai (docs/18, `examples/corporate-reputation.semproj` dari `scripts/make-example.py`).
-4. Fase 4: compare PLS vs CB / model A vs B, kalkulator ukuran sampel (mis. inverse square root, Kock & Hadaya 2018),
-   export PDF.
+4. ~~Fase 4: compare, kalkulator ukuran sampel, export PDF~~ selesai (ADR-046). Sisa: editor sintaks/kovarians CB,
+   preview dan tipe kolom saat import, profil tim.
 5. Pool > 1 worker + timeout per job (docs/12 Fase 1).
 6. Acuan SmartPLS tercetak untuk tabel `r_only` (PLSc, MGA, CVPAT, redundancy, one-tailed) bila ditemukan.
 7. ~~Remote GitHub~~ — selesai (private, `main`). Cek hasil run CI pertama di tab Actions.

@@ -13,6 +13,7 @@ from typing import Any
 
 from semora import __version__
 from semora.analysis import (
+    run_cb_compare,
     run_cb_invariance,
     run_cb_sem,
     run_describe,
@@ -27,25 +28,31 @@ from semora.analysis import (
 )
 from semora.autosave import discard_autosave, list_autosaves, write_autosave
 from semora.data.importers import Dataset, import_data
+from semora.data.jobdata import category_text
 from semora.data.transform import transform_dataset
 from semora.diagnostics import export_diagnostics
 from semora.errors import ModelError, SemoraError
 from semora.export.docx_export import export_docx
+from semora.export.r_code import r_script
 from semora.export.xlsx_export import export_xlsx
 from semora.interpret.engine import evaluate_result
-from semora.interpret.recommend import generate_recommendations
+from semora.interpret.recommend import Z_TWO_TAILED, generate_recommendations, min_sample_size
 from semora.jobs.queue import JobFn, JobManager
 from semora.jobs.rworker_client import RWorker
 from semora.model.spec import ModelSpec
-from semora.model.syntax import from_lavaan_syntax, to_lavaan_syntax
+from semora.model.syntax import from_lavaan_syntax, parse_lavaan_via_r, to_lavaan_syntax
 from semora.model.validate import validate_pls
 from semora.narrative.generator import generate_narrative
 from semora.paths import rscript_path, rworker_dir
 from semora.project import open_project, release_lock, save_project
+from semora.result.compare import compare_results
+from semora.result.provenance import job_inputs, stamp
 from semora.settings import BootstrapSettings, CbSettings, PlsSettings, PredictSettings
 from semora.update_check import check_shared_update
 
 log = logging.getLogger("semora.rpc")
+MAX_GROUP_LEVELS = 30  # more distinct values are an id or a measure, not groups
+_NO_REPLY = object()  # a JSON-RPC notification gets no reply
 
 PROTOCOL_VERSION = 1
 CAPABILITIES = [
@@ -123,7 +130,7 @@ class Server:
         self._results: dict[str, dict[str, Any]] = {}
         # Project whose .semproj.lock this engine wrote; released on close (docs/10).
         self._open_project: Path | None = None
-        # Autosave snapshots written by this engine; removed on a clean shutdown (ADR-040).
+        # Autosave snapshots written by this engine; not offered to itself for recovery (ADR-040).
         self._autosave_keys: set[str] = set()
         self.running = True
         factory = worker_factory or (lambda: RWorker(rscript_path(), rworker_dir()))
@@ -133,6 +140,10 @@ class Server:
             "engine.shutdown": self._shutdown,
             "data.import": self._data_import,
             "data.preview": self._data_preview,
+            "data.levels": self._data_levels,
+            "result.compare": self._result_compare,
+            "sample.min_n": self._sample_min_n,
+            "sample.cb_power": self._sample_cb_power,
             "data.describe": self._data_describe,
             "data.transform": self._data_transform,
             "model.validate": self._model_validate,
@@ -146,11 +157,14 @@ class Server:
             "pls.cvpat": self._pls_cvpat,
             "cb.run": self._cb_run,
             "cb.invariance": self._cb_invariance,
+            "cb.compare": self._cb_compare,
             "model.to_lavaan": self._model_to_lavaan,
             "model.from_lavaan": self._model_from_lavaan,
             "job.cancel": self._job_cancel,
             "result.get": self._result_get,
             "result.release": self._result_release,
+            "result.r_code": self._result_r_code,
+            "session.restore": self._session_restore,
             "interpret.evaluate": self._interpret_evaluate,
             "interpret.recommend": self._interpret_recommend,
             "narrative.generate": self._narrative_generate,
@@ -185,8 +199,23 @@ class Server:
             handler = self._methods.get(method)
             if handler is None:
                 raise RpcError(METHOD_NOT_FOUND, f"Method not found: {method}")
+            reply_id = request_id if "id" in request else _NO_REPLY
+            if method == "interpret.recommend" and "dataset_id" in params:
+                # What-if refits the model several times; other requests must not wait for it.
+                threading.Thread(
+                    target=self._answer, args=(handler, params, reply_id), daemon=True
+                ).start()
+                return
+            self._answer(handler, params, reply_id)
+        except RpcError as exc:
+            self._error(request_id, exc.code, exc.message, exc.data)
+
+    def _answer(
+        self, handler: Callable[[dict[str, Any]], Any], params: dict[str, Any], request_id: Any
+    ) -> None:
+        try:
             result = handler(params)
-            if "id" in request:
+            if request_id is not _NO_REPLY:
                 self._send({"jsonrpc": "2.0", "id": request_id, "result": _clean(result)})
         except RpcError as exc:
             self._error(request_id, exc.code, exc.message, exc.data)
@@ -207,9 +236,6 @@ class Server:
         if self._open_project is not None:
             release_lock(self._open_project)
             self._open_project = None
-        for key in list(self._autosave_keys):
-            discard_autosave(key)
-        self._autosave_keys.clear()
 
     def _error(self, request_id: Any, code: int, message: str, data: dict[str, Any] | None) -> None:
         error: dict[str, Any] = {"code": code, "message": message}
@@ -250,7 +276,16 @@ class Server:
         settings = params.get("settings", {})
         if not isinstance(settings, dict):
             raise RpcError(INVALID_PARAMS, "Invalid params: settings")
-        return {"job_id": self._jobs.submit(kind, make(dataset, spec, settings))}
+        inputs = job_inputs(dataset, params["model"])
+        return self._queue(kind, inputs, make(dataset, spec, settings))
+
+    def _queue(self, kind: str, inputs: dict[str, Any], fn: JobFn) -> dict[str, str]:
+        """Submit a job whose Result records what it was computed from."""
+        return {
+            "job_id": self._jobs.submit(
+                kind, lambda worker, progress: stamp(fn(worker, progress), inputs)
+            )
+        }
 
     # ---- methods ---------------------------------------------------------------------------
 
@@ -299,18 +334,71 @@ class Server:
             "rows": rows,
         }
 
+    def _data_levels(self, params: dict[str, Any]) -> dict[str, Any]:
+        """Values of a grouping column with their counts, as MGA and invariance will match them."""
+        dataset = self._dataset(params)
+        column = self._param(params, "column", str)
+        if column not in dataset.frame.columns:
+            raise SemoraError("DATA_COLUMN_NOT_FOUND", f"column not found in data set: {column}")
+        values = dataset.frame[column].map(category_text)
+        present = values.dropna()
+        missing = int(len(values) - len(present))
+        counts = present.value_counts()
+        if len(counts) > MAX_GROUP_LEVELS:
+            return {"levels": [], "missing": missing, "too_many": True}
+        levels = [{"value": str(v), "n": int(counts[v])} for v in sorted(counts.index, key=str)]
+        return {"levels": levels, "missing": missing, "too_many": False}
+
+    def _result_compare(self, params: dict[str, Any]) -> dict[str, Any]:
+        found = []
+        for name in ("first_id", "second_id"):
+            result_id = self._param(params, name, str)
+            with self._lock:
+                result = self._results.get(result_id)
+            if result is None:
+                raise SemoraError("RESULT_NOT_FOUND", f"unknown result: {result_id}")
+            found.append(result)
+        return {"rows": compare_results(found[0], found[1])}
+
+    def _sample_min_n(self, params: dict[str, Any]) -> dict[str, int]:
+        path = float(self._param(params, "min_path", (int, float)))
+        if not 0 < abs(path) < 1:
+            raise SemoraError("SETTING_INVALID", "the smallest path must be between 0 and 1")
+        return {
+            "one_tailed": min_sample_size(path),
+            "two_tailed": min_sample_size(path, Z_TWO_TAILED),
+        }
+
+    def _sample_cb_power(self, params: dict[str, Any]) -> dict[str, Any]:
+        df = int(self._param(params, "df", (int, float)))
+        n_raw = params.get("n")
+        args: dict[str, Any] = {
+            "df": df,
+            "n": int(n_raw) if isinstance(n_raw, int | float) else None,
+            "rmsea0": float(params.get("rmsea0", 0.05)),
+            "rmsea1": float(params.get("rmsea1", 0.08)),
+            "alpha": float(params.get("alpha", 0.05)),
+            "target_power": float(params.get("target_power", 0.80)),
+        }
+        res = self._jobs.ensure_worker().request("cb_power", args)
+        return dict(res.get("meta") or {})
+
     def _data_describe(self, params: dict[str, Any]) -> dict[str, str]:
         dataset = self._dataset(params)
         columns = self._names(params, "columns")
         demographics = self._names(params, "demographics")
-        return {
-            "job_id": self._jobs.submit(
-                "data.describe",
-                lambda worker, _progress: run_describe(
-                    worker, dataset.frame, columns, tmp_dir=self._tmp_dir, demographics=demographics
-                ),
-            )
-        }
+        return self._queue(
+            "data.describe",
+            job_inputs(dataset, columns=columns, demographics=demographics),
+            lambda worker, _progress: run_describe(
+                worker,
+                dataset.frame,
+                columns,
+                tmp_dir=self._tmp_dir,
+                demographics=demographics,
+                value_labels=(dataset.meta.get("options") or {}).get("value_labels"),
+            ),
+        )
 
     @staticmethod
     def _names(params: dict[str, Any], name: str) -> list[str] | None:
@@ -409,14 +497,13 @@ class Server:
         if not isinstance(settings, dict):
             raise RpcError(INVALID_PARAMS, "Invalid params: settings")
         pls = _settings(PlsSettings, settings)
-        return {
-            "job_id": self._jobs.submit(
-                "pls.redundancy",
-                lambda worker, _progress: run_pls_redundancy(
-                    worker, dataset.frame, pairs, pls, tmp_dir=self._tmp_dir
-                ),
-            )
-        }
+        return self._queue(
+            "pls.redundancy",
+            job_inputs(dataset, pairs=pairs),
+            lambda worker, _progress: run_pls_redundancy(
+                worker, dataset.frame, pairs, pls, tmp_dir=self._tmp_dir
+            ),
+        )
 
     def _pls_cvpat(self, params: dict[str, Any]) -> dict[str, str]:
         dataset = self._dataset(params)
@@ -427,14 +514,13 @@ class Server:
             raise RpcError(INVALID_PARAMS, "Invalid params: settings")
         pls = _settings(PlsSettings, settings)
         predict = _settings(PredictSettings, settings)
-        return {
-            "job_id": self._jobs.submit(
-                "pls.cvpat",
-                lambda worker, _progress: run_pls_cvpat(
-                    worker, dataset.frame, spec1, spec2, pls, predict, tmp_dir=self._tmp_dir
-                ),
-            )
-        }
+        return self._queue(
+            "pls.cvpat",
+            job_inputs(dataset, params["model"], model2=params["model2"]),
+            lambda worker, _progress: run_pls_cvpat(
+                worker, dataset.frame, spec1, spec2, pls, predict, tmp_dir=self._tmp_dir
+            ),
+        )
 
     def _cb_run(self, params: dict[str, Any]) -> dict[str, str]:
         dataset = self._dataset(params)
@@ -443,14 +529,13 @@ class Server:
         if not isinstance(settings, dict):
             raise RpcError(INVALID_PARAMS, "Invalid params: settings")
         cb = _settings(CbSettings, settings)
-        return {
-            "job_id": self._jobs.submit(
-                "cb.run",
-                lambda worker, _progress: run_cb_sem(
-                    worker, dataset.frame, spec, cb, tmp_dir=self._tmp_dir
-                ),
-            )
-        }
+        return self._queue(
+            "cb.run",
+            job_inputs(dataset, params["model"]),
+            lambda worker, _progress: run_cb_sem(
+                worker, dataset.frame, spec, cb, tmp_dir=self._tmp_dir
+            ),
+        )
 
     def _cb_invariance(self, params: dict[str, Any]) -> dict[str, str]:
         dataset = self._dataset(params)
@@ -459,14 +544,29 @@ class Server:
         if not isinstance(settings, dict):
             raise RpcError(INVALID_PARAMS, "Invalid params: settings")
         cb = _settings(CbSettings, settings)
-        return {
-            "job_id": self._jobs.submit(
-                "cb.invariance",
-                lambda worker, _progress: run_cb_invariance(
-                    worker, dataset.frame, spec, cb, tmp_dir=self._tmp_dir
-                ),
-            )
-        }
+        return self._queue(
+            "cb.invariance",
+            job_inputs(dataset, params["model"]),
+            lambda worker, _progress: run_cb_invariance(
+                worker, dataset.frame, spec, cb, tmp_dir=self._tmp_dir
+            ),
+        )
+
+    def _cb_compare(self, params: dict[str, Any]) -> dict[str, str]:
+        dataset = self._dataset(params)
+        spec1 = ModelSpec.from_dict(self._param(params, "model", dict))
+        spec2 = ModelSpec.from_dict(self._param(params, "model2", dict))
+        settings = params.get("settings", {})
+        if not isinstance(settings, dict):
+            raise RpcError(INVALID_PARAMS, "Invalid params: settings")
+        cb = _settings(CbSettings, settings)
+        return self._queue(
+            "cb.compare",
+            job_inputs(dataset, params["model"], model2=params["model2"]),
+            lambda worker, _progress: run_cb_compare(
+                worker, dataset.frame, spec1, spec2, cb, tmp_dir=self._tmp_dir
+            ),
+        )
 
     def _model_to_lavaan(self, params: dict[str, Any]) -> dict[str, str]:
         spec = ModelSpec.from_dict(self._param(params, "model", dict))
@@ -474,15 +574,35 @@ class Server:
 
     def _model_from_lavaan(self, params: dict[str, Any]) -> dict[str, Any]:
         syntax = self._param(params, "syntax", str)
-        spec = from_lavaan_syntax(syntax)
+        worker = getattr(self._jobs, "_worker", None)
+        spec = (
+            parse_lavaan_via_r(worker, syntax)
+            if worker is not None
+            else from_lavaan_syntax(syntax)
+        )
         return {
             "version": spec.version,
             "paradigm": spec.paradigm,
             "constructs": [
-                {"id": c.id, "indicators": list(c.indicators), "mode": c.mode}
+                {
+                    "id": c.id,
+                    "indicators": list(c.indicators),
+                    "mode": c.mode,
+                    **(
+                        {
+                            "higher_order": {
+                                "children": list(c.higher_order.children),
+                                "method": c.higher_order.method,
+                            }
+                        }
+                        if c.higher_order is not None
+                        else {}
+                    ),
+                }
                 for c in spec.constructs
             ],
             "paths": [{"from": p.source, "to": p.target} for p in spec.paths],
+            "covariances": [{"a": cov.a, "b": cov.b} for cov in spec.covariances],
         }
 
     def _job_cancel(self, params: dict[str, Any]) -> dict[str, bool]:
@@ -508,6 +628,30 @@ class Server:
         result_id = self._param(params, "result_id", str)
         with self._lock:
             return {"released": self._results.pop(result_id, None) is not None}
+
+    def _result_r_code(self, params: dict[str, Any]) -> dict[str, str]:
+        result_id = self._param(params, "result_id", str)
+        with self._lock:
+            result = self._results.get(result_id)
+        if result is None:
+            raise SemoraError("RESULT_NOT_FOUND", f"unknown result: {result_id}")
+        return {"code": r_script(result)}
+
+    def _session_restore(self, params: dict[str, Any]) -> dict[str, list[str]]:
+        """After an engine restart: data from the last snapshot, results from the app."""
+        results = self._param(params, "results", list)
+        if not all(isinstance(r, dict) and "result_id" in r for r in results):
+            raise RpcError(INVALID_PARAMS, "Invalid params: results")
+        found: list[Dataset] = []
+        raw_path = params.get("path")
+        if isinstance(raw_path, str) and raw_path:
+            loaded = open_project(Path(raw_path), lock=False)
+            by_id = {d.id: d for d in (loaded["dataset"], loaded["source_dataset"]) if d}
+            found = list(by_id.values())
+        with self._lock:
+            self._datasets.update((d.id, d) for d in found)
+            self._results.update((str(r["result_id"]), r) for r in results)
+        return {"dataset_ids": [d.id for d in found]}
 
     def _interpret_evaluate(self, params: dict[str, Any]) -> dict[str, Any]:
         result_id = self._param(params, "result_id", str)
@@ -544,7 +688,7 @@ class Server:
                 worker.close()
         return generate_recommendations(result, htmt_threshold=htmt_threshold)
 
-    def _narrative_generate(self, params: dict[str, Any]) -> dict[str, str]:
+    def _narrative_generate(self, params: dict[str, Any]) -> dict[str, Any]:
         result_ids = self._param(params, "result_ids", list)
         language = str(params.get("language", "id"))
         # Thesis defaults: APA p-values; decimal mark from the language (comma in Indonesian).

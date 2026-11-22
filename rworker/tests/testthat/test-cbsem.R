@@ -24,11 +24,13 @@ test_that("cb_run matches lavaan HolzingerSwineford1939 CFA", {
   )
   # Rosseel (2012), lavaan tutorial. Absolute tolerance: relative tolerance let a fiml-shifted
   # GFI (0.957) and AGFI (0.991) pass before cb_missing_method existed.
+  # GFI is the Joreskog-Sorbom one AMOS prints (ADR-028); lavaan's own is gfi_lavaan.
   near <- function(got, want) expect_lt(abs(unname(got) - want), 0.0015)
   near(fm[["chisq"]], 85.306)
   near(fm[["cfi"]], 0.931)
   near(fm[["srmr"]], 0.065)
-  near(fm[["gfi"]], 0.959)
+  near(fm[["gfi"]], 0.943)
+  near(fm[["gfi_lavaan"]], 0.959)
   near(fm[["agfi"]], 0.894)
   near(fm[["aic"]], 7517.490)
   expect_identical(out$meta$missing, "listwise")
@@ -54,4 +56,10 @@ test_that("cb_missing_method uses FIML only when model variables are missing", {
   expect_identical(cb_missing_method(df, syn, "ML", "fiml"), "fiml")
   expect_identical(cb_missing_method(df, syn, "WLSMV", "fiml"), "listwise")
   expect_identical(cb_missing_method(df, syn, "ML", "listwise"), "listwise")
+})
+
+test_that("cb_power computes RMSEA close-fit power and minimum sample size (W4.8)", {
+  res <- cb_power(list(df = 35L, n = 200L, rmsea0 = 0.05, rmsea1 = 0.08, alpha = 0.05, target_power = 0.80))
+  expect_true(res$meta$power > 0.5 && res$meta$power < 0.99)
+  expect_true(res$meta$min_n >= 100L && res$meta$min_n <= 500L)
 })

@@ -146,6 +146,7 @@
         "pls.cvpat",
         "cb.run",
         "cb.invariance",
+        "cb.compare",
         "data.describe"
       ]
     },
@@ -284,6 +285,23 @@
               }
             }
           }
+        },
+        "inputs": {
+          "$ref": "#/$defs/ResultInputs"
+        },
+        "created_at": {
+          "type": "string",
+          "description": "UTC time of the run (absent before 2026-11-22)."
+        },
+        "moderation_methods": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "two_stage",
+              "product_indicator",
+              "orthogonal"
+            ]
+          }
         }
       }
     },
@@ -361,6 +379,36 @@
         "missing_markers": {
           "type": "array",
           "items": {
+            "type": "string"
+          }
+        },
+        "encoding": {
+          "type": "string"
+        },
+        "header_row": {
+          "type": "integer"
+        },
+        "sheets": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "value_labels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "column_labels": {
+          "type": "object",
+          "additionalProperties": {
             "type": "string"
           }
         }
@@ -560,6 +608,12 @@
             "$ref": "#/$defs/Point"
           }
         },
+        "covariances": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CovarianceSpec"
+          }
+        },
         "moderations": {
           "type": "array",
           "items": {
@@ -571,6 +625,21 @@
           "items": {
             "$ref": "#/$defs/HypothesisSpec"
           }
+        }
+      }
+    },
+    "CovarianceSpec": {
+      "type": "object",
+      "required": [
+        "a",
+        "b"
+      ],
+      "properties": {
+        "a": {
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
         }
       }
     },
@@ -764,6 +833,39 @@
             "$ref": "#/$defs/NarrativeSpan"
           },
           "description": "Traceable numbers; valid only for the text as generated (dropped once the text is edited)."
+        },
+        "edited": {
+          "type": "boolean",
+          "description": "The user changed the text; it is never replaced without asking."
+        },
+        "apa_strict": {
+          "type": "boolean"
+        },
+        "source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Results the draft was written from."
+        },
+        "tables": {
+          "type": "array",
+          "description": "The tables printed with the draft, in order.",
+          "items": {
+            "type": "object",
+            "required": [
+              "result_id",
+              "table"
+            ],
+            "properties": {
+              "result_id": {
+                "type": "string"
+              },
+              "table": {
+                "type": "string"
+              }
+            }
+          }
         }
       }
     },
@@ -862,6 +964,12 @@
             "$ref": "#/$defs/Point"
           }
         },
+        "covariances": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CovarianceSpec"
+          }
+        },
         "moderations": {
           "type": "array",
           "items": {
@@ -891,6 +999,13 @@
             "type": "string"
           },
           "description": "result_id -> id of the variant it was calculated from."
+        },
+        "demographics": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Columns chosen for the respondent profile; absent = the text columns."
         }
       }
     },
@@ -1109,6 +1224,12 @@
             "$ref": "#/$defs/Point"
           }
         },
+        "covariances": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CovarianceSpec"
+          }
+        },
         "moderations": {
           "type": "array",
           "items": {
@@ -1161,6 +1282,56 @@
           "type": "integer",
           "minimum": 0,
           "description": "Column index in the table's columns (list) or matrix columns, as interpret findings use."
+        }
+      }
+    },
+    "ResultInputs": {
+      "type": "object",
+      "description": "What the result was computed from; a result is stale once these differ from the open model or data.",
+      "required": [
+        "dataset_id"
+      ],
+      "properties": {
+        "dataset_id": {
+          "type": "string"
+        },
+        "data_file": {
+          "type": "string"
+        },
+        "data_options": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "transforms": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TransformOperation"
+          }
+        },
+        "model": {
+          "$ref": "#/$defs/ModelSpec"
+        },
+        "model2": {
+          "$ref": "#/$defs/ModelSpec"
+        },
+        "pairs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "demographics": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     }

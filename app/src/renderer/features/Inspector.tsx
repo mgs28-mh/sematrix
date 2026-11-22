@@ -6,20 +6,11 @@ import { AppDialog } from "../components/AppDialog";
 import { IconTrash, IconX } from "../components/Icons";
 import { formatNumber } from "../lib/format";
 import { interactionTerm } from "../lib/model";
+import { AddPathForm } from "./AddPathForm";
 import { HypothesesEditor } from "./HypothesesEditor";
 import { buildOverlay, isSignificant, pathKey } from "../lib/overlay";
-import { useStore, variantResults } from "../store";
-
-/** Results of the variant on the canvas; other variants' numbers never mark this one's paths. */
-function useActiveVariantResults() {
-  const all = useStore((s) => s.results);
-  const resultVariants = useStore((s) => s.resultVariants);
-  const activeVariant = useStore((s) => s.activeVariant);
-  return useMemo(
-    () => variantResults({ results: all, resultVariants, activeVariant }),
-    [all, resultVariants, activeVariant],
-  );
-}
+import { useCurrentResults } from "../hooks";
+import { useStore } from "../store";
 
 const MODES: ConstructMode[] = ["reflective", "formative", "single_item"];
 const MODERATION_METHODS: ModerationMethod[] = ["two_stage", "product_indicator", "orthogonal"];
@@ -31,13 +22,8 @@ function Moderators({ from, to }: { from: string; to: string }) {
   const moderations = useStore((s) => s.moderations);
   const addModeration = useStore((s) => s.addModeration);
   const removeModeration = useStore((s) => s.removeModeration);
-  const results = useActiveVariantResults();
-  const revisions = useStore((s) => s.resultRevisions);
-  const revision = useStore((s) => s.modelRevision);
-  const overlay = useMemo(
-    () => buildOverlay(results, (id) => revisions[id] === revision, constructs),
-    [results, revisions, revision, constructs],
-  );
+  const results = useCurrentResults();
+  const overlay = useMemo(() => buildOverlay(results, () => true, constructs), [results, constructs]);
   const here = moderations.filter((m) => m.path[0] === from && m.path[1] === to);
   const candidates = constructs.filter(
     (c) => c.id !== from && c.id !== to && !here.some((m) => m.moderator === c.id),
@@ -242,15 +228,10 @@ function ConstructEditor({ id }: { id: string }) {
 
 function PathInfo({ from, to }: { from: string; to: string }) {
   const { t } = useTranslation();
-  const results = useActiveVariantResults();
-  const revisions = useStore((s) => s.resultRevisions);
-  const revision = useStore((s) => s.modelRevision);
+  const results = useCurrentResults();
   const constructs = useStore((s) => s.constructs);
   const removePath = useStore((s) => s.removePath);
-  const overlay = useMemo(
-    () => buildOverlay(results, (id) => revisions[id] === revision, constructs),
-    [results, revisions, revision, constructs],
-  );
+  const overlay = useMemo(() => buildOverlay(results, () => true, constructs), [results, constructs]);
   const found = overlay.paths.get(pathKey(from, to));
   const significant = isSignificant(found?.p, overlay);
   return (
@@ -290,13 +271,82 @@ function PathInfo({ from, to }: { from: string; to: string }) {
   );
 }
 
+function ErrorCovariances() {
+  const { t } = useTranslation();
+  const constructs = useStore((s) => s.constructs);
+  const covariances = useStore((s) => s.covariances);
+  const addCovariance = useStore((s) => s.addCovariance);
+  const removeCovariance = useStore((s) => s.removeCovariance);
+  const indicators = constructs.flatMap((c) => c.indicators);
+  const [a, setA] = useState("");
+  const [b, setB] = useState("");
+  if (indicators.length < 2) return null;
+  const first = a && indicators.includes(a) ? a : (indicators[0] ?? "");
+  const secondCandidates = indicators.filter((x) => x !== first);
+  const second = b && secondCandidates.includes(b) ? b : (secondCandidates[0] ?? "");
+  const exists = covariances.some(
+    (c) => (c.a === first && c.b === second) || (c.a === second && c.b === first),
+  );
+  return (
+    <div className="rail-sub">
+      <h3>{t("inspector.covariances")}</h3>
+      {covariances.length > 0 && (
+        <ul className="rows">
+          {covariances.map((cov) => (
+            <li key={`${cov.a}~~${cov.b}`}>
+              <span>
+                {cov.a} ↔ {cov.b}
+              </span>
+              <button
+                type="button"
+                className="bare"
+                aria-label={`${t("inspector.remove")} ${cov.a} ${cov.b}`}
+                onClick={() => void removeCovariance(cov.a, cov.b)}
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="inline-form">
+        <select aria-label={t("inspector.covariance_a")} value={first} onChange={(e) => setA(e.target.value)}>
+          {indicators.map((ind) => (
+            <option key={ind} value={ind}>
+              {ind}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label={t("inspector.covariance_b")}
+          value={second}
+          onChange={(e) => setB(e.target.value)}
+        >
+          {secondCandidates.map((ind) => (
+            <option key={ind} value={ind}>
+              {ind}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          disabled={!first || !second || exists}
+          onClick={() => void addCovariance(first, second)}
+        >
+          {t("inspector.covariance_add")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function ModelSummary() {
   const { t } = useTranslation();
   const constructs = useStore((s) => s.constructs);
   const paths = useStore((s) => s.paths);
   const validation = useStore((s) => s.validation);
   const select = useStore((s) => s.selectConstruct);
-  const clear = useStore((s) => s.setModel);
+  const clear = useStore((s) => s.clearModel);
   const issue = validation && !validation.valid ? validation.errors[0] : null;
 
   if (constructs.length === 0) {
@@ -328,8 +378,10 @@ function ModelSummary() {
         ))}
       </ul>
       <p className="quiet">{t("inspector.paths_count", { count: paths.length })}</p>
+      <AddPathForm />
+      <ErrorCovariances />
       <HypothesesEditor />
-      <button onClick={() => void clear([], [])}>{t("inspector.clear")}</button>
+      <button onClick={() => void clear()}>{t("inspector.clear")}</button>
     </section>
   );
 }
@@ -443,8 +495,8 @@ export function Inspector() {
         <PathInfo from={path.from} to={path.to} />
       ) : (
         <>
-          <VariantPanel />
           <ModelSummary />
+          <VariantPanel />
         </>
       )}
     </aside>

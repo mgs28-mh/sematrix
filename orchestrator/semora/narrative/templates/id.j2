@@ -9,19 +9,29 @@
 {% if describe %}
 
 1. Gambaran Data dan Statistik Deskriptif
-Data penelitian terdiri atas {{ describe.rows }} responden dengan {{ describe.items }} indikator. {% if describe.missing_cells %}Terdapat {{ describe.missing_cells }} sel data kosong; {{ describe.complete }} responden memiliki data lengkap.{% else %}Tidak terdapat data kosong.{% endif %}
+Data penelitian terdiri atas {{ describe.rows }} responden dengan {{ describe.item_count }} indikator. {% if describe.missing_cells %}Terdapat {{ describe.missing_cells }} sel data kosong; {{ describe.complete }} responden memiliki data lengkap.{% else %}Tidak terdapat data kosong.{% endif %}
+
 {% for variable, cats in profile.items() %}
 Karakteristik responden berdasarkan {{ variable }}: {% for c in cats %}{{ c.category if c.category is not none else "tidak menjawab" }} {{ c.n }} ({{ pct(c.share) }}){{ "; " if not loop.last else "." }}{% endfor %}
 
 {% endfor %}
 {% if describe.skew_max is not none %}
-Nilai absolut skewness tertinggi sebesar {{ num(describe.skew_max) }} dan excess kurtosis tertinggi sebesar {{ num(describe.kurt_max) }}.{% if describe.mardia_skew_p is not none %} Uji normalitas multivariat Mardia menghasilkan {{ p(describe.mardia_skew_p) }} (skewness) dan {{ p(describe.mardia_kurt_p) }} (kurtosis){% if describe.mardia_skew_p < 0.05 or describe.mardia_kurt_p < 0.05 %}, sehingga data tidak berdistribusi normal multivariat; hal ini sejalan dengan penggunaan PLS-SEM yang tidak mensyaratkan normalitas data{% else %}, sehingga asumsi normalitas multivariat tidak ditolak{% endif %}.{% endif %}
+Nilai absolut skewness tertinggi sebesar {{ num(describe.skew_max) }} dan excess kurtosis tertinggi sebesar {{ num(describe.kurt_max) }}.{% if describe.mardia_skew_p is not none %} Uji normalitas multivariat Mardia menghasilkan {{ p(describe.mardia_skew_p) }} (skewness) dan {{ p(describe.mardia_kurt_p) }} (kurtosis){% if describe.mardia_skew_p < 0.05 or describe.mardia_kurt_p < 0.05 %}, sehingga data tidak berdistribusi normal multivariat{% if method %}; hal ini sejalan dengan penggunaan PLS-SEM yang tidak mensyaratkan normalitas data{% endif %}{% else %}, sehingga asumsi normalitas multivariat tidak ditolak{% endif %}.{% endif %}
 
 {% endif %}
 {% endif %}
 
+
+{% if method %}
 {{ "2" if describe else "1" }}. Evaluasi Model Pengukuran (Outer Model)
+{% if method == "plsc" %}
+Analisis dilakukan terhadap n = {{ n }} responden menggunakan pendekatan consistent PLS (PLSc) dengan paket cSEM versi {{ csem_version }} pada R versi {{ r_version }}.
+{% else %}
 Analisis dilakukan terhadap n = {{ n }} responden menggunakan pendekatan PLS-SEM dengan paket seminr versi {{ seminr_version }} pada R versi {{ r_version }}.
+{% endif %}
+{% if also_plsc %}
+PLSc juga dihitung untuk model ini; naskah berikut memakai hasil PLS-SEM, sedangkan angka PLSc tersedia pada tabel PLSc.
+{% endif %}
 {% if loadings_total %}
 Berdasarkan uji validitas konvergen, terdapat {{ loadings_total }} indikator yang diuji. Sebanyak {{ loadings_pass }} indikator memiliki nilai outer loading ≥ {{ thr(th.loading_min) }} (Hair et al., 2022){% if loadings_low %}, sedangkan {{ loadings_low | length }} indikator memiliki loading di bawah {{ thr(th.loading_min) }} ({{ loadings_low | join(', ') }}){% endif %}.
 {% endif %}
@@ -61,7 +71,7 @@ Ukuran efek (f-square) masing-masing jalur:
 {% endfor %}
 {% endif %}
 {% if predict_rows %}
-Evaluasi daya prediksi out-of-sample menggunakan PLSpredict (10-fold, 10 repetisi) menunjukkan nilai Q²predict pada rentang {{ num(predict_min) }} hingga {{ num(predict_max) }}; relevansi prediktif terendah tergolong {{ Q2.get(q2_band, q2_band) }} (Shmueli et al., 2019).
+Evaluasi daya prediksi out-of-sample menggunakan PLSpredict ({{ predict_folds }}-fold, {{ predict_reps }} repetisi) menunjukkan nilai Q²predict pada rentang {{ num(predict_min) }} hingga {{ num(predict_max) }}; relevansi prediktif terendah tergolong {{ Q2.get(q2_band, q2_band) }} (Shmueli et al., 2019).
 {% endif %}
 
 {{ "4" if describe else "3" }}. Pengujian Hipotesis
@@ -89,7 +99,7 @@ Klasifikasi mediasi mengikuti Zhao et al. (2010) sebagaimana diuraikan Hair et a
 {% if slopes %}
 
 Analisis Moderasi
-Efek moderasi dianalisis dengan pendekatan two-stage; simple slope menunjukkan pengaruh variabel independen pada tingkat moderator rendah (-1 SD), rata-rata, dan tinggi (+1 SD):
+Efek moderasi dianalisis{% if moderation_method %} dengan pendekatan {{ moderation_method }}{% endif %}; simple slope menunjukkan pengaruh variabel independen pada tingkat moderator rendah (-1 SD), rata-rata, dan tinggi (+1 SD):
 {% for s in slopes %}
 - {{ s.moderator }} pada {{ s.iv }} → {{ s.dv }}, moderator {{ "-1 SD" if s.level < 0 else ("+1 SD" if s.level > 0 else "rata-rata") }}: slope = {{ num(s.slope) }}.
 {% endfor %}
@@ -98,7 +108,12 @@ Efek moderasi dianalisis dengan pendekatan two-stage; simple slope menunjukkan p
 Daftar Pustaka Acuan Metode
 - Hair, J. F., Hult, G. T. M., Ringle, C. M., & Sarstedt, M. (2022). A Primer on Partial Least Squares Structural Equation Modeling (PLS-SEM) (3rd ed.). Sage.
 - Henseler, J., Ringle, C. M., & Sarstedt, M. (2015). A new criterion for assessing discriminant validity in variance-based structural equation modeling. Journal of the Academy of Marketing Science, 43(1), 115-135.
+{% if method == "plsc" %}
+- Dijkstra, T. K., & Henseler, J. (2015). Consistent partial least squares path modeling. MIS Quarterly, 39(2), 297-316.
+- Rademaker, M. E., & Schuberth, F. (2020). cSEM: Composite-Based Structural Equation Modeling (Version {{ csem_version }}) [R package].
+{% else %}
 - Ray, S., Danks, N. P., & Calero Valdez, A. (2022). seminr: Building and Estimating Structural Equation Models (Version {{ seminr_version }}) [R package].
+{% endif %}
 {% if srmr is not none %}
 - Henseler, J., Hubona, G., & Ray, P. A. (2016). Using PLS path modeling in new technology research: Updated guidelines. Industrial Management & Data Systems, 116(1), 2-20.
 {% endif %}
@@ -110,4 +125,5 @@ Daftar Pustaka Acuan Metode
 {% endif %}
 {% if predict_rows %}
 - Shmueli, G., Sarstedt, M., Hair, J. F., Cheah, J.-H., Ting, H., Vaithilingam, S., & Ringle, C. M. (2019). Predictive model assessment in PLS-SEM: Guidelines for using PLSpredict. European Journal of Marketing, 53(11), 2322-2347.
+{% endif %}
 {% endif %}

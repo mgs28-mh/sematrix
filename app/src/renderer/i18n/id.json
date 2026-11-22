@@ -4,7 +4,12 @@
     "engine_failed": "Mesin analisis gagal menyala",
     "dismiss": "Tutup pesan",
     "resize_left": "Ubah lebar panel kiri",
-    "resize_right": "Ubah lebar panel kanan"
+    "resize_right": "Ubah lebar panel kanan",
+    "engine_stopped": "Mesin analisis berhenti. Pekerjaan yang terbuka masih ada di layar; nyalakan ulang mesin untuk menghitung dan menyimpan.",
+    "engine_restart": "Nyalakan ulang mesin",
+    "engine_restored": "Mesin sudah menyala lagi dan pekerjaan Anda dipulihkan.",
+    "panel_hide": "Sembunyikan panel",
+    "panel_show": "Tampilkan panel model"
   },
   "view": {
     "data": "Data",
@@ -31,10 +36,10 @@
     "recovery_discard": "Buang",
     "recovery_later": "Nanti",
     "created": "Proyek baru dibuat. Mulai dengan membuka data.",
-    "new_title": "Mulai proyek baru?",
-    "new_body": "Data, model, hasil, dan draf Bab IV yang sedang terbuka akan ditutup. Perubahan sejak terakhir disimpan akan hilang.",
-    "new_save_first": "Simpan dulu",
-    "new_discard": "Tutup tanpa menyimpan"
+    "unsaved": "Belum disimpan",
+    "all_saved": "Tersimpan",
+    "busy": "Tunggu perhitungan selesai atau batalkan dulu.",
+    "example_opened": "Proyek contoh dibuka sebagai salinan. Simpan akan meminta nama file baru."
   },
   "data": {
     "heading": "Data",
@@ -51,7 +56,13 @@
     "describe": "Statistik deskriptif",
     "sheet": "Sheet",
     "header_row": "Baris header",
-    "missing_cell": "kosong"
+    "missing_cell": "kosong",
+    "missing_markers_hint": "Pisahkan beberapa kode dengan koma, misalnya -99, 999. Klik Baca ulang setelah mengubahnya.",
+    "previous_page": "Halaman sebelumnya",
+    "next_page": "Halaman berikutnya",
+    "col_missing": "{{count}} kosong",
+    "loading": "Membaca baris data…",
+    "preview_failed": "Baris data tidak bisa dibaca. Buka lagi file datanya."
   },
   "tray": {
     "heading": "Indikator",
@@ -64,7 +75,7 @@
     "select_all": "Pilih semua",
     "clear_pick": "Batal",
     "make": "Jadikan konstruk",
-    "no_data": "Buka file data (CSV) untuk mulai. Kolom berisi angka akan muncul di sini sebagai indikator.",
+    "no_data": "Buka file data (CSV, Excel, atau SPSS) untuk mulai. Kolom berisi angka akan muncul di sini sebagai indikator.",
     "filter": "Tampilkan indikator",
     "filter_free": "Belum dipakai",
     "filter_all": "Semua",
@@ -108,13 +119,19 @@
     "align_bottom": "Rata bawah",
     "align_distribute_h": "Jarak horizontal sama",
     "align_distribute_v": "Jarak vertikal sama",
-    "variant_not_run": "Varian ini belum dihitung. Tekan Hitung untuk melihat angkanya di gambar."
+    "variant_not_run": "Varian ini belum dihitung. Tekan Hitung untuk melihat angkanya di gambar.",
+    "export_diagram": "Ekspor diagram",
+    "export_short": "Ekspor"
   },
   "inspector": {
     "model": "Model",
     "empty": "Belum ada konstruk. Klik sebuah konstruk atau jalur di kanvas untuk melihat rinciannya di sini.",
     "constructs_count": "{{count}} konstruk",
     "paths_count": "{{count}} jalur",
+    "covariances": "Kovarians error (CB-SEM)",
+    "covariance_a": "Indikator pertama",
+    "covariance_b": "Indikator kedua",
+    "covariance_add": "Tambah kovarians",
     "clear": "Kosongkan model",
     "construct": "Konstruk",
     "role_exogenous": "Eksogen",
@@ -145,7 +162,11 @@
     },
     "hoc": "Konstruk tingkat tinggi (two-stage)",
     "hoc_dimensions": "Dimensi",
-    "hoc_hint": "Pilih dua dimensi atau lebih (Ctrl+klik). Dimensi tidak boleh punya jalur struktural sendiri."
+    "hoc_hint": "Pilih dua dimensi atau lebih (Ctrl+klik). Dimensi tidak boleh punya jalur struktural sendiri.",
+    "add_path": "Tambah jalur",
+    "path_from": "Dari",
+    "path_to": "Ke",
+    "path_exists": "Jalur ini sudah ada."
   },
   "model": {
     "valid": "Model siap dihitung.",
@@ -176,7 +197,7 @@
     "cb_invariance_desc": "Uji invarians pengukuran multi-grup (Configural, Metric, Scalar).",
     "bootstrap_desc": "Signifikansi: T statistics, P values, dan selang kepercayaan.",
     "predict_desc": "Daya prediksi: Q²predict, RMSE, dan MAE. 10 fold, 10 repetisi.",
-    "subsamples": "Subsample",
+    "subsamples": "Subsampel",
     "seed": "Seed",
     "running": "{{kind}} berjalan",
     "eta": "sisa sekitar {{time}}",
@@ -188,7 +209,65 @@
     "ci": "Interval kepercayaan",
     "ci_bca_slower": "lebih lama",
     "ci_bca_hint": "BCa menambah tabel 'bias corrected' dan menjalankan n estimasi jackknife tambahan.",
-    "group_levels_placeholder": "mis. 1, 2"
+    "group_levels_placeholder": "mis. 1, 2",
+    "title_again": "Hitung ulang",
+    "dialog_title": "Pilih analisis",
+    "start": "Hitung {{kind}}",
+    "group_main": "PLS-SEM",
+    "group_more": "PLS-SEM lanjutan",
+    "group_cb": "CB-SEM",
+    "not_ready": "belum bisa",
+    "need_engine": "Mesin analisis belum siap.",
+    "need_formative": "Analisis ini butuh konstruk formatif.",
+    "no_moderation_hoc": "Analisis ini belum mendukung moderasi atau konstruk higher-order.",
+    "need_variant": "Duplikat model di panel Varian model dulu, lalu ubah salinannya.",
+    "need_groups": "Pilih kolom grup dan minimal dua kelompok.",
+    "need_pair": "Pilih konstruk formatif dan item globalnya.",
+    "need_other_model": "Pilih model pembanding.",
+    "bad_nboot": "Subsampel harus bilangan bulat 100 sampai 50.000.",
+    "bad_folds": "Fold minimal 2 dan repetisi minimal 1 (maksimal 100).",
+    "bad_seed": "Seed harus bilangan bulat 0 atau lebih.",
+    "bad_iterations": "Iterasi maksimum harus bilangan bulat minimal 1.",
+    "choose_column": "Pilih kolom",
+    "choose_construct": "Pilih konstruk",
+    "choose_model": "Pilih model",
+    "groups_heading": "Kelompok",
+    "levels_loading": "Membaca isi kolom…",
+    "levels_failed": "Isi kolom tidak bisa dibaca.",
+    "levels_too_many": "Nilainya lebih dari 30 macam, jadi kolom ini bukan variabel kelompok.",
+    "level_too_small": "kurang dari 5",
+    "levels_missing": "{{count}} responden tanpa kelompok tidak ikut",
+    "redundancy_heading": "Validitas konvergen formatif",
+    "compare_heading": "Model pembanding",
+    "other_model": "Varian model",
+    "cvpat_desc": "Membandingkan daya prediksi model ini dengan varian lain.",
+    "cb_compare_desc": "Membandingkan dua model CB-SEM bersarang dengan uji LRT (lavTestLRT).",
+    "bootstrap_heading": "Bootstrapping",
+    "tails": "Jenis uji",
+    "two_tailed": "Dua arah",
+    "one_tailed": "Satu arah",
+    "one_tailed_hint": "Pakai satu arah hanya bila arah hipotesis ditetapkan sebelum melihat hasil.",
+    "alpha": "Taraf signifikansi (alpha)",
+    "predict_heading": "Validasi silang",
+    "folds": "Fold",
+    "reps": "Repetisi",
+    "cb_heading": "Estimasi",
+    "missing": "Data hilang",
+    "missing_fiml": "FIML (semua responden dipakai)",
+    "missing_listwise": "Listwise (responden tidak lengkap dibuang)",
+    "missing_pairwise": "Pairwise (korelasi/kovarians berpasangan)",
+    "cb_mimic": "Mimic (konvensi paket)",
+    "cb_std_lv": "Standarkan varians laten (std.lv = 1)",
+    "missing_mean": "Diganti rata-rata",
+    "missing_casewise": "Responden tidak lengkap dibuang",
+    "cb_bootstrap_ci": "SE dan interval bootstrap",
+    "cb_bollen": "Uji Bollen-Stine (butuh data lengkap)",
+    "algorithm_heading": "Setting algoritma",
+    "weighting": "Skema pembobotan",
+    "max_iter": "Iterasi maksimum",
+    "stop": "Kriteria berhenti",
+    "seed_hint": "Seed yang sama memberi angka acak yang sama di setiap komputer.",
+    "reset_defaults": "Kembalikan ke setting bawaan"
   },
   "results": {
     "none_title": "Belum ada hasil",
@@ -206,7 +285,10 @@
     "n": "Responden",
     "replaced": "Sel diganti rata-rata",
     "recommendations": "Rekomendasi",
-    "rec_small_sample": "Sampel kecil (n={{n}} < {{req}} menurut Kock & Hadaya 2018 untuk |β| min {{path}}).",
+    "mi_action": "Tindakan",
+    "mi_free": "Bebaskan kovarians",
+    "mi_freed": "Sudah dibebaskan",
+    "rec_small_sample": "n = {{n}} di bawah minimum {{req}} untuk jalur terkecil {{path}} (jalur di bawah 0,05 diabaikan) (inverse square root, Kock & Hadaya 2018: daya 80%, satu arah 5%; dua arah perlu {{req2}}).",
     "rec_htmt": "HTMT {{a}}–{{b}} = {{val}}: cross-loading tertinggi pada {{ind}} ({{cross}}).",
     "rec_what_if_row": "Tanpa {{ind}} ({{con}}): AVE {{ave0}} → {{ave1}}, rho_c {{rho0}} → {{rho1}}.",
     "rec_what_if_btn": "Simulasi hapus indikator (< 0,708)",
@@ -215,16 +297,16 @@
     "converged": "Konvergen",
     "yes": "Ya",
     "no": "Tidak",
-    "subsamples": "Subsample",
+    "subsamples": "Subsampel",
     "seed": "Seed",
     "settings": "Setting",
     "versions": "Versi",
     "status": {
-      "verified_smartpls": "✓ sama dengan SmartPLS",
+      "verified_smartpls": "Metode tervalidasi pada data acuan",
       "r_only": "paket R"
     },
     "status_hint": {
-      "verified_smartpls": "Dibandingkan dengan angka SmartPLS 4 yang tercetak.",
+      "verified_smartpls": "Metode tabel ini cocok dengan angka SmartPLS 4 yang tercetak pada data acuan Corporate Reputation. Ini bukan jaminan bahwa angka pada data Anda identik.",
       "r_only": "Benar menurut paket R; kesamaan dengan SmartPLS belum dibuktikan (ADR-030)."
     },
     "setting": {
@@ -276,7 +358,22 @@
     "verdict_fail": "Tidak memenuhi",
     "verdict_descriptive": "Deskriptif",
     "next_title": "Langkah berikutnya",
-    "to_narrative": "Buka draf Bab IV"
+    "to_narrative": "Buka draf Bab IV",
+    "r_code_unavailable": "Kode R hanya tersedia untuk PLS, Bootstrapping, dan PLSpredict yang dihitung dengan versi ini. Hitung ulang untuk mendapatkannya.",
+    "stale_tag": "usang",
+    "stale_banner": "Hasil ini dihitung dari model atau data yang berbeda dengan yang sedang terbuka, atau dari versi SEMora lama. Hitung ulang sebelum memakainya.",
+    "stale_title": "Hasil sudah usang",
+    "stale_body": "Model atau data berubah sejak perhitungan terakhir. Hitung ulang untuk menulis Bab IV.",
+    "none_current": "Belum ada hasil untuk model dan data yang sekarang. Hitung ulang dulu.",
+    "warnings_title": "Peringatan perhitungan ({{count}})",
+    "has_warnings": "Perhitungan selesai dengan peringatan. Baca di tab Hasil sebelum memakai angkanya.",
+    "pages": "Halaman hasil",
+    "page_summary": "Ringkasan model",
+    "page_compare": "Bandingkan dua hasil",
+    "significant": "Signifikan",
+    "not_significant": "Tidak signifikan",
+    "source_semora": "{{engine}}, dirangkum SEMora",
+    "lavaan_syntax": "Sintaks lavaan (hanya-baca)"
   },
   "narrative": {
     "title": "Draf Narasi Bab IV",
@@ -303,7 +400,15 @@
     "source_column": "Kolom",
     "source_run": "Perhitungan",
     "source_open": "Buka di tab Hasil",
-    "trace_label": "{{value}}, lihat asal angka"
+    "trace_label": "{{value}}, lihat asal angka",
+    "stale_edited": "Ada hasil baru setelah naskah ini ditulis. Suntingan Anda dipertahankan; periksa angkanya atau buat ulang draf.",
+    "stale_no_results": "Model atau data berubah sejak naskah ini ditulis. Angkanya sudah usang; hitung ulang dulu.",
+    "restore_edit": "Kembalikan suntingan saya",
+    "export_pdf": "Ekspor PDF",
+    "exported_pdf": "PDF Bab IV tersimpan.",
+    "eval_scope": "Hanya hasil terbaru model yang sedang terbuka.",
+    "eval_open": "Lihat yang bermasalah",
+    "tables_note": "Tabel berikut ikut dalam ekspor Word dan PDF."
   },
   "errors": {
     "PROJECT_CONFLICT": "File proyek di disk berubah sejak terakhir dibuka.",
@@ -333,7 +438,20 @@
     "ENGINE_NOT_RUNNING": "Mesin analisis tidak berjalan.",
     "R_PKG_ERROR": "Paket R melaporkan kesalahan.",
     "SETTING_INVALID": "Ada setting yang tidak valid.",
-    "unknown": "Terjadi kesalahan."
+    "unknown": "Terjadi kesalahan.",
+    "ENGINE_STOPPED": "Mesin analisis berhenti.",
+    "ENGINE_DATA_LOST": "Mesin menyala lagi, tetapi data tidak bisa dipulihkan. Buka kembali proyek atau file datanya.",
+    "DATA_XLS_UNSUPPORTED": "Format .xls lama tidak didukung. Simpan sebagai .xlsx lalu buka file itu.",
+    "MODEL_INVALID_HOC": "Konstruk higher-order belum valid: perlu minimal dua dimensi yang tidak punya jalur sendiri.",
+    "MODEL_CB_FORMATIVE": "CB-SEM di SEMora hanya untuk konstruk reflektif. Gunakan PLS-SEM untuk model formatif.",
+    "MODEL_CB_MODERATION": "CB-SEM di SEMora belum mendukung moderasi. Gunakan PLS-SEM untuk model ini.",
+    "MODEL_CB_HOC": "CB-SEM di SEMora belum mendukung konstruk higher-order.",
+    "CB_BOLLEN_MISSING": "Bollen-Stine butuh data lengkap. Pilih listwise deletion untuk data hilang.",
+    "CB_BOOTSTRAP_NEEDS_ML": "Bootstrap dan Bollen-Stine hanya tersedia dengan estimator ML.",
+    "CB_NOT_CONVERGED": "CB-SEM tidak konvergen. Sederhanakan model atau periksa data.",
+    "CB_NOT_IDENTIFIED": "Model CB-SEM tidak teridentifikasi, jadi angkanya tidak bisa dipakai.",
+    "CB_NO_ORDINAL_ITEMS": "WLSMV ordinal butuh konstruk dengan minimal dua indikator.",
+    "PDF_FAILED": "PDF tidak bisa ditulis. Pastikan file itu tidak sedang dibuka, lalu coba lagi."
   },
   "diagnostics": {
     "open": "Paket diagnostik",
@@ -470,7 +588,8 @@
     "diagram_zoom_in": "Perbesar diagram",
     "diagram_zoom_out": "Perkecil diagram",
     "diagram_fit": "Pas ke jendela",
-    "app_zoom": "Ukuran antarmuka"
+    "app_zoom": "Ukuran antarmuka",
+    "sample_size": "Kalkulator ukuran sampel…"
   },
   "variants": {
     "heading": "Varian model",
@@ -483,5 +602,165 @@
     "remove_body": "Model varian ini dihapus dari proyek. Hasil perhitungannya tetap ada di tab Hasil.",
     "hint": "Duplikat untuk mencoba model lain (misalnya tanpa satu jalur) tanpa kehilangan model ini.",
     "removed": "varian terhapus"
+  },
+  "question": {
+    "save": "Simpan dulu",
+    "leave": {
+      "title": "Simpan perubahan?",
+      "body": "Perubahan yang belum disimpan akan hilang.",
+      "cancel": "Batal",
+      "proceed": "Jangan simpan"
+    },
+    "close_busy": {
+      "title": "Perhitungan masih berjalan",
+      "body": "Menutup aplikasi membatalkan perhitungan ini.",
+      "cancel": "Tetap menghitung",
+      "proceed": "Batalkan dan tutup"
+    },
+    "discard_edit": {
+      "title": "Ganti naskah yang sudah disunting?",
+      "body": "Draf baru menggantikan suntingan Anda. Suntingan terakhir bisa dikembalikan selama proyek masih terbuka.",
+      "cancel": "Pertahankan suntingan",
+      "proceed": "Ganti dengan draf baru"
+    },
+    "stale_export": {
+      "title": "Naskah tidak sesuai hasil terbaru",
+      "body": "Angka di naskah berasal dari perhitungan lain, jadi bisa berbeda dari model, data, atau tabel di dokumen.",
+      "cancel": "Batal",
+      "proceed": "Tetap ekspor"
+    },
+    "replace_data": {
+      "title": "Ganti data?",
+      "body": "Data akan diganti dengan {{file}}. Hasil hitungan, transformasi, dan draf Bab IV dari data lama dilepas, dan Simpan akan meminta nama file proyek baru.",
+      "body_reread": "{{file}} dibaca ulang dan isinya berbeda. Hasil hitungan, transformasi, dan draf Bab IV dari data sebelumnya dilepas.",
+      "clears_model": "File ini tidak memuat semua kolom yang dipakai model, jadi semua varian model juga dikosongkan.",
+      "cancel": "Batal",
+      "proceed": "Ganti data"
+    },
+    "replace_model": {
+      "title": "Ganti model yang sudah ada?",
+      "body": "Kelompokkan otomatis menyusun ulang semua konstruk dan menghapus jalur. Bisa dibatalkan dengan Ctrl+Z.",
+      "cancel": "Batal",
+      "proceed": "Susun ulang"
+    },
+    "clear_model": {
+      "title": "Kosongkan model?",
+      "body": "Semua konstruk, jalur, moderasi, dan hipotesis varian ini dihapus. Bisa dibatalkan dengan Ctrl+Z.",
+      "cancel": "Batal",
+      "proceed": "Kosongkan"
+    }
+  },
+  "warnings": {
+    "ENGINE_MISMATCH": "Hasil cSEM dan seminr berbeda untuk model ini; periksa sebelum melaporkan model fit dan HTMT2.",
+    "CB_SINGLE_ITEM_CONTINUOUS": "Konstruk satu indikator diperlakukan sebagai kontinu agar model ordinal teridentifikasi.",
+    "CB_IMPROPER": "Solusi tidak wajar (varians negatif atau korelasi di atas 1). Jangan laporkan angka ini sebelum model diperbaiki.",
+    "CB_RELIABILITY_FAILED": "CR atau AVE tidak bisa dihitung dari model pengukuran."
+  },
+  "start": {
+    "title": "Mulai dari data kuesioner",
+    "body": "SEMora mengolahnya sampai draf Bab IV. Data tetap di komputer ini.",
+    "engine_starting": "Menyalakan mesin analisis R…",
+    "open_data": "Buka file data",
+    "open_data_hint": "CSV, Excel (.xlsx), atau SPSS (.sav)",
+    "open_project": "Buka proyek",
+    "open_project_hint": "Lanjutkan file .semproj",
+    "open_example": "Buka contoh Corporate Reputation",
+    "open_example_hint": "344 responden, model Hair et al. (2022), lengkap dengan hasil",
+    "recent": "Proyek terakhir",
+    "recent_none": "Proyek yang Anda simpan atau buka akan muncul di sini."
+  },
+  "steps": {
+    "label": "Langkah kerja",
+    "data": {
+      "todo": "Belum ada data",
+      "done": "Data dimuat"
+    },
+    "model": {
+      "todo": "Model belum dibuat",
+      "done": "Model siap dihitung",
+      "problem": "Model belum valid"
+    },
+    "results": {
+      "todo": "Belum dihitung",
+      "done": "Hasil sesuai model sekarang",
+      "outdated": "Hasil usang, hitung ulang"
+    },
+    "narrative": {
+      "todo": "Draf belum dibuat",
+      "done": "Draf sesuai hasil terbaru",
+      "outdated": "Draf tidak sesuai hasil terbaru"
+    }
+  },
+  "summary": {
+    "title": "Apakah model lolos kriteria?",
+    "loading": "Memeriksa kriteria…",
+    "no_criteria": "Belum ada hasil yang punya kriteria kualitas. Hitung PLS Algorithm atau CB-SEM.",
+    "none": "Belum ada hasil untuk model dan data yang sekarang. Hitung ulang untuk melihat ringkasannya. Tabel lama tetap bisa dibuka dari panel kiri.",
+    "verdict_pass": "Semua {{total}} pemeriksaan kualitas terpenuhi.",
+    "verdict_warn": "Tidak ada yang gagal, {{warn}} dari {{total}} pemeriksaan perlu perhatian.",
+    "verdict_fail": "{{fail}} dari {{total}} pemeriksaan belum terpenuhi, {{warn}} perlu perhatian.",
+    "scope": "Dihitung dari hasil terbaru model yang sedang terbuka. R², f², dan signifikansi bukan kriteria lolos.",
+    "need_bootstrap": "Signifikansi jalur belum diuji. Jalankan Bootstrapping.",
+    "family_pls": "Model pengukuran PLS-SEM",
+    "family_plsc": "Model pengukuran PLSc",
+    "family_cb": "Model pengukuran CB-SEM",
+    "construct": "Konstruk",
+    "criterion": {
+      "loading": "Loading",
+      "alpha": "Alpha",
+      "rho_a": "rho_A",
+      "rho_c": "rho_C",
+      "cr": "CR",
+      "ave": "AVE",
+      "htmt": "HTMT",
+      "vif": "VIF indikator"
+    },
+    "criterion_hint": {
+      "loading": "Seberapa kuat tiap indikator mewakili konstruknya",
+      "alpha": "Konsistensi internal indikator",
+      "rho_a": "Reliabilitas konstruk (rho_A)",
+      "rho_c": "Reliabilitas komposit",
+      "ave": "Validitas konvergen: porsi varians indikator yang dijelaskan konstruk",
+      "htmt": "Validitas diskriminan: konstruk harus cukup berbeda satu sama lain",
+      "vif": "Kolinearitas antar indikator"
+    },
+    "not_applicable": "tidak berlaku",
+    "worst_value": "Setiap sel memuat nilai yang paling bermasalah. Klik untuk membuka tabelnya.",
+    "open_cell": "{{construct}}, {{criterion}}: {{value}}, {{verdict}}. Buka tabelnya.",
+    "issues": "Yang perlu diperiksa ({{count}})"
+  },
+  "compare": {
+    "title": "Bandingkan dua hasil",
+    "body": "Untuk model A dan B, atau PLS dan CB-SEM. CB-SEM memakai estimasi terstandar.",
+    "none_title": "Butuh dua hasil",
+    "none_body": "Hitung dua kali, misalnya PLS dan CB-SEM, atau PLS pada dua varian model.",
+    "choose": "Pilih hasil",
+    "first": "Hasil pertama",
+    "second": "Hasil kedua",
+    "same": "Pilih dua hasil yang berbeda.",
+    "failed": "Perbandingan gagal dibaca.",
+    "difference": "Selisih",
+    "large": "(di atas 0.10)",
+    "section": {
+      "paths": "Koefisien jalur",
+      "loadings": "Loading",
+      "r_squared": "R-square",
+      "composite_reliability": "Reliabilitas komposit",
+      "ave": "AVE"
+    }
+  },
+  "sample": {
+    "title": "Kalkulator ukuran sampel",
+    "body": "Berapa responden agar jalur terkecil yang Anda harapkan masih terdeteksi?",
+    "min_path": "Koefisien jalur terkecil",
+    "invalid": "Isi angka antara 0 dan 1, misalnya 0,2.",
+    "one_tailed": "Minimum, uji satu arah 5%",
+    "two_tailed": "Minimum, uji dua arah 5%",
+    "your_n": "Data yang sedang dibuka",
+    "method": "Metode inverse square root (Kock & Hadaya, 2018), daya uji 80%. Hanya untuk PLS-SEM.",
+    "cb_title": "Power CB-SEM (RMSEA 0,05 vs 0,08)",
+    "cb_df": "Derajat bebas (df) model",
+    "cb_min_n": "Minimal n (power 0,80)",
+    "cb_power": "Power pada n data saat ini"
   }
 }

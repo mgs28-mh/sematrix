@@ -9,19 +9,29 @@
 {% if describe %}
 
 1. Data and Descriptive Statistics
-The data set comprises {{ describe.rows }} respondents and {{ describe.items }} indicators. {% if describe.missing_cells %}There are {{ describe.missing_cells }} missing cells; {{ describe.complete }} respondents have complete data.{% else %}There are no missing values.{% endif %}
+The data set comprises {{ describe.rows }} respondents and {{ describe.item_count }} indicators. {% if describe.missing_cells %}There are {{ describe.missing_cells }} missing cells; {{ describe.complete }} respondents have complete data.{% else %}There are no missing values.{% endif %}
+
 {% for variable, cats in profile.items() %}
 Respondents by {{ variable }}: {% for c in cats %}{{ c.category if c.category is not none else "no answer" }} {{ c.n }} ({{ pct(c.share) }}){{ "; " if not loop.last else "." }}{% endfor %}
 
 {% endfor %}
 {% if describe.skew_max is not none %}
-The largest absolute skewness is {{ num(describe.skew_max) }} and the largest absolute excess kurtosis is {{ num(describe.kurt_max) }}.{% if describe.mardia_skew_p is not none %} Mardia's test of multivariate normality gives {{ p(describe.mardia_skew_p) }} (skewness) and {{ p(describe.mardia_kurt_p) }} (kurtosis){% if describe.mardia_skew_p < 0.05 or describe.mardia_kurt_p < 0.05 %}, so the data are not multivariate normal, which PLS-SEM does not require{% else %}, so multivariate normality is not rejected{% endif %}.{% endif %}
+The largest absolute skewness is {{ num(describe.skew_max) }} and the largest absolute excess kurtosis is {{ num(describe.kurt_max) }}.{% if describe.mardia_skew_p is not none %} Mardia's test of multivariate normality gives {{ p(describe.mardia_skew_p) }} (skewness) and {{ p(describe.mardia_kurt_p) }} (kurtosis){% if describe.mardia_skew_p < 0.05 or describe.mardia_kurt_p < 0.05 %}, so the data are not multivariate normal{% if method %}, which PLS-SEM does not require{% endif %}{% else %}, so multivariate normality is not rejected{% endif %}.{% endif %}
 
 {% endif %}
 {% endif %}
 
+
+{% if method %}
 {{ "2" if describe else "1" }}. Measurement Model Evaluation (Outer Model)
+{% if method == "plsc" %}
+The analysis of n = {{ n }} respondents used consistent PLS (PLSc) with cSEM {{ csem_version }} in R {{ r_version }}.
+{% else %}
 The analysis was conducted on n = {{ n }} respondents using PLS-SEM via the seminr package (version {{ seminr_version }}) on R version {{ r_version }}.
+{% endif %}
+{% if also_plsc %}
+PLSc was also computed for this model; the text reports the PLS-SEM results, and the PLSc numbers are in the PLSc tables.
+{% endif %}
 {% if loadings_total %}
 Convergent validity assessment across {{ loadings_total }} indicators showed that {{ loadings_pass }} indicators achieved outer loadings ≥ {{ thr(th.loading_min) }} (Hair et al., 2022){% if loadings_low %}, while {{ loadings_low | length }} indicators fell below {{ thr(th.loading_min) }} ({{ loadings_low | join(', ') }}){% endif %}.
 {% endif %}
@@ -61,7 +71,7 @@ Effect sizes (f-square):
 {% endfor %}
 {% endif %}
 {% if predict_rows %}
-PLSpredict (10 folds, 10 repetitions) yields Q²predict values between {{ num(predict_min) }} and {{ num(predict_max) }}; the lowest predictive relevance is {{ Q2.get(q2_band, q2_band) }} (Shmueli et al., 2019).
+PLSpredict ({{ predict_folds }} folds, {{ predict_reps }} repetitions) yields Q²predict values between {{ num(predict_min) }} and {{ num(predict_max) }}; the lowest predictive relevance is {{ Q2.get(q2_band, q2_band) }} (Shmueli et al., 2019).
 {% endif %}
 
 {{ "4" if describe else "3" }}. Hypothesis Testing
@@ -89,7 +99,7 @@ Mediation types follow Zhao et al. (2010) as described by Hair et al. (2022):
 {% if slopes %}
 
 Moderation Analysis
-Moderation was analysed with the two-stage approach; simple slopes show the effect at low (-1 SD), mean, and high (+1 SD) moderator levels:
+Moderation was analysed{% if moderation_method %} with the {{ moderation_method }} approach{% endif %}; simple slopes show the effect at low (-1 SD), mean, and high (+1 SD) moderator levels:
 {% for s in slopes %}
 - {{ s.moderator }} on {{ s.iv }} → {{ s.dv }}, moderator at {{ "-1 SD" if s.level < 0 else ("+1 SD" if s.level > 0 else "the mean") }}: slope = {{ num(s.slope) }}.
 {% endfor %}
@@ -98,7 +108,12 @@ Moderation was analysed with the two-stage approach; simple slopes show the effe
 Method References
 - Hair, J. F., Hult, G. T. M., Ringle, C. M., & Sarstedt, M. (2022). A Primer on Partial Least Squares Structural Equation Modeling (PLS-SEM) (3rd ed.). Sage.
 - Henseler, J., Ringle, C. M., & Sarstedt, M. (2015). A new criterion for assessing discriminant validity in variance-based structural equation modeling. Journal of the Academy of Marketing Science, 43(1), 115-135.
+{% if method == "plsc" %}
+- Dijkstra, T. K., & Henseler, J. (2015). Consistent partial least squares path modeling. MIS Quarterly, 39(2), 297-316.
+- Rademaker, M. E., & Schuberth, F. (2020). cSEM: Composite-Based Structural Equation Modeling (Version {{ csem_version }}) [R package].
+{% else %}
 - Ray, S., Danks, N. P., & Calero Valdez, A. (2022). seminr: Building and Estimating Structural Equation Models (Version {{ seminr_version }}) [R package].
+{% endif %}
 {% if srmr is not none %}
 - Henseler, J., Hubona, G., & Ray, P. A. (2016). Using PLS path modeling in new technology research: Updated guidelines. Industrial Management & Data Systems, 116(1), 2-20.
 {% endif %}
@@ -110,4 +125,5 @@ Method References
 {% endif %}
 {% if predict_rows %}
 - Shmueli, G., Sarstedt, M., Hair, J. F., Cheah, J.-H., Ting, H., Vaithilingam, S., & Ringle, C. M. (2019). Predictive model assessment in PLS-SEM: Guidelines for using PLSpredict. European Journal of Marketing, 53(11), 2322-2347.
+{% endif %}
 {% endif %}

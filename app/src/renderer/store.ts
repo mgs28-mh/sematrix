@@ -8,34 +8,32 @@ import type {
   Hello,
   InterpretResult,
   JobKind,
-  NarrativeResult,
   PathSpec,
-  ProjectOpenResult,
-  ProjectSaveResult,
   RpcFailure,
   RpcNotification,
   SemoraBridge,
   ValidationReport,
   HypothesisSpec,
   TransformOperation,
+  CovarianceSpec,
   ModerationMethod,
   ModerationSpec,
   ModelVariant,
   NarrativeSpan,
 } from "../shared/rpc-types";
 import { type AlignMode, type Point, alignedLayout, autoLayout, nextFreePosition } from "./lib/layout";
-import { autoGroup, pruneHypotheses, pruneModerations, toModelSpec, uniqueId } from "./lib/model";
+import { currentResults } from "./lib/currency";
 import {
-  FIRST_VARIANT,
-  blankVariant,
-  snapshotOf,
-  storedVariants,
-  variantActions,
-  variantResults,
-  withPositions,
-} from "./variants";
-
-export { variantResults } from "./variants";
+  autoGroup,
+  pruneCovariances,
+  pruneHypotheses,
+  pruneModerations,
+  toModelSpec,
+  uniqueId,
+} from "./lib/model";
+import { documentActions } from "./document";
+import { type Draft, emptyDraft, narrativeActions } from "./narrative";
+import { FIRST_VARIANT, blankVariant, snapshotOf, variantActions } from "./variants";
 
 declare global {
   interface Window {
@@ -51,6 +49,19 @@ export interface AppError {
   message: string;
 }
 
+/** A question the app must ask before it loses or replaces something. */
+export type Question =
+  | { kind: "leave" }
+  | { kind: "close_busy" }
+  | { kind: "discard_edit" }
+  | { kind: "stale_export" }
+  | { kind: "replace_model" }
+  | { kind: "clear_model" }
+  | { kind: "replace_data"; file: string; reread: boolean; clearsModel: boolean; canSave: boolean };
+export type Choice = "save" | "proceed" | "cancel";
+export type Ask = (question: Question) => Promise<Choice>;
+export type Call = <T>(method: string, params?: Record<string, unknown>) => Promise<T | null>;
+
 interface RunningJob {
   id: string;
   kind: JobKind;
@@ -60,10 +71,15 @@ interface RunningJob {
 
 export type View = "data" | "model" | "results" | "narrative";
 export type Tool = "select" | "path";
+export type ResultsPage = "summary" | "compare" | "tables";
+
+/** Results that show on the canvas. */
+const CANVAS_KINDS = new Set<JobKind>(["pls.run", "pls.bootstrap", "pls.plsc", "pls.plsc_bootstrap"]);
 
 export interface Snapshot {
   constructs: ConstructSpec[];
   paths: PathSpec[];
+  covariances: CovarianceSpec[];
   moderations: ModerationSpec[];
   hypotheses: HypothesisSpec[];
   layout: Record<string, Point>;
@@ -97,6 +113,7 @@ export interface RecommendSampleSize {
   n: number;
   min_path: number;
   min_n_required: number;
+  min_n_required_two_tailed: number;
   adequate: boolean;
   method: string;
 }
@@ -121,7 +138,7 @@ export interface RecoveryItem {
 /** Autosave interval (ADR-025: every 2 minutes). */
 export const AUTOSAVE_MS = 120_000;
 
-export interface State {
+export interface State extends Draft {
   engine: "starting" | "ready" | "failed";
   hello: Hello | null;
   dataset: DatasetInfo | null;
@@ -134,16 +151,14 @@ export interface State {
   missingMarkers: string;
   constructs: ConstructSpec[];
   paths: PathSpec[];
+  /** Indicator error covariances (`a ~~ b`) for CB-SEM (ADR-047). */
+  covariances: CovarianceSpec[];
   /** Moderators on paths (two-stage by default); pruned when their path or moderator goes. */
   moderations: ModerationSpec[];
   /** Stated hypotheses H1..Hn; pruned like moderations. Tested by bootstrapping (docs/08). */
   hypotheses: HypothesisSpec[];
   /** Top-left corner of each construct on the canvas. */
   layout: Record<string, Point>;
-  /** Changes whenever constructs or paths change; results remember the revision they used. */
-  modelRevision: number;
-  resultRevisions: Record<string, number>;
-  resultTimes: Record<string, number>;
   selectedConstruct: string | null;
   /** Every selected construct (Ctrl+click, Shift+drag); selectedConstruct is set only when there is one. */
   selectedConstructs: string[];
@@ -156,8 +171,6 @@ export interface State {
   /** Model variants of this project; the live model fields hold the active one. */
   variants: ModelVariant[];
   activeVariant: string;
-  /** modelRevision each inactive variant had when it was left, so its results show again on return. */
-  variantRevisions: Record<string, number>;
   /** Which variant each result was calculated from. */
   resultVariants: Record<string, string>;
   past: Snapshot[];
@@ -168,16 +181,20 @@ export interface State {
   activeResultId: string | null;
   interpretations: Record<string, InterpretResult>;
   recommendations: Record<string, RecommendResult>;
-  narrativeText: string;
-  narrativeLang: "id" | "en";
-  /** Where each number of the draft came from; null once the text is edited (offsets no longer hold). */
-  narrativeSpans: NarrativeSpan[] | null;
+  /** The edited text that the last regeneration replaced. */
+  narrativePrevious: Draft | null;
   /** A table cell to open and mark in Results (from "Asal angka" in Chapter IV). */
   traceTarget: NarrativeSpan | null;
   projectPath: string | null;
   projectUuid: string | null;
   projectRevision: string | null;
   projectConflict: { path: string } | null;
+  /** The content on disk; null = never saved. */
+  savedContent: string | null;
+  /** What the last snapshot holds, and where it is (used to restart the engine). */
+  lastAutosave: string | null;
+  snapshotPath: string | null;
+  question: Question | null;
   /** Names this session's crash snapshot: the project uuid once known, else a session id. */
   autosaveKey: string;
   /** Crash snapshots left by an earlier session, offered once at start. */
@@ -190,12 +207,17 @@ export interface State {
     installer?: string;
   } | null;
   view: View;
+  /** What Results shows: the score card, two runs side by side, or the tables of one run. */
+  resultsPage: ResultsPage;
   error: AppError | null;
   notice: string | null;
 
   init: () => Promise<void>;
   setMissingMarkers: (value: string) => void;
-  importData: (path: string, options?: { sheet?: string; headerRow?: number }) => Promise<void>;
+  importData: (
+    path: string,
+    options?: { sheet?: string; headerRow?: number; reread?: boolean },
+  ) => Promise<void>;
   setModel: (constructs: ConstructSpec[], paths: PathSpec[]) => Promise<void>;
   setTransforms: (transforms: TransformOperation[]) => Promise<void>;
   /** Make a construct higher-order with these dimensions, or ordinary again (null). */
@@ -211,6 +233,8 @@ export interface State {
   setMode: (id: string, mode: ConstructMode) => Promise<void>;
   addPath: (from: string, to: string) => Promise<void>;
   removePath: (from: string, to: string) => Promise<void>;
+  addCovariance: (a: string, b: string) => Promise<void>;
+  removeCovariance: (a: string, b: string) => Promise<void>;
   addModeration: (moderator: string, from: string, to: string, method?: ModerationMethod) => Promise<void>;
   removeModeration: (id: string) => Promise<void>;
   setHypotheses: (hypotheses: HypothesisSpec[]) => Promise<void>;
@@ -231,13 +255,24 @@ export interface State {
   setNarrativeText: (text: string) => void;
   showSource: (span: NarrativeSpan) => void;
   clearTrace: () => void;
+  restoreNarrative: () => void;
+  answer: (choice: Choice) => void;
+  isDirty: () => boolean;
+  requestClose: () => Promise<void>;
+  requestNewProject: () => Promise<void>;
+  restartEngine: () => Promise<void>;
   generateNarrative: (language: "id" | "en", apaStrict?: boolean) => Promise<void>;
   exportDocx: (title: string) => Promise<void>;
   exportXlsx: () => Promise<void>;
   exportDiagnostics: (includeData: boolean) => Promise<void>;
-  saveProject: (saveAs?: boolean, forceOverwrite?: boolean) => Promise<void>;
+  saveProject: (saveAs?: boolean, forceOverwrite?: boolean) => Promise<boolean>;
   dismissConflict: () => void;
-  openProject: (path: string) => Promise<void>;
+  openProject: (path: string) => Promise<boolean>;
+  openExample: (path: string) => Promise<void>;
+  exportPdf: () => Promise<void>;
+  setResultsPage: (page: ResultsPage) => void;
+  showSummary: () => void;
+  clearModel: () => Promise<void>;
   /** Write a crash snapshot when something changed since the last one (ADR-040). */
   autosave: () => Promise<void>;
   recover: (item: RecoveryItem) => Promise<void>;
@@ -258,11 +293,11 @@ const HISTORY_LIMIT = 60;
 const jobVariants = new Map<string, string>();
 
 const waiters = new Map<string, (result: AnalysisResult | null) => void>();
-const jobRevisions = new Map<string, number>();
+/** Jobs that ended before `run` learned their id. */
+const early = new Map<string, AnalysisResult | null>();
+let answerQuestion: ((choice: Choice) => void) | null = null;
 let subscribed = false;
 let autosaveTimer: ReturnType<typeof setInterval> | null = null;
-/** What the last autosave wrote; an unchanged project is not written again. */
-let lastAutosave = "";
 
 function toError(failure: RpcFailure): AppError {
   return { code: failure.dataCode ?? "unknown", message: failure.message };
@@ -287,54 +322,41 @@ export const useStore = create<State>((set, get) => {
     return null;
   }
 
-  /** What `project.save` and `project.autosave` write (docs/10). */
-  function projectContent(): Record<string, unknown> {
-    const s = get();
-    return {
-      dataset_id: s.dataset?.dataset_id ?? null,
-      source_dataset_id: s.sourceDataset?.dataset_id ?? null,
-      transforms: s.transforms,
-      model: {
-        constructs: s.constructs,
-        paths: s.paths,
-        moderations: s.moderations,
-        hypotheses: s.hypotheses,
-        layout: s.layout,
-        // One model: the file stays exactly as before variants existed.
-        ...(s.variants.length > 1
-          ? {
-              variants: storedVariants(get()),
-              active_variant: s.activeVariant,
-              result_variants: Object.fromEntries(
-                s.results.map((r) => [r.result_id, s.resultVariants[r.result_id] ?? s.activeVariant]),
-              ),
-            }
-          : {}),
-      },
-      result_ids: s.results.map((r) => r.result_id),
-      narrative: s.narrativeText
-        ? {
-            language: s.narrativeLang,
-            text: s.narrativeText,
-            ...(s.narrativeSpans ? { spans: s.narrativeSpans } : {}),
-          }
-        : null,
-    };
+  function ask(question: Question): Promise<Choice> {
+    // A newer question cancels the one on screen.
+    answerQuestion?.("cancel");
+    return new Promise((resolve) => {
+      answerQuestion = resolve;
+      set({ question });
+    });
+  }
+
+  function onEngineExit(): void {
+    for (const resolve of waiters.values()) resolve(null);
+    waiters.clear();
+    jobVariants.clear();
+    set({
+      engine: "failed",
+      job: null,
+      notice: null,
+      error: { code: "ENGINE_STOPPED", message: "" },
+    });
   }
 
   async function validate(): Promise<void> {
-    const { constructs, paths, moderations, hypotheses } = get();
+    const { constructs, paths, covariances, moderations, hypotheses } = get();
     if (constructs.length === 0) {
       set({ validation: null });
       return;
     }
-    const model = toModelSpec(constructs, paths, moderations, hypotheses);
+    const model = toModelSpec(constructs, paths, moderations, hypotheses, covariances);
     const reply = await window.semora.call<ValidationReport>("model.validate", { model });
     // Ignore the answer if the model changed while we were waiting.
     if (
       reply.ok &&
       get().constructs === constructs &&
       get().paths === paths &&
+      get().covariances === covariances &&
       get().moderations === moderations &&
       get().hypotheses === hypotheses
     ) {
@@ -355,10 +377,10 @@ export const useStore = create<State>((set, get) => {
     set((state) => ({
       constructs: target.constructs,
       paths: target.paths,
+      covariances: target.covariances ?? [],
       moderations: target.moderations,
       hypotheses: target.hypotheses,
       layout: target.layout,
-      modelRevision: state.modelRevision + 1,
       selectedConstruct:
         state.selectedConstruct && known.has(state.selectedConstruct) ? state.selectedConstruct : null,
       selectedConstructs: state.selectedConstructs.filter((id) => known.has(id)),
@@ -388,16 +410,17 @@ export const useStore = create<State>((set, get) => {
       result = await call<AnalysisResult>("result.get", { result_id: notification.params.result_id });
       if (result) {
         const done = result;
-        const revision = jobRevisions.get(jobId) ?? -1;
         const variant = jobVariants.get(jobId) ?? get().activeVariant;
         set((state) => ({
           results: [done, ...state.results],
           resultVariants: { ...state.resultVariants, [done.result_id]: variant },
           activeResultId: done.result_id,
-          resultRevisions: { ...state.resultRevisions, [done.result_id]: revision },
-          resultTimes: { ...state.resultTimes, [done.result_id]: Date.now() },
           // PLSpredict has nothing to draw on the canvas, so show its tables.
-          view: done.kind === "pls.predict" ? "results" : state.view,
+          // Runs the canvas cannot draw open their tables.
+          ...(CANVAS_KINDS.has(done.kind)
+            ? { resultsPage: "summary" as const }
+            : { view: "results" as const, resultsPage: "tables" as const }),
+          notice: (done.warnings?.length ?? 0) > 0 ? "results.has_warnings" : state.notice,
         }));
         void get().evaluateResult(done.result_id);
       }
@@ -406,11 +429,17 @@ export const useStore = create<State>((set, get) => {
       if (error?.code === "JOB_CANCELLED") set({ notice: "run.cancelled" });
       else set({ error: { code: error?.code ?? "unknown", message: error?.message ?? "" } });
     }
-    jobRevisions.delete(jobId);
     jobVariants.delete(jobId);
     if (get().job?.id === jobId) set({ job: null });
-    waiters.get(jobId)?.(result);
-    waiters.delete(jobId);
+    const waiter = waiters.get(jobId);
+    if (waiter) {
+      waiters.delete(jobId);
+      waiter(result);
+    } else if (get().job?.id === "") {
+      early.set(jobId, result);
+    }
+    // A finished run is the work that costs most to lose.
+    if (result) void get().autosave();
   }
 
   /** Apply a model change. `record` is false when the caller already made a checkpoint. */
@@ -420,10 +449,12 @@ export const useStore = create<State>((set, get) => {
     record = true,
     wanted: ModerationSpec[] = get().moderations,
     wantedHypotheses: HypothesisSpec[] = get().hypotheses,
+    wantedCovariances: CovarianceSpec[] = get().covariances,
   ): Promise<void> {
     if (record) remember();
     const moderations = pruneModerations(wanted, constructs, paths);
     const hypotheses = pruneHypotheses(wantedHypotheses, paths, moderations);
+    const covariances = pruneCovariances(wantedCovariances, constructs);
     const previous = get().layout;
     const known = new Set(constructs.map((construct) => construct.id));
     const layout: Record<string, Point> = {};
@@ -443,10 +474,10 @@ export const useStore = create<State>((set, get) => {
       return {
         constructs,
         paths,
+        covariances,
         moderations,
         hypotheses,
         layout,
-        modelRevision: state.modelRevision + 1,
         selectedConstruct:
           state.selectedConstruct && known.has(state.selectedConstruct) ? state.selectedConstruct : null,
         selectedConstructs: state.selectedConstructs.filter((id) => known.has(id)),
@@ -467,12 +498,10 @@ export const useStore = create<State>((set, get) => {
     missingMarkers: "-99",
     constructs: [],
     paths: [],
+    covariances: [],
     moderations: [],
     hypotheses: [],
     layout: {},
-    modelRevision: 0,
-    resultRevisions: {},
-    resultTimes: {},
     selectedConstruct: null,
     selectedConstructs: [],
     selectedPath: null,
@@ -482,7 +511,6 @@ export const useStore = create<State>((set, get) => {
     canvasCommand: null,
     variants: [blankVariant()],
     activeVariant: FIRST_VARIANT,
-    variantRevisions: {},
     resultVariants: {},
     past: [],
     future: [],
@@ -492,18 +520,22 @@ export const useStore = create<State>((set, get) => {
     activeResultId: null,
     interpretations: {},
     recommendations: {},
-    narrativeText: "",
-    narrativeLang: "id",
-    narrativeSpans: null,
+    ...emptyDraft(),
+    narrativePrevious: null,
     traceTarget: null,
     projectPath: null,
     projectUuid: null,
     projectRevision: null,
     projectConflict: null,
+    savedContent: null,
+    lastAutosave: null,
+    snapshotPath: null,
+    question: null,
     autosaveKey: `s-${crypto.randomUUID()}`,
     recovery: [],
     updateInfo: null,
     view: "model",
+    resultsPage: "summary",
     error: null,
     notice: null,
 
@@ -511,6 +543,7 @@ export const useStore = create<State>((set, get) => {
       if (!subscribed) {
         subscribed = true;
         window.semora.onNotification((notification) => void onNotification(notification));
+        window.semora.onEngineExit(onEngineExit);
       }
       const reply = await window.semora.call<Hello>("engine.hello");
       if (reply.ok) {
@@ -532,10 +565,15 @@ export const useStore = create<State>((set, get) => {
     setMissingMarkers: (value) => set({ missingMarkers: value }),
 
     importData: async (path, options) => {
+      if (get().job) {
+        set({ notice: "project.busy" });
+        return;
+      }
       const markers = get()
         .missingMarkers.split(",")
         .map((marker) => marker.trim())
         .filter((marker) => marker.length > 0);
+      // Read first: a file that cannot be read changes nothing and asks nothing.
       const dataset = await call<DatasetInfo>("data.import", {
         path,
         missing_markers: markers,
@@ -543,11 +581,32 @@ export const useStore = create<State>((set, get) => {
         ...(options?.headerRow !== undefined ? { header_row: options.headerRow } : {}),
       });
       if (!dataset) return;
-      const sameColumns =
-        get()
-          .dataset?.columns.map((c) => c.name)
-          .join("\u0000") === dataset.columns.map((c) => c.name).join("\u0000");
-      // New data makes earlier results stale for the canvas, even if the model is unchanged.
+      const before = get();
+      if (before.sourceDataset?.dataset_id === dataset.dataset_id) {
+        set({ dataPath: path, error: null });
+        return;
+      }
+      const reread = options?.reread === true || path === before.dataPath;
+      const models = [
+        before.constructs,
+        ...before.variants.filter((v) => v.id !== before.activeVariant).map((v) => v.constructs),
+      ];
+      const names = new Set(dataset.columns.map((column) => column.name));
+      const clearsModel = models.flat().some((c) => c.indicators.some((i) => !names.has(i)));
+      const hasWork =
+        models.some((m) => m.length > 0) ||
+        before.results.length > 0 ||
+        before.narrativeText !== "" ||
+        before.transforms.length > 0;
+      const oldKey = before.autosaveKey;
+      let discarded = false;
+      if (hasWork) {
+        const canSave = get().isDirty();
+        const choice = await ask({ kind: "replace_data", file: dataset.file, reread, clearsModel, canSave });
+        if (choice === "cancel") return;
+        if (choice === "save" && !(await get().saveProject())) return;
+        discarded = choice === "proceed" && canSave && !reread;
+      }
       set((state) => ({
         dataset,
         sourceDataset: dataset,
@@ -555,31 +614,50 @@ export const useStore = create<State>((set, get) => {
         demographics: null,
         dataPath: path,
         error: null,
-        modelRevision: state.modelRevision + 1,
+        results: [],
+        resultVariants: {},
+        activeResultId: null,
+        interpretations: {},
+        recommendations: {},
+        ...emptyDraft(),
+        narrativePrevious: null,
+        traceTarget: null,
+        variants: state.variants.map(({ narrative: _old, ...variant }) => variant),
+        past: [],
+        future: [],
+        // Another file is another document: Save must never write it over the old project.
+        ...(reread
+          ? {}
+          : {
+              projectPath: null,
+              projectUuid: null,
+              projectRevision: null,
+              savedContent: null,
+              lastAutosave: null,
+              snapshotPath: null,
+              autosaveKey: `s-${crypto.randomUUID()}`,
+            }),
       }));
-      if (!sameColumns) {
+      if (clearsModel) {
         await applyModel([], [], false);
         // Other variants name columns this data does not have, so one empty model remains.
-        set({
-          past: [],
-          future: [],
-          variants: [blankVariant()],
-          activeVariant: FIRST_VARIANT,
-          variantRevisions: {},
-        });
+        set({ variants: [blankVariant()], activeVariant: FIRST_VARIANT });
       }
+      if (discarded) await call("project.recovery_discard", { autosave_key: oldKey });
+      await get().autosave();
     },
 
     setTransforms: async (transforms) => {
       const source = get().sourceDataset;
-      if (!source) return;
+      if (!source || get().job) return;
       const dataset = await call<DatasetInfo>("data.transform", {
         source_dataset_id: source.dataset_id,
         operations: transforms,
       });
       if (!dataset) return;
-      // Changed data makes earlier results stale for the canvas.
-      set((state) => ({ dataset, transforms, modelRevision: state.modelRevision + 1 }));
+      // The data set gets a new id, so results of the old one stop being current.
+      set({ dataset, transforms });
+      await get().autosave();
     },
 
     setDemographics: (demographics) => set({ demographics }),
@@ -603,6 +681,7 @@ export const useStore = create<State>((set, get) => {
     autoGroup: async () => {
       const dataset = get().dataset;
       if (!dataset) return;
+      if (get().constructs.length > 0 && (await ask({ kind: "replace_model" })) === "cancel") return;
       remember();
       set({ layout: {} });
       await applyModel(autoGroup(dataset.columns), [], false);
@@ -674,7 +753,18 @@ export const useStore = create<State>((set, get) => {
       if (position) moved[next] = position;
       set({ layout: moved, selectedConstruct: next });
       await applyModel(
-        constructs.map((construct) => (construct.id === id ? { ...construct, id: next } : construct)),
+        constructs.map((construct) => ({
+          ...construct,
+          id: construct.id === id ? next : construct.id,
+          ...(construct.higher_order
+            ? {
+                higher_order: {
+                  ...construct.higher_order,
+                  children: construct.higher_order.children.map((kid) => (kid === id ? next : kid)),
+                },
+              }
+            : {}),
+        })),
         paths.map((path) => ({
           from: path.from === id ? next : path.from,
           to: path.to === id ? next : path.to,
@@ -693,7 +783,19 @@ export const useStore = create<State>((set, get) => {
     removeConstruct: async (id) => {
       const { constructs, paths } = get();
       await applyModel(
-        constructs.filter((construct) => construct.id !== id),
+        constructs
+          .filter((construct) => construct.id !== id)
+          .map((construct) =>
+            construct.higher_order?.children.includes(id)
+              ? {
+                  ...construct,
+                  higher_order: {
+                    ...construct.higher_order,
+                    children: construct.higher_order.children.filter((kid) => kid !== id),
+                  },
+                }
+              : construct,
+          ),
         paths.filter((path) => path.from !== id && path.to !== id),
       );
     },
@@ -718,6 +820,25 @@ export const useStore = create<State>((set, get) => {
       await applyModel(
         constructs,
         paths.filter((path) => !(path.from === from && path.to === to)),
+      );
+    },
+
+    addCovariance: async (a, b) => {
+      const { constructs, paths, moderations, hypotheses, covariances } = get();
+      if (!a || !b || a === b) return;
+      if (covariances.some((c) => (c.a === a && c.b === b) || (c.a === b && c.b === a))) return;
+      await applyModel(constructs, paths, true, moderations, hypotheses, [...covariances, { a, b }]);
+    },
+
+    removeCovariance: async (a, b) => {
+      const { constructs, paths, moderations, hypotheses, covariances } = get();
+      await applyModel(
+        constructs,
+        paths,
+        true,
+        moderations,
+        hypotheses,
+        covariances.filter((c) => !((c.a === a && c.b === b) || (c.a === b && c.b === a))),
       );
     },
 
@@ -799,9 +920,12 @@ export const useStore = create<State>((set, get) => {
     setTool: (tool) => set({ tool }),
 
     run: async (kind, settings = {}) => {
-      const { dataset, constructs, paths, moderations, hypotheses, job, modelRevision } = get();
-      if (!dataset || job) return null;
-      set({ error: null, notice: null });
+      const { dataset, constructs, paths, covariances, moderations, hypotheses, job, engine, activeVariant } =
+        get();
+      if (!dataset || job || engine !== "ready") return null;
+      // Set before the first await, so a second click cannot start a second job.
+      set({ error: null, notice: null, job: { id: "", kind, fraction: null, etaSeconds: null } });
+      early.clear();
       const demographics = get().demographics;
       const {
         groups: rawGroups,
@@ -813,8 +937,13 @@ export const useStore = create<State>((set, get) => {
         pairs?: { construct: string; indicators: string[]; global_item: string }[];
         model2?: unknown;
       };
-      const baseModel = toModelSpec(constructs, paths, moderations, hypotheses);
+      const baseModel = toModelSpec(constructs, paths, moderations, hypotheses, covariances);
       const model = rawGroups ? { ...baseModel, groups: rawGroups } : baseModel;
+      const describeScope = () => {
+        // With a model, its indicators are described, not every numeric column (codes, ids).
+        const columns = [...new Set(constructs.flatMap((c) => c.indicators))];
+        return { ...(columns.length > 0 ? { columns } : {}), ...(demographics ? { demographics } : {}) };
+      };
       const params: Record<string, unknown> =
         kind === "pls.redundancy"
           ? { dataset_id: dataset.dataset_id, pairs: rawPairs ?? [], settings: cleanSettings }
@@ -823,23 +952,36 @@ export const useStore = create<State>((set, get) => {
               model,
               ...(rawModel2 ? { model2: rawModel2 } : {}),
               settings: cleanSettings,
-              ...(kind === "data.describe" && demographics ? { demographics } : {}),
+              ...(kind === "data.describe" ? describeScope() : {}),
             };
+      // The engine can die during a long run; a restart reads the data back from this snapshot.
+      await get().autosave();
       const started = await call<{ job_id: string }>(kind, params);
-      if (!started) return null;
-      jobRevisions.set(started.job_id, modelRevision);
-      jobVariants.set(started.job_id, get().activeVariant);
+      // The engine stopped meanwhile (onEngineExit cleared the job).
+      if (get().job?.id !== "") return null;
+      if (!started || early.has(started.job_id)) {
+        set({ job: null });
+        return started ? (early.get(started.job_id) ?? null) : null;
+      }
+      jobVariants.set(started.job_id, activeVariant);
       set({ job: { id: started.job_id, kind, fraction: null, etaSeconds: null } });
       return new Promise((resolve) => waiters.set(started.job_id, resolve));
     },
 
     cancel: async () => {
       const job = get().job;
-      if (job) await call("job.cancel", { job_id: job.id });
+      if (job?.id) await call("job.cancel", { job_id: job.id });
     },
 
+    clearModel: async () => {
+      if ((await ask({ kind: "clear_model" })) === "cancel") return;
+      await applyModel([], []);
+    },
+    setResultsPage: (page) => set({ resultsPage: page, traceTarget: null }),
+    showSummary: () => set({ view: "results", resultsPage: "summary", traceTarget: null }),
+
     selectResult: (id) => {
-      set({ activeResultId: id });
+      set({ activeResultId: id, resultsPage: "tables" });
       if (!get().interpretations[id]) void get().evaluateResult(id);
     },
     evaluateResult: async (id) => {
@@ -850,21 +992,20 @@ export const useStore = create<State>((set, get) => {
       await get().loadRecommendations(id, false);
     },
     loadRecommendations: async (id, withWhatIf = false) => {
-      const { dataset, constructs, paths, moderations, hypotheses } = get();
+      const inputs = get().results.find((r) => r.result_id === id)?.inputs;
       const params: Record<string, unknown> = { result_id: id };
-      if (withWhatIf && dataset) {
-        params.dataset_id = dataset.dataset_id;
-        params.model = toModelSpec(constructs, paths, moderations, hypotheses);
+      // What-if refits the model of that result, which need not be the one on the canvas.
+      if (withWhatIf && inputs?.model) {
+        params.dataset_id = inputs.dataset_id;
+        params.model = inputs.model;
       }
       const rec = await call<RecommendResult>("interpret.recommend", params);
       if (rec) {
         set((state) => ({ recommendations: { ...state.recommendations, [id]: rec } }));
       }
     },
-    // An edit moves the text under the spans, so the numbers stop being traceable.
-    setNarrativeText: (text) => set({ narrativeText: text, narrativeSpans: null }),
     showSource: (span) => {
-      set({ activeResultId: span.result_id, traceTarget: span, view: "results" });
+      set({ activeResultId: span.result_id, traceTarget: span, view: "results", resultsPage: "tables" });
       // Two frames: one for Results to mount, one for the table to render the marked cell.
       requestAnimationFrame(() =>
         requestAnimationFrame(() =>
@@ -874,33 +1015,12 @@ export const useStore = create<State>((set, get) => {
       if (!get().interpretations[span.result_id]) void get().evaluateResult(span.result_id);
     },
     clearTrace: () => set({ traceTarget: null }),
-    generateNarrative: async (language, apaStrict = true) => {
-      const results = variantResults(get());
-      if (results.length === 0) return;
-      const out = await call<NarrativeResult>("narrative.generate", {
-        result_ids: results.map((r) => r.result_id),
-        language,
-        apa_strict: apaStrict,
-      });
-      if (out) set({ narrativeText: out.text, narrativeLang: language, narrativeSpans: out.spans ?? null });
-    },
-    exportDocx: async (title) => {
-      const { narrativeText, narrativeLang } = get();
-      const results = variantResults(get());
-      const path = await window.semora.saveDocxFile();
-      if (!path) return;
-      const res = await call<{ path: string }>("export.docx", {
-        path,
-        title,
-        narrative_text: narrativeText,
-        language: narrativeLang,
-        result_ids: results.map((r) => r.result_id),
-      });
-      if (res) set({ notice: "narrative.exported" });
-    },
     exportXlsx: async () => {
-      const results = variantResults(get());
-      if (results.length === 0) return;
+      const results = currentResults(get());
+      if (results.length === 0) {
+        set({ notice: "results.none_current" });
+        return;
+      }
       const path = await window.semora.saveXlsxFile();
       if (!path) return;
       const res = await call<{ path: string }>("export.xlsx", {
@@ -917,205 +1037,28 @@ export const useStore = create<State>((set, get) => {
         path,
         include_data: includeData,
         dataset_id: dataset?.dataset_id ?? null,
-        model: { constructs, paths, moderations: get().moderations, hypotheses: get().hypotheses },
+        model: {
+          constructs,
+          paths,
+          covariances: get().covariances,
+          moderations: get().moderations,
+          hypotheses: get().hypotheses,
+        },
       });
       if (res) set({ notice: "diagnostics.exported" });
     },
-    saveProject: async (saveAs = false, forceOverwrite = false) => {
-      const { projectPath, projectUuid, projectRevision, autosaveKey } = get();
-      const target = !saveAs && projectPath ? projectPath : await window.semora.saveProjectFile();
-      if (!target) return;
-      const reply = await window.semora.call<ProjectSaveResult>("project.save", {
-        path: target,
-        project_uuid: projectUuid,
-        expected_revision: projectRevision,
-        overwrite: saveAs || forceOverwrite,
-        autosave_key: autosaveKey,
-        ...projectContent(),
-      });
-      if (!reply.ok) {
-        if (reply.error.dataCode === "PROJECT_CONFLICT") {
-          set({ projectConflict: { path: target }, error: null });
-          return;
-        }
-        set({ error: toError(reply.error) });
-        return;
-      }
-      lastAutosave = "";
-      set({
-        projectPath: reply.result.path,
-        projectUuid: reply.result.project_uuid,
-        projectRevision: reply.result.revision,
-        projectConflict: null,
-        autosaveKey: reply.result.project_uuid,
-        notice: "project.saved",
-      });
-    },
-    autosave: async () => {
-      const { dataset, constructs, autosaveKey, projectPath, projectRevision, projectUuid } = get();
-      if (!dataset && constructs.length === 0) return;
-      const content = projectContent();
-      const signature = JSON.stringify(content);
-      if (signature === lastAutosave) return;
-      const reply = await window.semora.call("project.autosave", {
-        autosave_key: autosaveKey,
-        project_path: projectPath,
-        base_revision: projectRevision,
-        project_uuid: projectUuid,
-        ...content,
-      });
-      // Autosave is silent: a failure is logged by the engine and retried on the next tick.
-      if (reply.ok) lastAutosave = signature;
-    },
-    recover: async (item) => {
-      await get().openProject(item.autosave_path);
-      if (get().projectPath !== item.autosave_path) return;
-      set({
-        // Save goes back to the original file, checked against the revision the user had opened.
-        projectPath: item.project_path,
-        projectRevision: item.base_revision,
-        autosaveKey: item.key,
-        recovery: get().recovery.filter((r) => r.key !== item.key),
-        notice: "project.recovered",
-      });
-      lastAutosave = "";
-      await get().autosave();
-    },
-    discardRecovery: async (key) => {
-      await window.semora.call("project.recovery_discard", { autosave_key: key });
-      set({ recovery: get().recovery.filter((r) => r.key !== key) });
-    },
     dismissConflict: () => set({ projectConflict: null }),
-    openProject: async (path) => {
-      const loaded = await call<
-        ProjectOpenResult & {
-          source_dataset?: DatasetInfo | null;
-          transforms?: TransformOperation[];
-          lock_warning?: { user?: string; host?: string } | null;
-        }
-      >("project.open", { path });
-      if (!loaded) return;
-      const revs: Record<string, number> = {};
-      const times: Record<string, number> = {};
-      for (const r of loaded.results) {
-        revs[r.result_id] = 1;
-        times[r.result_id] = Date.now();
-      }
-      // Older projects have one model and no variants: that model becomes "Model 1".
-      const savedVariants = loaded.model.variants ?? [];
-      const active =
-        savedVariants.find((v) => v.id === loaded.model.active_variant)?.id ??
-        savedVariants[0]?.id ??
-        FIRST_VARIANT;
-      const variants: ModelVariant[] =
-        savedVariants.length > 0
-          ? savedVariants
-          : [{ ...blankVariant(), ...loaded.model, id: FIRST_VARIANT, name: "Model 1" }];
-      const resultVariants: Record<string, string> = {};
-      for (const r of loaded.results) {
-        resultVariants[r.result_id] = loaded.model.result_variants?.[r.result_id] ?? active;
-      }
-      // Every variant starts at revision 1, the revision its saved results were drawn at.
-      const variantRevisions = Object.fromEntries(variants.map((v) => [v.id, 1]));
-      set({
-        projectPath: loaded.path,
-        projectUuid: loaded.manifest.project_uuid,
-        projectRevision: loaded.manifest.revision,
-        projectConflict: null,
-        autosaveKey: loaded.manifest.project_uuid,
-        dataset: loaded.dataset,
-        sourceDataset: loaded.source_dataset ?? loaded.dataset,
-        transforms: loaded.transforms ?? [],
-        demographics: null,
-        dataPath: loaded.dataset?.file ?? null,
-        constructs: loaded.model.constructs ?? [],
-        paths: loaded.model.paths ?? [],
-        moderations: loaded.model.moderations ?? [],
-        hypotheses: loaded.model.hypotheses ?? [],
-        layout: withPositions(
-          loaded.model.constructs ?? [],
-          loaded.model.paths ?? [],
-          loaded.model.layout ?? {},
-        ),
-        modelRevision: 1,
-        variants,
-        activeVariant: active,
-        variantRevisions,
-        resultVariants,
-        results: loaded.results,
-        activeResultId: loaded.results[0]?.result_id ?? null,
-        resultRevisions: revs,
-        resultTimes: times,
-        interpretations: {},
-        recommendations: {},
-        narrativeText: loaded.narrative?.text ?? "",
-        narrativeLang: loaded.narrative?.language === "en" ? "en" : "id",
-        narrativeSpans: loaded.narrative?.spans ?? null,
-        traceTarget: null,
-        selectedConstruct: null,
-        selectedConstructs: [],
-        selectedPath: null,
-        past: [],
-        future: [],
-        fitRequest: get().fitRequest + 1,
-        notice: loaded.lock_warning ? "project.lock_warning" : "project.opened",
-      });
-      // Just opened = same as on disk: nothing to autosave until something changes.
-      lastAutosave = JSON.stringify(projectContent());
-      await validate();
-      if (loaded.results[0]) void get().evaluateResult(loaded.results[0].result_id);
+    answer: (choice) => {
+      const resolve = answerQuestion;
+      answerQuestion = null;
+      set({ question: null });
+      resolve?.(choice);
     },
     setView: (view) => set({ view }),
     dismiss: () => set({ error: null, notice: null }),
 
-    newProject: () => {
-      // The engine, its versions and the recovery list belong to the session, not to a project.
-      lastAutosave = "";
-      set((state) => ({
-        dataset: null,
-        sourceDataset: null,
-        transforms: [],
-        demographics: null,
-        dataPath: null,
-        constructs: [],
-        paths: [],
-        moderations: [],
-        hypotheses: [],
-        layout: {},
-        modelRevision: state.modelRevision + 1,
-        resultRevisions: {},
-        resultTimes: {},
-        selectedConstruct: null,
-        selectedConstructs: [],
-        selectedPath: null,
-        editingConstruct: null,
-        tool: "select",
-        variants: [blankVariant()],
-        activeVariant: FIRST_VARIANT,
-        variantRevisions: {},
-        resultVariants: {},
-        past: [],
-        future: [],
-        validation: null,
-        results: [],
-        activeResultId: null,
-        interpretations: {},
-        recommendations: {},
-        narrativeText: "",
-        narrativeLang: "id",
-        narrativeSpans: null,
-        traceTarget: null,
-        projectPath: null,
-        projectUuid: null,
-        projectRevision: null,
-        projectConflict: null,
-        autosaveKey: `s-${crypto.randomUUID()}`,
-        view: "data",
-        error: null,
-        notice: "project.created",
-      }));
-    },
-
+    ...documentActions(set, get, { call, ask, validate }),
+    ...narrativeActions(set, get, { call, ask }),
     ...variantActions(set, get, { validate }),
   };
 });

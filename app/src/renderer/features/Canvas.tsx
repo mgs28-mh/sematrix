@@ -65,6 +65,7 @@ import {
 } from "../lib/layout";
 import { interactionTerm } from "../lib/model";
 import { buildOverlay, isSignificant, pathKey } from "../lib/overlay";
+import { useCurrentResults } from "../hooks";
 import { useStore } from "../store";
 
 export const DRAG_TYPE = "application/x-semora-indicators";
@@ -330,8 +331,7 @@ function Flow() {
   const activeVariant = useStore((s) => s.activeVariant);
   const variantCount = useStore((s) => s.variants.length);
   const canvasCommand = useStore((s) => s.canvasCommand);
-  const revisions = useStore((s) => s.resultRevisions);
-  const revision = useStore((s) => s.modelRevision);
+  const currentRuns = useCurrentResults();
   const hasData = useStore((s) => s.dataset !== null);
   const tool = useStore((s) => s.tool);
   const canUndo = useStore((s) => s.past.length > 0);
@@ -351,7 +351,8 @@ function Flow() {
     if (!visible || fitted.current === fitRequest) return;
     const timer = setTimeout(() => {
       fitted.current = fitRequest;
-      void flow.fitView({ padding: 0.12, maxZoom: 1.6, duration: 200 });
+      // The whole model, always: a clipped diagram hides paths. The wheel zooms in.
+      void flow.fitView({ padding: 0.08, maxZoom: 1.6, duration: 200 });
     }, 80);
     return () => clearTimeout(timer);
   }, [fitRequest, visible, flow]);
@@ -401,17 +402,12 @@ function Flow() {
   }, [visible, actions]);
 
   const overlay = useMemo(
-    () =>
-      buildOverlay(
-        results,
-        // Drawn only when the result belongs to this variant and to its current revision.
-        (id) => revisions[id] === revision && (resultVariants[id] ?? activeVariant) === activeVariant,
-        constructs,
-      ),
-    [results, revisions, revision, constructs, resultVariants, activeVariant],
+    // Only results of this variant, this model and this data are drawn (lib/currency.ts).
+    () => buildOverlay(currentRuns, () => true, constructs),
+    [currentRuns, constructs],
   );
   const variantHasResults = results.some(
-    (r) => (resultVariants[r.result_id] ?? activeVariant) === activeVariant,
+    (r) => r.kind !== "data.describe" && (resultVariants[r.result_id] ?? activeVariant) === activeVariant,
   );
   const draw = showResults && overlay.source !== null;
 
@@ -724,7 +720,7 @@ function Flow() {
           title={t("canvas.add")}
         >
           <IconPlusCircle />
-          <span className="compact-label">{t("canvas.new_name")}</span>
+          <span>{t("canvas.new_name")}</span>
         </button>
         <button
           className="btn-icon"
@@ -733,7 +729,7 @@ function Flow() {
           title={t("canvas.group")}
         >
           <IconGroup />
-          <span className="compact-label">{t("canvas.group_short")}</span>
+          <span>{t("canvas.group_short")}</span>
         </button>
         <button
           className="btn-icon"
@@ -792,24 +788,21 @@ function Flow() {
           <IconGrid />
         </button>
         <span className="sep" />
-        <button
-          className="btn-icon"
-          disabled={empty}
-          onClick={() => void exportDiagram("svg")}
-          title={t("canvas.export_svg")}
-        >
+        <label className="export-pick" title={t("canvas.export_diagram")}>
           <IconDownload />
-          <span>SVG</span>
-        </button>
-        <button
-          className="btn-icon"
-          disabled={empty}
-          onClick={() => void exportDiagram("png")}
-          title={t("canvas.export_png")}
-        >
-          <IconDownload />
-          <span>PNG</span>
-        </button>
+          <select
+            aria-label={t("canvas.export_diagram")}
+            disabled={empty}
+            value=""
+            onChange={(e) => void exportDiagram(e.target.value === "png" ? "png" : "svg")}
+          >
+            <option value="" disabled>
+              {t("canvas.export_short")}
+            </option>
+            <option value="svg">SVG</option>
+            <option value="png">PNG</option>
+          </select>
+        </label>
         <span className="grow" />
         <label className="check">
           <input type="checkbox" checked={showResults} onChange={(e) => setShowResults(e.target.checked)} />

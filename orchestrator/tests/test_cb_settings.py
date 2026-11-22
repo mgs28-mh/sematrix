@@ -13,6 +13,10 @@ def test_defaults_are_explicit() -> None:
     assert cb["estimator"] == "ML"
     assert cb["missing"] == "fiml"
     assert cb["ordered"] is False
+    assert cb["mimic"] == "lavaan"
+    assert cb["std_lv"] is False
+    assert cb["boot_ci_type"] == "perc"
+    assert cb["information"] == "default"
 
 
 def test_ordered_requires_wlsmv() -> None:
@@ -24,4 +28,15 @@ def test_ordered_requires_wlsmv() -> None:
 
 def test_unknown_estimator_rejected() -> None:
     with pytest.raises(SemoraError):
-        CbSettings(estimator="GLS")  # type: ignore[arg-type]
+        CbSettings(estimator="BOGUS")  # type: ignore[arg-type]
+
+
+def test_additional_estimators_and_pairwise() -> None:
+    for est in ("MLM", "GLS", "ULS", "WLS", "DWLS"):
+        cb = CbSettings(estimator=est)  # type: ignore[arg-type]
+        assert cb.estimator == est
+    assert CbSettings(estimator="MLM").se == "robust"
+    assert CbSettings(estimator="DWLS", missing="pairwise").missing == "pairwise"
+    with pytest.raises(SemoraError) as err:
+        CbSettings(estimator="ML", missing="pairwise")
+    assert err.value.code == "SETTING_INVALID"

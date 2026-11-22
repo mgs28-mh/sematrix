@@ -67,10 +67,10 @@ boot_cores <- function() {
 #' seminr seeds replication i with `seed + i`, so a chunk that starts after `o` replications
 #' is called with `seed + o`. The combined arrays are identical to one call with all
 #' replications, for any split and any number of cores (verified in the spike, ADR-013).
-bootstrap_chunked <- function(fit, nboot, seed, max_chunks = 5L, first_chunk = 500L) {
+bootstrap_chunked <- function(fit, nboot, seed, max_chunks = 5L, first_chunk = 500L, cores = boot_cores()) {
   arrays <- c("boot_paths", "boot_loadings", "boot_weights", "boot_HTMT", "boot_total_paths")
   combined <- stats::setNames(vector("list", length(arrays)), arrays)
-  cores <- boot_cores()
+  cores <- as.integer(cores)
   first <- if (max_chunks <= 1L) nboot else min(as.integer(first_chunk), nboot)
   sizes <- first
   done <- 0L

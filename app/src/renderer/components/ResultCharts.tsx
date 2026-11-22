@@ -1,27 +1,25 @@
 import { useTranslation } from "react-i18next";
 import type { ResultTable } from "../../shared/rpc-types";
+import { type SlopeGroup, slopeGroups } from "../lib/charts";
 import { formatNumber } from "../lib/format";
 
 // Colors come from the theme tokens (classes in styles.css), so both themes stay readable.
 
-/** SVG chart for simple slope moderation lines (-1 SD, Mean, +1 SD). */
+/** One chart per moderated path of the simple_slopes table. */
 export function SimpleSlopeChart({ table }: { table: ResultTable }) {
-  const { t } = useTranslation();
-  const rows = table.data;
-  if (rows.length === 0) return null;
+  return (
+    <>
+      {slopeGroups(table.data).map((group) => (
+        <SlopeChart key={`${group.moderator}|${group.iv}|${group.dv}`} group={group} />
+      ))}
+    </>
+  );
+}
 
-  // Group by (moderator, iv, dv) and plot the first group cleanly.
-  const first = rows[0];
-  if (!first) return null;
-  const mod = String(first[0]);
-  const iv = String(first[1]);
-  const dv = String(first[2]);
-  const group = rows.filter((r) => String(r[0]) === mod && String(r[1]) === iv && String(r[2]) === dv);
-  const slopes = group.map((r) => ({
-    level: Number(r[3]),
-    slope: Number(r[4]),
-  }));
-  if (slopes.length === 0) return null;
+/** SVG chart of the slope lines of one moderation (-1 SD, mean, +1 SD). */
+function SlopeChart({ group }: { group: SlopeGroup }) {
+  const { t } = useTranslation();
+  const { moderator: mod, iv, dv, slopes } = group;
 
   const w = 420;
   const h = 210;
@@ -77,7 +75,7 @@ export function BootstrapIntervalChart({ table }: { table: ResultTable }) {
   const hiIdx = cols.indexOf("ci_hi");
   if (oIdx < 0 || loIdx < 0 || hiIdx < 0 || table.data.length === 0) return null;
 
-  const items = table.data.slice(0, 12).map((row) => ({
+  const items = table.data.map((row) => ({
     label: `${String(row[0])} → ${String(row[1])}`,
     o: Number(row[oIdx]),
     lo: Number(row[loIdx]),

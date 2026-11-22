@@ -1,292 +1,531 @@
-// The "Hitung" menu: the three analyses, each with a line saying what it gives you.
-import { useEffect, useRef, useState } from "react";
+// "Hitung": choose one analysis, see only its settings, then calculate (docs/19, audit U3).
+// The defaults are SmartPLS 4's and every setting is sent explicitly (CLAUDE.md principle 3).
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { JobKind } from "../../shared/rpc-types";
-import { IconChevronDown, IconPlay } from "../components/Icons";
+import { AppDialog } from "../components/AppDialog";
+import { IconPlay } from "../components/Icons";
+import { useCurrentResults } from "../hooks";
+import { KIND_NAME } from "../lib/kinds";
+import { toModelSpec } from "../lib/model";
 import { useStore } from "../store";
+import { ANALYSES, type Field, blocker } from "./run/analyses";
+import { type Groups, GroupPicker } from "./run/GroupPicker";
+
+const DEFAULTS = {
+  weighting: "path" as "path" | "factor",
+  maxIter: 3000,
+  stop: 1e-7,
+  missing: "mean_replacement" as "mean_replacement" | "casewise",
+  nboot: 5000,
+  tails: 2 as 1 | 2,
+  alpha: 0.05,
+  ci: "percentile" as "percentile" | "bca",
+  seed: 1234,
+  folds: 10,
+  reps: 10,
+  cbEstimator: "ML" as "ML" | "MLR" | "MLM" | "GLS" | "ULS" | "WLS" | "DWLS" | "WLSMV",
+  cbMissing: "fiml" as "fiml" | "listwise" | "pairwise",
+  cbMimic: "lavaan" as "lavaan" | "Mplus" | "EQS",
+  cbStdLv: false,
+  cbBootCiType: "perc" as "perc" | "bca.simple",
+  cbBootstrapCi: false,
+  cbBollen: false,
+  cbNboot: 2000,
+};
+type Settings = typeof DEFAULTS;
+
+const ALPHAS = [0.01, 0.05, 0.1];
+const STOPS = [1e-5, 1e-6, 1e-7];
+const GROUP_ORDER = ["main", "more", "cb"] as const;
+
+const DESCRIPTION: Record<string, string> = {
+  "pls.run": "run.pls_desc",
+  "pls.bootstrap": "run.bootstrap_desc",
+  "pls.predict": "run.predict_desc",
+  "pls.plsc": "run.plsc_desc",
+  "pls.plsc_bootstrap": "run.plsc_bootstrap_desc",
+  "pls.mga": "run.mga_desc",
+  "pls.redundancy": "run.redundancy_desc",
+  "pls.cvpat": "run.cvpat_desc",
+  "cb.run": "run.cb_desc",
+  "cb.invariance": "run.cb_invariance_desc",
+  "cb.compare": "run.cb_compare_desc",
+};
+
+const within = (value: number, min: number, max: number) =>
+  Number.isInteger(value) && value >= min && value <= max;
 
 /** `prominent`: filled on the screens where calculating is the next step, outlined elsewhere. */
 export function RunMenu({ prominent = true }: { prominent?: boolean }) {
   const { t } = useTranslation();
   const dataset = useStore((s) => s.dataset);
   const constructs = useStore((s) => s.constructs);
-  const hasData = dataset !== null;
-  const valid = useStore((s) => s.validation?.valid === true);
+  const moderations = useStore((s) => s.moderations);
+  const validation = useStore((s) => s.validation);
+  const variants = useStore((s) => s.variants);
+  const activeVariant = useStore((s) => s.activeVariant);
   const busy = useStore((s) => s.job !== null);
-  const issue = useStore((s) => s.validation?.errors[0]);
+  const engineReady = useStore((s) => s.engine === "ready");
+  const hasResults = useStore((s) => s.results.length > 0);
   const run = useStore((s) => s.run);
+  const current = useCurrentResults();
+
   const [open, setOpen] = useState(false);
-  const [nboot, setNboot] = useState(5000);
-  const [seed, setSeed] = useState(1234);
-  const [ci, setCi] = useState<"percentile" | "bca">("percentile");
-  const [groupVar, setGroupVar] = useState("");
-  const [groupLevels, setGroupLevels] = useState("");
+  const [kind, setKind] = useState<JobKind>("pls.run");
+  const [v, setV] = useState<Settings>(DEFAULTS);
+  const [groups, setGroups] = useState<Groups>({ variable: "", levels: [] });
   const [redConstruct, setRedConstruct] = useState("");
-  const [redGlobal, setRedGlobal] = useState("");
-  const [cbEst, setCbEst] = useState<"ML" | "MLR" | "WLSMV">("ML");
-  const [cbBollen, setCbBollen] = useState(false);
-  const formativeConstructs = constructs.filter((c) => c.mode === "formative");
-  const canRunCb = hasData && constructs.length > 0 && !busy;
-  const wrap = useRef<HTMLDivElement>(null);
+  const [redItem, setRedItem] = useState("");
+  const [otherVariant, setOtherVariant] = useState("");
+  const change = <K extends keyof Settings>(key: K, value: Settings[K]) =>
+    setV((now) => ({ ...now, [key]: value }));
 
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: MouseEvent) => {
-      if (wrap.current && !wrap.current.contains(event.target as globalThis.Node)) setOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  const context = {
+    hasData: dataset !== null,
+    busy,
+    engineReady,
+    constructs,
+    moderations,
+    valid: validation?.valid === true,
+    variantCount: variants.length,
+  };
+  const fields = ANALYSES.find((a) => a.kind === kind)?.fields ?? [];
+  const has = (field: Field) => fields.includes(field);
+  const formative = constructs.filter((c) => c.mode === "formative" && !c.higher_order);
+  const redTarget = formative.find((c) => c.id === redConstruct);
+  const others = variants.filter((x) => x.id !== activeVariant);
+  const other = others.find((x) => x.id === otherVariant);
+  const columns = new Set(dataset?.columns.map((c) => c.name));
+  // Invariance needs two or more groups; the MGA test also works on every pair.
+  const groupsReady = groups.levels.length >= 2 && columns.has(groups.variable);
 
-  const canRun = hasData && valid && !busy;
-  const reason = !hasData
-    ? t("run.need_data")
-    : busy
-      ? t("run.busy")
-      : !valid
-        ? issue
-          ? t(`errors.${issue.code}`, { defaultValue: issue.message })
-          : t("run.need_model")
-        : null;
+  const blockKey = blocker(kind, context);
+  const issue = validation?.errors[0];
+  const blockText = blockKey
+    ? blockKey === "run.need_model" && issue
+      ? t(`errors.${issue.code}`, { defaultValue: issue.message })
+      : t(blockKey)
+    : null;
 
-  function start(kind: JobKind, settings?: Record<string, unknown>) {
-    setOpen(false);
-    void run(kind, settings);
+  let incomplete: string | null = null;
+  if (has("groups") && !groupsReady) incomplete = "run.need_groups";
+  else if (has("redundancy") && (!redTarget || !columns.has(redItem))) incomplete = "run.need_pair";
+  else if (has("compareModel") && !other) incomplete = "run.need_other_model";
+  else if (has("bootstrap") && !within(v.nboot, 100, 50000)) incomplete = "run.bad_nboot";
+  else if (has("cbBootstrap") && (v.cbBootstrapCi || v.cbBollen) && !within(v.cbNboot, 100, 50000))
+    incomplete = "run.bad_nboot";
+  else if (has("predict") && (!within(v.folds, 2, 100) || !within(v.reps, 1, 100)))
+    incomplete = "run.bad_folds";
+  else if (has("seed") && !within(v.seed, 0, 2000000000)) incomplete = "run.bad_seed";
+  else if (has("algorithm") && !within(v.maxIter, 1, 100000)) incomplete = "run.bad_iterations";
+
+  function settings(): Record<string, unknown> {
+    const out: Record<string, unknown> = {};
+    if (has("algorithm"))
+      Object.assign(out, { weighting: v.weighting, max_iter: v.maxIter, stop: v.stop, missing: v.missing });
+    if (has("bootstrap")) Object.assign(out, { nboot: v.nboot, tails: v.tails, alpha: v.alpha });
+    if (has("ci")) out.ci = v.ci;
+    if (has("seed")) out.seed = v.seed;
+    if (has("predict")) Object.assign(out, { folds: v.folds, reps: v.reps });
+    if (has("groups")) out.groups = groups;
+    if (has("redundancy") && redTarget)
+      out.pairs = [{ construct: redTarget.id, indicators: redTarget.indicators, global_item: redItem }];
+    if (has("compareModel") && other)
+      out.model2 = toModelSpec(other.constructs, other.paths, other.moderations ?? []);
+    if (has("cb")) {
+      const ml = v.cbEstimator === "ML";
+      const robustEst = v.cbEstimator === "MLR" || v.cbEstimator === "MLM" || v.cbEstimator === "WLSMV";
+      const resample = has("cbBootstrap") && ml;
+      const mlLike = v.cbEstimator === "ML" || v.cbEstimator === "MLR";
+      const missing =
+        v.cbMissing === "fiml" && !mlLike
+          ? "listwise"
+          : v.cbMissing === "pairwise" &&
+              (v.cbEstimator === "ML" || v.cbEstimator === "MLR" || v.cbEstimator === "MLM")
+            ? "listwise"
+            : v.cbMissing;
+      Object.assign(out, {
+        estimator: v.cbEstimator,
+        ordered: v.cbEstimator === "WLSMV",
+        missing,
+        mimic: v.cbMimic,
+        std_lv: v.cbStdLv,
+        boot_ci_type: v.cbBootCiType,
+        se: robustEst ? "robust" : resample && v.cbBootstrapCi ? "bootstrap" : "standard",
+        bollen_stine: resample && v.cbBollen,
+        bootstrap: v.cbNboot,
+        seed: v.seed,
+      });
+    }
+    return out;
   }
 
+  function start() {
+    if (blockKey || incomplete) return;
+    setOpen(false);
+    void run(kind, settings());
+  }
+
+  const outdated = hasResults && current.length === 0;
+
   return (
-    <div className="menu-wrap" ref={wrap}>
+    <>
       <button
         className={prominent ? "primary btn-icon" : "btn-icon"}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
       >
         <IconPlay />
-        <span>{t("run.title")}</span>
-        <IconChevronDown />
+        <span>{t(outdated ? "run.title_again" : "run.title")}</span>
       </button>
-      {open && (
-        <div className="menu" role="menu">
-          {reason && <p className="menu-note">{reason}</p>}
-          <button role="menuitem" className="menu-item" disabled={!canRun} onClick={() => start("pls.run")}>
-            <strong>PLS Algorithm</strong>
-            <span>{t("run.pls_desc")}</span>
-          </button>
-          <div className="menu-group">
-            <button
-              role="menuitem"
-              className="menu-item"
-              disabled={!canRun}
-              onClick={() => start("pls.bootstrap", { nboot, seed, ci })}
-            >
-              <strong>Bootstrapping</strong>
-              <span>{t("run.bootstrap_desc")}</span>
+      <AppDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        wide
+        title={t("run.dialog_title")}
+        actions={
+          <>
+            <p className="run-reason" role="status">
+              {blockText ?? (incomplete ? t(incomplete) : "")}
+            </p>
+            <button type="button" className="btn-secondary" onClick={() => setOpen(false)}>
+              {t("project.cancel")}
             </button>
-            <div className="menu-fields">
-              <label>
-                {t("run.subsamples")}
-                <input
-                  type="number"
-                  min={100}
-                  step={500}
-                  value={nboot}
-                  onChange={(e) => setNboot(Number(e.target.value))}
-                />
-              </label>
-              <label>
-                {t("run.seed")}
-                <input type="number" value={seed} onChange={(e) => setSeed(Number(e.target.value))} />
-              </label>
-              <label title={t("run.ci_bca_hint")}>
-                {t("run.ci")}
-                <select value={ci} onChange={(e) => setCi(e.target.value === "bca" ? "bca" : "percentile")}>
-                  <option value="percentile">Percentile</option>
-                  <option value="bca">BCa ({t("run.ci_bca_slower")})</option>
-                </select>
-              </label>
-            </div>
-          </div>
-          <button
-            role="menuitem"
-            className="menu-item"
-            disabled={!canRun}
-            onClick={() => start("pls.predict", { seed })}
-          >
-            <strong>PLSpredict</strong>
-            <span>{t("run.predict_desc")}</span>
-          </button>
-          <button role="menuitem" className="menu-item" disabled={!canRun} onClick={() => start("pls.plsc")}>
-            <strong>PLSc Algorithm</strong>
-            <span>{t("run.plsc_desc")}</span>
-          </button>
-          <button
-            role="menuitem"
-            className="menu-item"
-            disabled={!canRun}
-            onClick={() => start("pls.plsc_bootstrap", { nboot, seed })}
-          >
-            <strong>PLSc Bootstrapping</strong>
-            <span>{t("run.plsc_bootstrap_desc")}</span>
-          </button>
-          <div className="menu-group">
             <button
-              role="menuitem"
-              className="menu-item"
-              disabled={!canRun}
-              onClick={() =>
-                start("pls.mga", {
-                  nboot,
-                  seed,
-                  groups: {
-                    variable: groupVar.trim(),
-                    levels: groupLevels
-                      .split(",")
-                      .map((s) => s.trim())
-                      .filter(Boolean),
-                  },
-                })
-              }
+              type="button"
+              className="btn-primary"
+              disabled={blockKey !== null || incomplete !== null}
+              onClick={start}
             >
-              <strong>MGA &amp; MICOM</strong>
-              <span>{t("run.mga_desc")}</span>
+              {t("run.start", { kind: KIND_NAME[kind] })}
             </button>
-            <div className="menu-fields">
-              <label>
-                {t("run.group_var")}
-                <select value={groupVar} onChange={(e) => setGroupVar(e.target.value)}>
-                  <option value="">--</option>
-                  {(dataset?.columns ?? []).map((col) => (
-                    <option key={col.name} value={col.name}>
-                      {col.name}
-                    </option>
+          </>
+        }
+      >
+        {open && (
+          <div className="run-dialog">
+            <div className="run-list">
+              {GROUP_ORDER.map((group) => (
+                <fieldset key={group}>
+                  <legend>{t(`run.group_${group}`)}</legend>
+                  {ANALYSES.filter((a) => a.group === group).map((a) => (
+                    <label key={a.kind} className={a.kind === kind ? "run-option on" : "run-option"}>
+                      <input
+                        type="radio"
+                        name="analysis"
+                        checked={a.kind === kind}
+                        onChange={() => setKind(a.kind)}
+                      />
+                      <span>{KIND_NAME[a.kind]}</span>
+                      {blocker(a.kind, context) && <span className="quiet">{t("run.not_ready")}</span>}
+                    </label>
                   ))}
-                </select>
-              </label>
-              <label>
-                {t("run.group_levels")}
-                <input
-                  type="text"
-                  placeholder={t("run.group_levels_placeholder")}
-                  value={groupLevels}
-                  onChange={(e) => setGroupLevels(e.target.value)}
-                />
-              </label>
+                </fieldset>
+              ))}
             </div>
-          </div>
-          {formativeConstructs.length > 0 && (
-            <div className="menu-group">
-              <button
-                role="menuitem"
-                className="menu-item"
-                disabled={!hasData || busy || !redConstruct || !redGlobal}
-                onClick={() => {
-                  const target = formativeConstructs.find((c) => c.id === redConstruct);
-                  if (!target || !redGlobal) return;
-                  void start("pls.redundancy", {
-                    pairs: [
-                      {
-                        construct: target.id,
-                        indicators: target.indicators,
-                        global_item: redGlobal,
-                      },
-                    ],
-                  });
-                }}
-              >
-                <strong>Redundancy Analysis</strong>
-                <span>{t("run.redundancy_desc")}</span>
+
+            <div className="run-settings">
+              <h3>{KIND_NAME[kind]}</h3>
+              <p className="quiet">{t(DESCRIPTION[kind] ?? "")}</p>
+
+              {has("groups") && <GroupPicker value={groups} onChange={setGroups} />}
+
+              {has("redundancy") && (
+                <fieldset className="setting-set">
+                  <legend>{t("run.redundancy_heading")}</legend>
+                  <label className="setting">
+                    <span>{t("run.formative_construct")}</span>
+                    <select value={redConstruct} onChange={(e) => setRedConstruct(e.target.value)}>
+                      <option value="">{t("run.choose_construct")}</option>
+                      {formative.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.id}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="setting">
+                    <span>{t("run.global_item")}</span>
+                    <select value={redItem} onChange={(e) => setRedItem(e.target.value)}>
+                      <option value="">{t("run.choose_column")}</option>
+                      {(dataset?.columns ?? [])
+                        .filter((c) => c.type === "numeric" && !redTarget?.indicators.includes(c.name))
+                        .map((c) => (
+                          <option key={c.name} value={c.name}>
+                            {c.name}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                </fieldset>
+              )}
+
+              {has("compareModel") && (
+                <fieldset className="setting-set">
+                  <legend>{t("run.compare_heading")}</legend>
+                  <label className="setting">
+                    <span>{t("run.other_model")}</span>
+                    <select value={otherVariant} onChange={(e) => setOtherVariant(e.target.value)}>
+                      <option value="">{t("run.choose_model")}</option>
+                      {others.map((x) => (
+                        <option key={x.id} value={x.id}>
+                          {x.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </fieldset>
+              )}
+
+              {has("bootstrap") && (
+                <fieldset className="setting-set">
+                  <legend>{t("run.bootstrap_heading")}</legend>
+                  <label className="setting">
+                    <span>{t("run.subsamples")}</span>
+                    <input
+                      type="number"
+                      min={100}
+                      max={50000}
+                      step={500}
+                      value={v.nboot}
+                      onChange={(e) => change("nboot", Number(e.target.value))}
+                    />
+                  </label>
+                  <label className="setting">
+                    <span>{t("run.tails")}</span>
+                    <select value={v.tails} onChange={(e) => change("tails", e.target.value === "1" ? 1 : 2)}>
+                      <option value={2}>{t("run.two_tailed")}</option>
+                      <option value={1}>{t("run.one_tailed")}</option>
+                    </select>
+                  </label>
+                  {v.tails === 1 && <p className="quiet">{t("run.one_tailed_hint")}</p>}
+                  <label className="setting">
+                    <span>{t("run.alpha")}</span>
+                    <select value={v.alpha} onChange={(e) => change("alpha", Number(e.target.value))}>
+                      {ALPHAS.map((a) => (
+                        <option key={a} value={a}>
+                          {a}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {has("ci") && (
+                    <label className="setting" title={t("run.ci_bca_hint")}>
+                      <span>{t("run.ci")}</span>
+                      <select
+                        value={v.ci}
+                        onChange={(e) => change("ci", e.target.value === "bca" ? "bca" : "percentile")}
+                      >
+                        <option value="percentile">Percentile</option>
+                        <option value="bca">BCa ({t("run.ci_bca_slower")})</option>
+                      </select>
+                    </label>
+                  )}
+                </fieldset>
+              )}
+
+              {has("predict") && (
+                <fieldset className="setting-set">
+                  <legend>{t("run.predict_heading")}</legend>
+                  <label className="setting">
+                    <span>{t("run.folds")}</span>
+                    <input
+                      type="number"
+                      min={2}
+                      value={v.folds}
+                      onChange={(e) => change("folds", Number(e.target.value))}
+                    />
+                  </label>
+                  {kind === "pls.predict" && (
+                    <label className="setting">
+                      <span>{t("run.reps")}</span>
+                      <input
+                        type="number"
+                        min={1}
+                        value={v.reps}
+                        onChange={(e) => change("reps", Number(e.target.value))}
+                      />
+                    </label>
+                  )}
+                </fieldset>
+              )}
+
+              {has("cb") && (
+                <fieldset className="setting-set">
+                  <legend>{t("run.cb_heading")}</legend>
+                  <label className="setting">
+                    <span>{t("run.cb_estimator")}</span>
+                    <select
+                      value={v.cbEstimator}
+                      onChange={(e) => change("cbEstimator", e.target.value as Settings["cbEstimator"])}
+                    >
+                      <option value="ML">ML</option>
+                      <option value="MLR">MLR (robust)</option>
+                      <option value="MLM">MLM (Satorra-Bentler)</option>
+                      <option value="GLS">GLS</option>
+                      <option value="ULS">ULS</option>
+                      <option value="WLS">WLS</option>
+                      <option value="DWLS">DWLS</option>
+                      <option value="WLSMV">WLSMV (ordinal)</option>
+                    </select>
+                  </label>
+                  <label className="setting">
+                    <span>{t("run.missing")}</span>
+                    <select
+                      value={v.cbMissing}
+                      onChange={(e) => change("cbMissing", e.target.value as Settings["cbMissing"])}
+                    >
+                      {(v.cbEstimator === "ML" || v.cbEstimator === "MLR") && (
+                        <option value="fiml">{t("run.missing_fiml")}</option>
+                      )}
+                      <option value="listwise">{t("run.missing_listwise")}</option>
+                      {v.cbEstimator !== "ML" && v.cbEstimator !== "MLR" && v.cbEstimator !== "MLM" && (
+                        <option value="pairwise">{t("run.missing_pairwise")}</option>
+                      )}
+                    </select>
+                  </label>
+                  <label className="setting">
+                    <span>{t("run.cb_mimic")}</span>
+                    <select
+                      value={v.cbMimic}
+                      onChange={(e) => change("cbMimic", e.target.value as Settings["cbMimic"])}
+                    >
+                      <option value="lavaan">lavaan</option>
+                      <option value="Mplus">Mplus</option>
+                      <option value="EQS">EQS</option>
+                    </select>
+                  </label>
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={v.cbStdLv}
+                      onChange={(e) => change("cbStdLv", e.target.checked)}
+                    />
+                    <span>{t("run.cb_std_lv")}</span>
+                  </label>
+                  {has("cbBootstrap") && v.cbEstimator === "ML" && (
+                    <>
+                      <label className="check">
+                        <input
+                          type="checkbox"
+                          checked={v.cbBootstrapCi}
+                          onChange={(e) => change("cbBootstrapCi", e.target.checked)}
+                        />
+                        <span>{t("run.cb_bootstrap_ci")}</span>
+                      </label>
+                      <label className="check">
+                        <input
+                          type="checkbox"
+                          checked={v.cbBollen}
+                          onChange={(e) => change("cbBollen", e.target.checked)}
+                        />
+                        <span>{t("run.cb_bollen")}</span>
+                      </label>
+                      {(v.cbBootstrapCi || v.cbBollen) && (
+                        <>
+                          {v.cbBootstrapCi && (
+                            <label className="setting">
+                              <span>{t("run.ci_method")}</span>
+                              <select
+                                value={v.cbBootCiType}
+                                onChange={(e) =>
+                                  change("cbBootCiType", e.target.value as Settings["cbBootCiType"])
+                                }
+                              >
+                                <option value="perc">{t("run.ci_percentile")}</option>
+                                <option value="bca.simple">{t("run.ci_bca")}</option>
+                              </select>
+                            </label>
+                          )}
+                          <label className="setting">
+                            <span>{t("run.subsamples")}</span>
+                            <input
+                              type="number"
+                              min={100}
+                              step={500}
+                              value={v.cbNboot}
+                              onChange={(e) => change("cbNboot", Number(e.target.value))}
+                            />
+                          </label>
+                          <label className="setting">
+                            <span>{t("run.seed")}</span>
+                            <input
+                              type="number"
+                              value={v.seed}
+                              onChange={(e) => change("seed", Number(e.target.value))}
+                            />
+                          </label>
+                        </>
+                      )}
+                    </>
+                  )}
+                </fieldset>
+              )}
+
+              {has("seed") && (
+                <label className="setting" title={t("run.seed_hint")}>
+                  <span>{t("run.seed")}</span>
+                  <input
+                    type="number"
+                    value={v.seed}
+                    onChange={(e) => change("seed", Number(e.target.value))}
+                  />
+                </label>
+              )}
+
+              {has("algorithm") && (
+                <details className="setting-more">
+                  <summary>{t("run.algorithm_heading")}</summary>
+                  <label className="setting">
+                    <span>{t("run.missing")}</span>
+                    <select
+                      value={v.missing}
+                      onChange={(e) => change("missing", e.target.value as Settings["missing"])}
+                    >
+                      <option value="mean_replacement">{t("run.missing_mean")}</option>
+                      <option value="casewise">{t("run.missing_casewise")}</option>
+                    </select>
+                  </label>
+                  <label className="setting">
+                    <span>{t("run.weighting")}</span>
+                    <select
+                      value={v.weighting}
+                      onChange={(e) => change("weighting", e.target.value === "factor" ? "factor" : "path")}
+                    >
+                      <option value="path">Path</option>
+                      <option value="factor">Factor</option>
+                    </select>
+                  </label>
+                  <label className="setting">
+                    <span>{t("run.max_iter")}</span>
+                    <input
+                      type="number"
+                      min={1}
+                      value={v.maxIter}
+                      onChange={(e) => change("maxIter", Number(e.target.value))}
+                    />
+                  </label>
+                  <label className="setting">
+                    <span>{t("run.stop")}</span>
+                    <select value={v.stop} onChange={(e) => change("stop", Number(e.target.value))}>
+                      {STOPS.map((stop) => (
+                        <option key={stop} value={stop}>
+                          {stop.toExponential()}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </details>
+              )}
+
+              <button type="button" className="link-button" onClick={() => setV(DEFAULTS)}>
+                {t("run.reset_defaults")}
               </button>
-              <div className="menu-fields">
-                <label>
-                  {t("run.formative_construct")}
-                  <select value={redConstruct} onChange={(e) => setRedConstruct(e.target.value)}>
-                    <option value="">--</option>
-                    {formativeConstructs.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.label || c.id}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  {t("run.global_item")}
-                  <select value={redGlobal} onChange={(e) => setRedGlobal(e.target.value)}>
-                    <option value="">--</option>
-                    {(dataset?.columns ?? []).map((col) => (
-                      <option key={col.name} value={col.name}>
-                        {col.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
             </div>
-          )}
-          <div className="menu-group">
-            <button
-              role="menuitem"
-              className="menu-item"
-              disabled={!canRunCb}
-              onClick={() =>
-                start("cb.run", {
-                  estimator: cbEst,
-                  ordered: cbEst === "WLSMV",
-                  bollen_stine: cbBollen,
-                  se: cbBollen ? "bootstrap" : cbEst === "MLR" ? "robust" : "standard",
-                  bootstrap: nboot,
-                  seed,
-                })
-              }
-            >
-              <strong>CB-SEM (lavaan)</strong>
-              <span>{t("run.cb_desc")}</span>
-            </button>
-            <div className="menu-fields">
-              <label>
-                {t("run.cb_estimator")}
-                <select value={cbEst} onChange={(e) => setCbEst(e.target.value as "ML" | "MLR" | "WLSMV")}>
-                  <option value="ML">ML</option>
-                  <option value="MLR">MLR (Robust)</option>
-                  <option value="WLSMV">WLSMV (Ordinal)</option>
-                </select>
-              </label>
-              <label>
-                <input type="checkbox" checked={cbBollen} onChange={(e) => setCbBollen(e.target.checked)} />{" "}
-                Bollen-Stine
-              </label>
-            </div>
-            <button
-              role="menuitem"
-              className="menu-item"
-              disabled={!canRunCb || !groupVar.trim() || !groupLevels.trim()}
-              onClick={() =>
-                start("cb.invariance", {
-                  estimator: cbEst,
-                  ordered: cbEst === "WLSMV",
-                  groups: {
-                    variable: groupVar.trim(),
-                    levels: groupLevels
-                      .split(",")
-                      .map((s) => s.trim())
-                      .filter(Boolean),
-                  },
-                })
-              }
-            >
-              <strong>CB Invariance</strong>
-              <span>{t("run.cb_invariance_desc")}</span>
-            </button>
           </div>
-        </div>
-      )}
-    </div>
+        )}
+      </AppDialog>
+    </>
   );
 }

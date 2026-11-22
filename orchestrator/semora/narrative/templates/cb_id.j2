@@ -1,0 +1,63 @@
+{% set H = cb_heading %}
+
+{{ H }}. Evaluasi Model CB-SEM (Kecocokan Model)
+Analisis CB-SEM dilakukan terhadap n = {{ cb.n }} responden dengan estimator {{ cb.estimator }} menggunakan paket lavaan versi {{ cb.lavaan_version }} pada R versi {{ r_version }}.{% if cb.missing == "fiml" %} Data kosong ditangani dengan full information maximum likelihood (FIML).{% endif %}
+
+{% if cb.fit.chisq is not none %}
+Uji chi-square menghasilkan χ² = {{ num(cb.fit.chisq) }} dengan df = {{ cb.df }}{% if cb.fit.pvalue is not none %} ({{ p(cb.fit.pvalue) }}){% endif %}.{% if cb.fit.pvalue_bollen_stine is not none %} Uji bootstrap Bollen-Stine menghasilkan {{ p(cb.fit.pvalue_bollen_stine) }}.{% endif %}
+
+{% endif %}
+{% for m in cb.checks %}
+- {{ m.label }} = {{ num(m.value) }} ({{ {"pass": "baik", "warn": "dapat diterima", "fail": "belum memenuhi"}[m.status] }}; batas {{ "≥" if m.higher else "≤" }} {{ thr(m.cutoff) }}; {{ m.source }}).
+{% endfor %}
+
+{{ H + 1 }}. Model Pengukuran CB-SEM
+{% if cb.loadings %}
+Standardized loading setiap indikator (batas ≥ {{ thr(cb.loading_min) }}; Hair et al., 2019):
+{% for l in cb.loadings %}
+- {{ l.indicator }} ({{ l.construct }}): {{ num(l.std_all) }}{% if l.std_all < cb.loading_min %}, di bawah batas{% endif %}.
+{% endfor %}
+{% endif %}
+{% if cb.reliability %}
+Reliabilitas komposit (omega) dan AVE dihitung dari model pengukuran (CFA):
+{% for r in cb.reliability %}
+- {{ r.construct }}: CR = {{ num(r.cr) }}, AVE = {{ num(r.ave) }} ({% if r.cr_ok and r.ave_ok %}memenuhi{% else %}belum memenuhi{% endif %} kriteria CR ≥ {{ thr(th.rel_min) }} dan AVE ≥ {{ thr(th.ave_min) }}).
+{% endfor %}
+{% endif %}
+{% if cb.htmt_max is not none %}
+Nilai HTMT tertinggi sebesar {{ num(cb.htmt_max) }} ({{ "memenuhi batas < " ~ thr(th.htmt_strict) if cb.htmt_max < th.htmt_strict else ("memenuhi batas < " ~ thr(th.htmt_liberal) if cb.htmt_max < th.htmt_liberal else "melebihi batas " ~ thr(th.htmt_liberal)) }}; Henseler et al., 2015).
+{% endif %}
+{% if cb.error_covariances %}
+Kovarians residual indikator yang dibebaskan dalam model pengukuran:
+{% for cov in cb.error_covariances %}
+- {{ cov.lhs }} ↔ {{ cov.rhs }}: korelasi residual terstandar = {{ num(cov.std_all) }}{% if cov.p is not none %} ({{ p(cov.p) }}){% endif %}.
+{% endfor %}
+{% endif %}
+{% if cb.paths %}
+
+{{ H + 2 }}. Model Struktural CB-SEM
+Koefisien jalur terstandar (β), diuji dua arah pada alpha = {{ num2(cb.alpha) }}:
+{% for r in cb.paths %}
+- {{ r.from }} → {{ r.to }}: β = {{ num(r.std_all) }}, estimasi = {{ num(r.est) }}{% if r.p is not none %}, {{ p(r.p) }} ({{ "signifikan" if r.p < cb.alpha else "tidak signifikan" }}){% endif %}.
+{% endfor %}
+{% for r in cb.r2 %}
+- {{ r.construct }}: R-square = {{ num(r.r2) }}.
+{% endfor %}
+{% if cb.indirect %}
+Efek tidak langsung:
+{% for r in cb.indirect %}
+- {{ r.route }}: β = {{ num(r.std_all) }}, estimasi = {{ num(r.est) }}{% if r.p is not none %}, {{ p(r.p) }} ({{ "signifikan" if r.p < cb.alpha else "tidak signifikan" }}){% endif %}.
+{% endfor %}
+{% if not cb.bootstrapped %}
+Signifikansi efek tidak langsung di atas memakai uji normal (delta method); interval bootstrap lebih dianjurkan untuk mediasi (Preacher & Hayes, 2008).
+{% endif %}
+{% endif %}
+{% endif %}
+
+Daftar Pustaka Metode CB-SEM
+- Rosseel, Y. (2012). lavaan: An R package for structural equation modeling. Journal of Statistical Software, 48(2), 1-36.
+- Hu, L., & Bentler, P. M. (1999). Cutoff criteria for fit indexes in covariance structure analysis: Conventional criteria versus new alternatives. Structural Equation Modeling, 6(1), 1-55.
+- Hair, J. F., Black, W. C., Babin, B. J., & Anderson, R. E. (2019). Multivariate Data Analysis (8th ed.). Cengage.
+{% if cb.indirect %}
+- Preacher, K. J., & Hayes, A. F. (2008). Asymptotic and resampling strategies for assessing and comparing indirect effects in multiple mediator models. Behavior Research Methods, 40(3), 879-891.
+{% endif %}

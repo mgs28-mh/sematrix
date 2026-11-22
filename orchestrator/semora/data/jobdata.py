@@ -12,6 +12,15 @@ from semora.errors import DataError
 from semora.model.ids import IdMap
 
 
+def category_text(value: object) -> str | None:
+    """A category as text: 1.0 (a numeric column with blanks) is "1"."""
+    if pd.isna(value):  # type: ignore[call-overload]
+        return None
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value)
+
+
 def write_job_data(
     df: pd.DataFrame, idmap: IdMap, path: Path, text_columns: dict[str, str] | None = None
 ) -> None:
@@ -31,7 +40,7 @@ def write_job_data(
         if name not in df.columns:
             raise DataError("DATA_COLUMN_NOT_FOUND", f"column not found in data set: {name}")
         series = df[name]
-        columns[safe_id] = series.map(lambda v: None if pd.isna(v) else str(v)).astype("object")
+        columns[safe_id] = series.map(category_text).astype("object")
     path.parent.mkdir(parents=True, exist_ok=True)
     table = pa.Table.from_pandas(pd.DataFrame(columns), preserve_index=False)
     pq.write_table(table, path)

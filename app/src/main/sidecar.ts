@@ -12,6 +12,8 @@ export class Sidecar {
   private proc: ChildProcessWithoutNullStreams | null = null;
   private nextId = 0;
   private readonly pending = new Map<number, Pending>();
+  private exitListener: (() => void) | null = null;
+  private stopping = false;
   private listener: ((notification: RpcNotification) => void) | null = null;
 
   constructor(
@@ -20,6 +22,8 @@ export class Sidecar {
   ) {}
 
   start(): void {
+    if (this.proc) return;
+    this.stopping = false;
     const { command, args, cwd, env } = this.launch;
     this.log("info", `starting engine: ${command} ${args.join(" ")}`);
     const proc = spawn(command, args, {
@@ -31,19 +35,31 @@ export class Sidecar {
     this.proc = proc;
     createInterface({ input: proc.stdout }).on("line", (line) => this.onLine(line));
     createInterface({ input: proc.stderr }).on("line", (line) => console.error(`[sidecar] ${line}`));
+    // Writing to a process that just died emits EPIPE here; the exit handler reports it.
+    proc.stdin.on("error", (error) => this.log("warn", `engine stdin: ${error.message}`));
     proc.on("error", (error) => {
       this.log("error", `could not start the engine: ${error.message}`);
+      if (this.proc !== proc || proc.pid !== undefined) return;
+      this.proc = null;
       this.failAll(`could not start the engine: ${error.message}`);
+      this.exitListener?.();
     });
     proc.on("exit", (code) => {
+      if (this.proc !== proc) return;
       this.proc = null;
       this.log(code === 0 ? "info" : "error", `engine exited with code ${code ?? "unknown"}`);
       this.failAll(`the engine stopped (exit code ${code ?? "unknown"})`);
+      if (!this.stopping) this.exitListener?.();
     });
   }
 
   onNotification(listener: (notification: RpcNotification) => void): void {
     this.listener = listener;
+  }
+
+  /** Called when the engine stops without `stop()`. */
+  onUnexpectedExit(listener: () => void): void {
+    this.exitListener = listener;
   }
 
   call(method: string, params: Record<string, unknown> = {}): Promise<RpcReply> {
@@ -63,6 +79,7 @@ export class Sidecar {
   async stop(): Promise<void> {
     const proc = this.proc;
     if (!proc) return;
+    this.stopping = true;
     const exited = new Promise<void>((resolve) => proc.once("exit", () => resolve()));
     void this.call("engine.shutdown");
     proc.stdin.end();

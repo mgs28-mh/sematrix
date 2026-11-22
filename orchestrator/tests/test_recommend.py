@@ -7,7 +7,7 @@ from semora.interpret.recommend import generate_recommendations
 
 def _fake_result(n: int = 80, min_path: float = 0.15, htmt_val: float = 0.89) -> dict:
     return {
-        "run_info": {"n": n},
+        "n": n,  # where build_result puts it
         "tables": {
             "path_coefficients": {
                 "kind": "list",

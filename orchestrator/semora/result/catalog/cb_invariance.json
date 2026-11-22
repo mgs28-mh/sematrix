@@ -1,3 +1,4 @@
 [
-  {"table": "cb_invariance", "title": "Multi-group measurement invariance", "group": "CB-SEM Invariance", "kind": "list", "columns": ["step", "chisq", "df", "cfi", "rmsea", "srmr", "delta_cfi", "delta_chisq", "delta_df", "delta_p"], "id_columns": [], "source": "lavaan", "source_fn": "lavaan::cfa(group.equal=...), lavaan::lavTestLRT", "status": "r_only"}
+  {"table": "cb_invariance", "title": "Multi-group measurement invariance", "group": "CB-SEM Invariance", "kind": "list", "columns": ["step", "chisq", "df", "cfi", "rmsea", "srmr", "delta_cfi", "delta_chisq", "delta_df", "delta_p"], "id_columns": [], "source": "lavaan", "source_fn": "lavaan::cfa(group.equal=...), lavaan::lavTestLRT", "status": "r_only"},
+  {"table": "cb_latent_means", "title": "Latent mean differences (Scalar step)", "group": "CB-SEM Invariance", "kind": "list", "columns": ["group", "construct", "est", "se", "z", "p"], "id_columns": ["group", "construct"], "source": "lavaan", "source_fn": "lavaan::parameterEstimates()", "status": "r_only"}
 ]

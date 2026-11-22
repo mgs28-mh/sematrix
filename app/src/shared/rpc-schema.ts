@@ -33,7 +33,7 @@ export interface MatrixTable {
 
 export type ResultTable = ListTable | MatrixTable;
 
-export type JobKind = "pls.run" | "pls.bootstrap" | "pls.predict" | "pls.plsc" | "pls.plsc_bootstrap" | "pls.mga" | "pls.redundancy" | "pls.cvpat" | "cb.run" | "cb.invariance" | "data.describe";
+export type JobKind = "pls.run" | "pls.bootstrap" | "pls.predict" | "pls.plsc" | "pls.plsc_bootstrap" | "pls.mga" | "pls.redundancy" | "pls.cvpat" | "cb.run" | "cb.invariance" | "cb.compare" | "data.describe";
 
 export interface ResultWarning {
   code: string;
@@ -61,6 +61,10 @@ export interface AnalysisResult {
     id: string;
     mode: "reflective" | "formative" | "single_item";
   }[];
+  inputs?: ResultInputs;
+  /** UTC time of the run (absent before 2026-11-22). */
+  created_at?: string;
+  moderation_methods?: ("two_stage" | "product_indicator" | "orthogonal")[];
 }
 
 export interface Hello {
@@ -83,6 +87,11 @@ export interface DatasetOptions {
   decimal?: string;
   sheet?: string | number;
   missing_markers?: string[];
+  encoding?: string;
+  header_row?: number;
+  sheets?: (string | number)[];
+  value_labels?: Record<string, Record<string, string>>;
+  column_labels?: Record<string, string>;
 }
 
 export interface DatasetInfo {
@@ -135,8 +144,14 @@ export interface ModelSpec {
   constructs: ConstructSpec[];
   paths: PathSpec[];
   layout?: Record<string, Point>;
+  covariances?: CovarianceSpec[];
   moderations?: ModerationSpec[];
   hypotheses?: HypothesisSpec[];
+}
+
+export interface CovarianceSpec {
+  a: string;
+  b: string;
 }
 
 export interface ValidationIssue {
@@ -194,6 +209,16 @@ export interface NarrativeResult {
   text: string;
   /** Traceable numbers; valid only for the text as generated (dropped once the text is edited). */
   spans?: NarrativeSpan[];
+  /** The user changed the text; it is never replaced without asking. */
+  edited?: boolean;
+  apa_strict?: boolean;
+  /** Results the draft was written from. */
+  source_ids?: string[];
+  /** The tables printed with the draft, in order. */
+  tables?: {
+    result_id: string;
+    table: string;
+  }[];
 }
 
 export interface FilePathResult {
@@ -220,6 +245,7 @@ export interface ProjectModel {
   constructs: ConstructSpec[];
   paths: PathSpec[];
   layout: Record<string, Point>;
+  covariances?: CovarianceSpec[];
   moderations?: ModerationSpec[];
   hypotheses?: HypothesisSpec[];
   /** All model variants, the active one included. Absent when the project has one model. */
@@ -228,6 +254,8 @@ export interface ProjectModel {
   active_variant?: string;
   /** result_id -> id of the variant it was calculated from. */
   result_variants?: Record<string, string>;
+  /** Columns chosen for the respondent profile; absent = the text columns. */
+  demographics?: string[];
 }
 
 export interface ProjectOpenResult {
@@ -281,6 +309,7 @@ export interface ModelVariant {
   constructs: ConstructSpec[];
   paths: PathSpec[];
   layout: Record<string, Point>;
+  covariances?: CovarianceSpec[];
   moderations?: ModerationSpec[];
   hypotheses?: HypothesisSpec[];
   /** This variant's Chapter IV draft as last edited; the project-level narrative holds the active variant's. */
@@ -296,6 +325,19 @@ export interface NarrativeSpan {
   row: number;
   /** Column index in the table's columns (list) or matrix columns, as interpret findings use. */
   col: number;
+}
+
+/** What the result was computed from; a result is stale once these differ from the open model or data. */
+export interface ResultInputs {
+  dataset_id: string;
+  data_file?: string;
+  data_options?: Record<string, unknown>;
+  transforms?: TransformOperation[];
+  model?: ModelSpec;
+  model2?: ModelSpec;
+  pairs?: Record<string, unknown>[];
+  columns?: string[];
+  demographics?: string[];
 }
 
 export interface JobParams {
@@ -323,6 +365,7 @@ export interface RpcMethods {
       delimiter?: string;
       decimal?: string;
       sheet?: string | number;
+      header_row?: number;
     };
     result: DatasetInfo;
   };
@@ -401,6 +444,15 @@ export interface RpcMethods {
   };
   "cb.invariance": {
     params: JobParams;
+    result: JobStarted;
+  };
+  "cb.compare": {
+    params: {
+      dataset_id: string;
+      model: ModelSpec;
+      model2: ModelSpec;
+      settings?: Record<string, unknown>;
+    };
     result: JobStarted;
   };
   "model.to_lavaan": {
@@ -499,6 +551,8 @@ export interface RpcMethods {
       result_ids?: string[];
       narrative?: NarrativeResult | null;
       autosave_key?: string | null;
+      source_dataset_id?: string | null;
+      transforms?: TransformOperation[];
     };
     result: ProjectSaveResult;
   };
@@ -580,6 +634,76 @@ export interface RpcMethods {
       latest_version?: string;
       notes?: string;
       installer?: string;
+    };
+  };
+  "result.r_code": {
+    params: {
+      result_id: string;
+    };
+    result: {
+      code: string;
+    };
+  };
+  "session.restore": {
+    params: {
+      path?: string | null;
+      results: AnalysisResult[];
+    };
+    result: {
+      dataset_ids: string[];
+    };
+  };
+  "data.levels": {
+    params: {
+      dataset_id: string;
+      column: string;
+    };
+    result: {
+      levels: {
+        value: string;
+        n: number;
+      }[];
+      missing: number;
+      too_many: boolean;
+    };
+  };
+  "result.compare": {
+    params: {
+      first_id: string;
+      second_id: string;
+    };
+    result: {
+      rows: {
+        section: string;
+        key: string;
+        first: number | null;
+        second: number | null;
+        difference: number | null;
+        large: boolean;
+      }[];
+    };
+  };
+  "sample.min_n": {
+    params: {
+      min_path: number;
+    };
+    result: {
+      one_tailed: number;
+      two_tailed: number;
+    };
+  };
+  "sample.cb_power": {
+    params: {
+      df: number;
+      n?: number;
+      rmsea0?: number;
+      rmsea1?: number;
+      alpha?: number;
+      target_power?: number;
+    };
+    result: {
+      power?: number | null;
+      min_n?: number | null;
     };
   };
 }

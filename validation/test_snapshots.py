@@ -1,0 +1,204 @@
+"""Regression snapshots for every analysis kind (CLAUDE.md principle 4, W1.4).
+
+Every numeric cell is compared within 1e-9 so any R package or adapter drift fails immediately.
+To regenerate snapshots after an intentional change:
+    SEMORA_UPDATE_SNAPSHOTS=1 .venv\\Scripts\\python -m pytest validation\\test_snapshots.py
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+import pytest
+from conftest import CORE_PATHS, REFLECTIVE
+
+from semora.analysis import (
+    run_cb_invariance,
+    run_cb_sem,
+    run_describe,
+    run_pls,
+    run_pls_bootstrap,
+    run_pls_cvpat,
+    run_pls_mga,
+    run_pls_plsc,
+    run_pls_plsc_bootstrap,
+    run_pls_predict,
+    run_pls_redundancy,
+)
+from semora.jobs.rworker_client import RWorker
+from semora.model.spec import ModelSpec
+from semora.settings import BootstrapSettings, CbSettings, PredictSettings
+
+SNAPSHOT_DIR = Path(__file__).parent / "expected" / "snapshots"
+
+ALT_PATHS = [
+    {"from": "COMP", "to": "CUSA"},
+    {"from": "LIKE", "to": "CUSA"},
+    {"from": "CUSA", "to": "CUSL"},
+]
+
+
+def _canonical_tables(result: dict[str, Any]) -> dict[str, Any]:
+    return {
+        name: {
+            "columns": tbl["columns"],
+            "index": tbl.get("index"),
+            "data": tbl["data"],
+        }
+        for name, tbl in sorted(result["tables"].items())
+    }
+
+
+def _assert_matches_snapshot(kind: str, result: dict[str, Any]) -> None:
+    path = SNAPSHOT_DIR / f"{kind}.json"
+    actual = _canonical_tables(result)
+    if os.environ.get("SEMORA_UPDATE_SNAPSHOTS") == "1":
+        SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(actual, indent=2) + "\n", encoding="utf-8")
+        return
+
+    assert path.is_file(), f"Missing snapshot: {path}"
+    expected = json.loads(path.read_text(encoding="utf-8"))
+    assert list(actual.keys()) == list(expected.keys())
+    for table_name, exp_tbl in expected.items():
+        act_tbl = actual[table_name]
+        assert act_tbl["columns"] == exp_tbl["columns"], table_name
+        assert act_tbl["index"] == exp_tbl["index"], table_name
+        assert len(act_tbl["data"]) == len(exp_tbl["data"]), table_name
+        for r_idx, (act_row, exp_row) in enumerate(
+            zip(act_tbl["data"], exp_tbl["data"], strict=True)
+        ):
+            assert len(act_row) == len(exp_row), f"{table_name}[{r_idx}]"
+            for c_idx, (act_val, exp_val) in enumerate(zip(act_row, exp_row, strict=True)):
+                if isinstance(exp_val, float):
+                    assert act_val == pytest.approx(exp_val, abs=1e-9, rel=1e-9), (
+                        f"{table_name}[{r_idx}][{c_idx}]"
+                    )
+                else:
+                    assert act_val == exp_val, f"{table_name}[{r_idx}][{c_idx}]"
+
+
+def _run_case(
+    kind: str,
+    worker: RWorker,
+    corp_rep: pd.DataFrame,
+    simple_model: ModelSpec,
+    tmp_path: Path,
+) -> dict[str, Any]:
+    if kind == "pls.run":
+        return run_pls(worker, corp_rep, simple_model, tmp_dir=tmp_path)
+    if kind == "pls.bootstrap":
+        return run_pls_bootstrap(
+            worker,
+            corp_rep,
+            simple_model,
+            boot=BootstrapSettings(nboot=20, seed=1234, ci="bca", max_chunks=1),
+            tmp_dir=tmp_path,
+        )
+    if kind == "pls.predict":
+        return run_pls_predict(
+            worker,
+            corp_rep,
+            simple_model,
+            predict=PredictSettings(folds=5, reps=2, seed=1234),
+            tmp_dir=tmp_path,
+        )
+    if kind == "pls.plsc":
+        return run_pls_plsc(worker, corp_rep, simple_model, tmp_dir=tmp_path)
+    if kind == "pls.plsc_bootstrap":
+        return run_pls_plsc_bootstrap(
+            worker,
+            corp_rep,
+            simple_model,
+            boot=BootstrapSettings(nboot=20, seed=1234, max_chunks=1),
+            tmp_dir=tmp_path,
+        )
+    if kind == "pls.mga":
+        grouped = ModelSpec.from_dict(
+            {
+                "constructs": REFLECTIVE,
+                "paths": CORE_PATHS,
+                "groups": {"variable": "servicetype", "levels": ["1", "2"]},
+            }
+        )
+        return run_pls_mga(
+            worker,
+            corp_rep,
+            grouped,
+            boot=BootstrapSettings(nboot=20, seed=1234, max_chunks=1),
+            tmp_dir=tmp_path,
+        )
+    if kind == "pls.redundancy":
+        pairs = [
+            {
+                "construct": "QUAL",
+                "indicators": [f"qual_{i}" for i in range(1, 9)],
+                "global_item": "qual_global",
+            }
+        ]
+        return run_pls_redundancy(worker, corp_rep, pairs, tmp_dir=tmp_path)
+    if kind == "pls.cvpat":
+        alt_model = ModelSpec.from_dict(
+            {
+                "constructs": REFLECTIVE,
+                "paths": ALT_PATHS,
+            }
+        )
+        return run_pls_cvpat(
+            worker,
+            corp_rep,
+            simple_model,
+            alt_model,
+            predict=PredictSettings(folds=5, reps=1, seed=1234),
+            tmp_dir=tmp_path,
+        )
+    if kind == "cb.run":
+        return run_cb_sem(worker, corp_rep, simple_model, CbSettings(), tmp_dir=tmp_path)
+    if kind == "cb.invariance":
+        grouped = ModelSpec.from_dict(
+            {
+                "constructs": [c for c in REFLECTIVE if c["id"] != "CUSA"],
+                "paths": [],
+                "groups": {"variable": "servicetype", "levels": ["1", "2"]},
+            }
+        )
+        return run_cb_invariance(worker, corp_rep, grouped, CbSettings(), tmp_dir=tmp_path)
+    if kind == "data.describe":
+        return run_describe(
+            worker,
+            corp_rep,
+            columns=["comp_1", "comp_2", "comp_3", "cusa"],
+            tmp_dir=tmp_path,
+        )
+    raise ValueError(f"Unknown analysis kind: {kind}")
+
+
+ANALYSIS_KINDS = [
+    "pls.run",
+    "pls.bootstrap",
+    "pls.predict",
+    "pls.plsc",
+    "pls.plsc_bootstrap",
+    "pls.mga",
+    "pls.redundancy",
+    "pls.cvpat",
+    "cb.run",
+    "cb.invariance",
+    "data.describe",
+]
+
+
+@pytest.mark.parametrize("kind", ANALYSIS_KINDS)
+def test_analysis_matches_snapshot(
+    kind: str,
+    worker: RWorker,
+    corp_rep: pd.DataFrame,
+    simple_model: ModelSpec,
+    tmp_path: Path,
+) -> None:
+    result = _run_case(kind, worker, corp_rep, simple_model, tmp_path)
+    _assert_matches_snapshot(kind, result)

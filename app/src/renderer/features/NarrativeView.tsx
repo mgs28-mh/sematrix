@@ -1,61 +1,16 @@
-// Chapter IV: the draft as a page whose numbers lead back to their table cells (docs/19 §3),
-// an edit mode, the evaluation summary, and DOCX export.
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+// Chapter IV: the draft as a manuscript page whose numbers lead back to their table cells
+// (docs/19 §3), an edit mode, the evaluation summary, and DOCX and PDF export.
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AnalysisResult, NarrativeSpan } from "../../shared/rpc-types";
 import { IconCheck, IconCopy, IconDownload } from "../components/Icons";
+import { useCurrentResults } from "../hooks";
+import { KIND_NAME } from "../lib/kinds";
+import { buildScorecard } from "../lib/scorecard";
 import { toDisplay } from "../lib/tables";
-import { useStore, variantResults } from "../store";
-
-const KIND_NAME: Record<string, string> = {
-  "pls.run": "PLS Algorithm",
-  "pls.bootstrap": "Bootstrapping",
-  "pls.predict": "PLSpredict",
-  "pls.plsc": "PLSc Algorithm",
-  "pls.plsc_bootstrap": "PLSc Bootstrapping",
-  "pls.mga": "MGA & MICOM",
-  "cb.run": "CB-SEM (lavaan)",
-  "data.describe": "Descriptives",
-};
-
-/** The page text with every traced number as a button; the rest stays plain text. */
-function TracedText({
-  text,
-  spans,
-  picked,
-  onPick,
-}: {
-  text: string;
-  spans: NarrativeSpan[];
-  picked: NarrativeSpan | null;
-  onPick: (span: NarrativeSpan) => void;
-}) {
-  const { t } = useTranslation();
-  const parts: ReactNode[] = [];
-  let at = 0;
-  // Offsets are UTF-16 units, the same unit as JavaScript string indices.
-  const ordered = [...spans].sort((a, b) => a.start - b.start);
-  ordered.forEach((span, i) => {
-    if (span.start < at || span.end > text.length) return;
-    parts.push(text.slice(at, span.start));
-    const shown = text.slice(span.start, span.end);
-    parts.push(
-      <button
-        key={i}
-        type="button"
-        className={span === picked ? "trace-num picked" : "trace-num"}
-        aria-pressed={span === picked}
-        aria-label={t("narrative.trace_label", { value: shown })}
-        onClick={() => onPick(span)}
-      >
-        {shown}
-      </button>,
-    );
-    at = span.end;
-  });
-  parts.push(text.slice(at));
-  return <>{parts}</>;
-}
+import { draftIsStale } from "../narrative";
+import { useStore } from "../store";
+import { DraftTables, DraftText } from "./DraftPage";
 
 /** "Asal angka": the table, row and column a number was read from, and the run that made it. */
 function SourcePanel({ span, results }: { span: NarrativeSpan; results: AnalysisResult[] }) {
@@ -88,7 +43,7 @@ function SourcePanel({ span, results }: { span: NarrativeSpan; results: Analysis
         </div>
         <div className="fact-row">
           <dt>{t("narrative.source_run")}</dt>
-          <dd>{KIND_NAME[result.kind] ?? result.kind}</dd>
+          <dd>{KIND_NAME[result.kind]}</dd>
         </div>
         {nboot !== undefined && (
           <div className="fact-row">
@@ -114,45 +69,54 @@ export function NarrativeView() {
   const { t, i18n } = useTranslation();
   // Chapter IV is written from the variant on the canvas only.
   const allResults = useStore((s) => s.results);
-  const resultVariants = useStore((s) => s.resultVariants);
-  const activeVariant = useStore((s) => s.activeVariant);
-  const results = useMemo(
-    () => variantResults({ results: allResults, resultVariants, activeVariant }),
-    [allResults, resultVariants, activeVariant],
+  const results = useCurrentResults();
+  const edited = useStore((s) => s.narrativeEdited);
+  const storedLang = useStore((s) => s.narrativeLang);
+  const apaStrict = useStore((s) => s.narrativeApa);
+  const previous = useStore((s) => s.narrativePrevious);
+  const restoreNarrative = useStore((s) => s.restoreNarrative);
+  const stale = useStore((s) =>
+    draftIsStale(
+      s,
+      results.map((r) => r.result_id),
+    ),
   );
   const interpretations = useStore((s) => s.interpretations);
   const evaluateResult = useStore((s) => s.evaluateResult);
   const narrativeText = useStore((s) => s.narrativeText);
   const spans = useStore((s) => s.narrativeSpans);
+  const tables = useStore((s) => s.narrativeTables);
   const setNarrativeText = useStore((s) => s.setNarrativeText);
   const generateNarrative = useStore((s) => s.generateNarrative);
   const exportDocx = useStore((s) => s.exportDocx);
+  const exportPdf = useStore((s) => s.exportPdf);
+  const showSummary = useStore((s) => s.showSummary);
   const setView = useStore((s) => s.setView);
-  const [lang, setLang] = useState<"id" | "en">(i18n.language === "en" ? "en" : "id");
-  // Thesis default: p < 0.001 instead of p = 0.000 (APA 7).
-  const [apaStrict, setApaStrict] = useState(true);
+  const lang = narrativeText ? storedLang : i18n.language === "en" ? "en" : "id";
   const [copied, setCopied] = useState(false);
   const [mode, setMode] = useState<"read" | "edit">("read");
   const [rawPicked, setPicked] = useState<NarrativeSpan | null>(null);
   // A new draft brings new spans; a pick from the old one no longer points anywhere.
   const picked = rawPicked && spans?.includes(rawPicked) ? rawPicked : null;
 
+  // An untouched draft follows the results; an edited one only gets a warning.
+  const resultKey = results.map((r) => r.result_id).join();
   useEffect(() => {
-    if (results.length > 0 && !narrativeText) {
-      void generateNarrative(lang, apaStrict);
-    }
-  }, [results.length, narrativeText, generateNarrative, lang, apaStrict]);
+    if (resultKey && (!narrativeText || (stale && !edited))) void generateNarrative(lang, apaStrict);
+  }, [resultKey, narrativeText, stale, edited, generateNarrative, lang, apaStrict]);
 
   // The summary covers every run the narrative uses, so each one needs its evaluation.
   useEffect(() => {
     for (const r of results) if (!interpretations[r.result_id]) void evaluateResult(r.result_id);
   }, [results, interpretations, evaluateResult]);
 
-  if (results.length === 0) {
+  const card = useMemo(() => buildScorecard(results, interpretations), [results, interpretations]);
+
+  if (results.length === 0 && !narrativeText) {
     return (
       <div className="results-empty">
-        <h2>{t("results.none_title")}</h2>
-        <p>{t("results.none_body")}</p>
+        <h2>{t(allResults.length > 0 ? "results.stale_title" : "results.none_title")}</h2>
+        <p>{t(allResults.length > 0 ? "results.stale_body" : "results.none_body")}</p>
         <button className="primary-soft" onClick={() => setView("model")}>
           {t("results.to_model")}
         </button>
@@ -160,22 +124,20 @@ export function NarrativeView() {
     );
   }
 
-  // Quality checks over all runs (descriptive rules are not counted by the engine).
-  const evaluated = results.map((r) => interpretations[r.result_id]).filter((i) => i !== undefined);
-  const counts = evaluated.reduce(
-    (sum, i) => ({
-      pass: sum.pass + i.summary.pass,
-      warn: sum.warn + i.summary.warn,
-      fail: sum.fail + i.summary.fail,
-    }),
-    { pass: 0, warn: 0, fail: 0 },
-  );
+  const { counts } = card;
+  const checked = counts.pass + counts.warn + counts.fail;
 
   async function copyText() {
     if (!narrativeText) return;
     await navigator.clipboard.writeText(narrativeText);
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
+  }
+
+  function printPdf() {
+    // The printed page is the read view; give React a frame to draw it.
+    setMode("read");
+    requestAnimationFrame(() => requestAnimationFrame(() => void exportPdf()));
   }
 
   return (
@@ -188,19 +150,17 @@ export function NarrativeView() {
             <div className="segmented">
               <button
                 className={lang === "id" ? "on" : ""}
-                onClick={() => {
-                  setLang("id");
-                  void generateNarrative("id", apaStrict);
-                }}
+                aria-pressed={lang === "id"}
+                disabled={results.length === 0}
+                onClick={() => lang !== "id" && void generateNarrative("id", apaStrict)}
               >
                 Indonesia
               </button>
               <button
                 className={lang === "en" ? "on" : ""}
-                onClick={() => {
-                  setLang("en");
-                  void generateNarrative("en", apaStrict);
-                }}
+                aria-pressed={lang === "en"}
+                disabled={results.length === 0}
+                onClick={() => lang !== "en" && void generateNarrative("en", apaStrict)}
               >
                 English
               </button>
@@ -210,25 +170,32 @@ export function NarrativeView() {
             <input
               type="checkbox"
               checked={apaStrict}
-              onChange={(e) => {
-                setApaStrict(e.target.checked);
-                void generateNarrative(lang, e.target.checked);
-              }}
+              disabled={results.length === 0}
+              onChange={(e) => void generateNarrative(lang, e.target.checked)}
             />
             {t("narrative.apa_strict")}
           </label>
-          <button onClick={() => void generateNarrative(lang, apaStrict)}>{t("narrative.regenerate")}</button>
+          <button disabled={results.length === 0} onClick={() => void generateNarrative(lang, apaStrict)}>
+            {t("narrative.regenerate")}
+          </button>
+          {previous && <button onClick={restoreNarrative}>{t("narrative.restore_edit")}</button>}
         </section>
 
-        {evaluated.length > 0 && (
+        {checked > 0 && (
           <section className="rail-block">
             <h2>{t("narrative.eval_summary")}</h2>
-            <div className="eval-counts">
-              <span className="eval-pill pass">✓ {counts.pass}</span>
-              <span className="eval-pill warn">⚠ {counts.warn}</span>
-              <span className="eval-pill fail">✗ {counts.fail}</span>
-            </div>
-            <p className="quiet">{t("narrative.eval_hint")}</p>
+            <dl className="facts">
+              {(["pass", "warn", "fail"] as const).map((status) => (
+                <div key={status} className="fact-row">
+                  <dt>{t(`results.verdict_${status}`)}</dt>
+                  <dd className={`verdict-cell ${status}`}>{counts[status]}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="quiet">{t("narrative.eval_scope")}</p>
+            <button type="button" onClick={showSummary}>
+              {t("narrative.eval_open")}
+            </button>
           </section>
         )}
       </aside>
@@ -260,12 +227,21 @@ export function NarrativeView() {
               {copied ? <IconCheck /> : <IconCopy />}
               <span>{copied ? t("results.copied") : t("narrative.copy")}</span>
             </button>
+            <button className="btn-icon" onClick={printPdf}>
+              <IconDownload />
+              <span>{t("narrative.export_pdf")}</span>
+            </button>
             <button className="primary btn-icon" onClick={() => void exportDocx(t("narrative.title"))}>
               <IconDownload />
               <span>{t("narrative.export_docx")}</span>
             </button>
           </div>
         </header>
+        {stale && (edited || results.length === 0) && (
+          <p className="stale-note" role="status">
+            {t(results.length === 0 ? "narrative.stale_no_results" : "narrative.stale_edited")}
+          </p>
+        )}
         {mode === "edit" ? (
           <textarea
             className="narrative-editor"
@@ -275,12 +251,9 @@ export function NarrativeView() {
             spellCheck={false}
           />
         ) : (
-          <article className="narrative-editor narrative-read" aria-label={t("narrative.title")}>
-            {spans ? (
-              <TracedText text={narrativeText} spans={spans} picked={picked} onPick={setPicked} />
-            ) : (
-              narrativeText
-            )}
+          <article className="narrative-editor narrative-read manuscript" aria-label={t("narrative.title")}>
+            <DraftText text={narrativeText} spans={spans ?? []} picked={picked} onPick={setPicked} />
+            {!stale && <DraftTables list={tables} results={results} language={lang} />}
           </article>
         )}
       </section>
@@ -293,7 +266,7 @@ export function NarrativeView() {
           ) : !spans ? (
             <p className="quiet">{t("narrative.source_edited")}</p>
           ) : picked ? (
-            <SourcePanel span={picked} results={results} />
+            <SourcePanel span={picked} results={allResults} />
           ) : (
             <p className="quiet">{t("narrative.source_empty")}</p>
           )}

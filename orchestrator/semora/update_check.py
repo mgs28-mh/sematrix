@@ -2,10 +2,19 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from pathlib import Path
 from typing import Any
+
+
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest().lower()
 
 
 def _parse_semver(version: str) -> tuple[int, ...]:
@@ -29,17 +38,30 @@ def check_shared_update(
     if raw_path is None or not raw_path.is_file():
         return {"available": False, "current_version": current_version}
     try:
-        payload = json.loads(raw_path.read_text(encoding="utf-8"))
+        # utf-8-sig: Windows PowerShell 5.1 and Notepad write a BOM.
+        payload = json.loads(raw_path.read_text(encoding="utf-8-sig"))
     except Exception:  # noqa: BLE001
         return {"available": False, "current_version": current_version}
     latest = str(payload.get("version", "")).strip()
     if not latest:
         return {"available": False, "current_version": current_version}
     available = _parse_semver(latest) > _parse_semver(current_version)
+    installer = str(payload.get("file") or payload.get("installer") or "").strip()
+    expected_sha = str(payload.get("sha256") or "").strip().lower()
+    installer_file = (raw_path.parent / installer) if installer else None
+    sha256_ok: bool | None = None
+    if expected_sha and installer_file and installer_file.is_file():
+        sha256_ok = _sha256(installer_file) == expected_sha
+        if not sha256_ok:
+            available = False
     return {
         "available": available,
         "current_version": current_version,
         "latest_version": latest,
         "notes": str(payload.get("notes", "")),
-        "installer": str(payload.get("installer", "")),
+        "installer": installer,
+        "installer_path": (
+            str(installer_file) if installer_file and installer_file.is_file() else ""
+        ),
+        "sha256_ok": sha256_ok,
     }

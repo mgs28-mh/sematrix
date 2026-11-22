@@ -3,25 +3,52 @@
 from __future__ import annotations
 
 import math
-from dataclasses import replace
+from dataclasses import fields, replace
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
 
-from semora.analysis import run_pls
+from semora.analysis import run_pls, run_pls_plsc
 from semora.jobs.rworker_client import RWorker
 from semora.model.spec import Construct, ModelSpec
+from semora.result.modes import construct_modes
 from semora.settings import PlsSettings
 
+# Kock & Hadaya (2018): n > (z / |p_min|)^2 for power 0.80, alpha 0.05.
+#   one-tailed (as published): z = z(.95) + z(.80) = 2.486
+#   two-tailed:                z = z(.975) + z(.80) = 2.802
+Z_ONE_TAILED = 2.486
+Z_TWO_TAILED = 2.802
+# The method takes the smallest path that is expected to be significant. The tables of Hair et al.
+# (2022) for it start at 0.05; a smaller estimate is negligible, not a planning target (0.009
+# would ask for 73,424 respondents).
+PLANNING_MIN_PATH = 0.05
 
-def _max_htmt(tables: dict[str, Any]) -> float | None:
-    htmt = tables.get("htmt") or tables.get("plsc_htmt")
-    if not isinstance(htmt, dict):
+
+def min_sample_size(path: float, z: float = Z_ONE_TAILED) -> int:
+    """Inverse square root method (formula and source above)."""
+    return math.ceil((z / abs(path)) ** 2)
+
+
+def _table(tables: dict[str, Any], name: str) -> dict[str, Any] | None:
+    found = tables.get(name) or tables.get(f"plsc_{name}")
+    return found if isinstance(found, dict) else None
+
+
+def _both_reflective(a: Any, b: Any, modes: dict[str, str]) -> bool:
+    return all(modes.get(str(name), "reflective") == "reflective" for name in (a, b))
+
+
+def _max_htmt(tables: dict[str, Any], modes: dict[str, str]) -> float | None:
+    htmt = _table(tables, "htmt")
+    if htmt is None:
         return None
     vals: list[float] = []
-    for row in htmt.get("data", []):
-        for cell in row:
+    for name, row in zip(htmt.get("index", []), htmt.get("data", []), strict=False):
+        for column, cell in zip(htmt.get("columns", []), row, strict=False):
+            if not _both_reflective(name, column, modes):
+                continue
             if isinstance(cell, int | float) and not isinstance(cell, bool):
                 val = float(cell)
                 if math.isfinite(val):
@@ -30,8 +57,8 @@ def _max_htmt(tables: dict[str, Any]) -> float | None:
 
 
 def _reliability_map(tables: dict[str, Any]) -> dict[str, tuple[float | None, float | None]]:
-    rel = tables.get("construct_reliability") or tables.get("plsc_construct_reliability")
-    if not isinstance(rel, dict):
+    rel = _table(tables, "reliability")
+    if rel is None:
         return {}
     cols = rel.get("columns", [])
     try:
@@ -66,7 +93,9 @@ def _drop_indicator(spec: ModelSpec, construct_id: str, indicator: str) -> Model
     return replace(spec, constructs=tuple(new_constructs))
 
 
-def _discriminant_issues(tables: dict[str, Any], threshold: float) -> list[dict[str, Any]]:
+def _discriminant_issues(
+    tables: dict[str, Any], threshold: float, modes: dict[str, str]
+) -> list[dict[str, Any]]:
     htmt = tables.get("htmt") or tables.get("plsc_htmt")
     if not isinstance(htmt, dict):
         return []
@@ -87,6 +116,8 @@ def _discriminant_issues(tables: dict[str, Any], threshold: float) -> list[dict[
                 continue
             ca = str(idx[r_i]) if r_i < len(idx) else str(r_i)
             cb = str(cols[c_i]) if c_i < len(cols) else str(c_i)
+            if not _both_reflective(ca, cb, modes):
+                continue
             top_ind: str | None = None
             top_val: float | None = None
             if ca in cross_cols and cb in cross_cols:
@@ -118,25 +149,27 @@ def _sample_size_check(result: dict[str, Any]) -> dict[str, Any] | None:
     paths = tables.get("path_coefficients") or tables.get("plsc_path_coefficients")
     if not isinstance(paths, dict):
         return None
-    n_obs = (result.get("run_info") or {}).get("n")
+    n_obs = result.get("n")
     if not isinstance(n_obs, int | float) or n_obs <= 0:
         return None
     mags = [
         abs(float(row[2]))
         for row in paths.get("data", [])
-        if len(row) >= 3 and isinstance(row[2], int | float) and float(row[2]) != 0.0
+        if len(row) >= 3
+        and isinstance(row[2], int | float)
+        and abs(float(row[2])) >= PLANNING_MIN_PATH
     ]
     if not mags:
         return None
     min_path = min(mags)
-    # Kock & Hadaya (2018) inverse square root method: power = 0.80, alpha = 0.05 (two-tailed)
-    min_n = math.ceil((2.486 / min_path) ** 2)
+    min_n = min_sample_size(min_path)
     return {
         "n": int(n_obs),
         "min_path": min_path,
-        "min_n_required": int(min_n),
-        "adequate": int(n_obs) >= int(min_n),
-        "method": "Kock & Hadaya (2018) inverse square root (power 0.80, alpha 0.05)",
+        "min_n_required": min_n,
+        "min_n_required_two_tailed": min_sample_size(min_path, Z_TWO_TAILED),
+        "adequate": int(n_obs) >= min_n,
+        "method": "Kock & Hadaya (2018) inverse square root (power 0.80, alpha 0.05 one-tailed)",
     }
 
 
@@ -154,18 +187,31 @@ def generate_recommendations(
 ) -> dict[str, Any]:
     """Build what-if indicator-removal, discriminant, and sample-size recommendations."""
     tables = result.get("tables", {})
+    modes = construct_modes(result)
+    if spec is not None:
+        modes = {**{c.id: c.mode for c in spec.constructs}, **modes}
+    if settings is None and result.get("kind") in ("pls.run", "pls.plsc"):
+        # The refit must differ from the run only by the dropped indicator. Other kinds have
+        # settings of their own (CB-SEM: missing = "fiml") and no what-if.
+        known = {f.name for f in fields(PlsSettings)}
+        used = result.get("settings") or {}
+        settings = PlsSettings(**{k: v for k, v in used.items() if k in known})
+    refit = run_pls_plsc if result.get("kind") == "pls.plsc" else run_pls
     what_if: list[dict[str, Any]] = []
 
-    if worker is not None and data is not None and spec is not None:
+    if worker is not None and data is not None and spec is not None and settings is not None:
         loadings = tables.get("outer_loadings") or tables.get("plsc_outer_loadings")
         rel_before = _reliability_map(tables)
-        htmt_before = _max_htmt(tables)
+        htmt_before = _max_htmt(tables, modes)
         candidates: list[tuple[float, str, str]] = []
         if isinstance(loadings, dict):
             for row in loadings.get("data", []):
                 if len(row) < 3 or not isinstance(row[2], int | float):
                     continue
                 val = float(row[2])
+                # Loadings are a criterion for reflective constructs only (Hair et al., 2022).
+                if modes.get(str(row[1]), "reflective") != "reflective":
+                    continue
                 if abs(val) < loading_threshold:
                     candidates.append((abs(val), str(row[0]), str(row[1])))
         candidates.sort(key=lambda item: item[0])
@@ -173,10 +219,10 @@ def generate_recommendations(
             alt = _drop_indicator(spec, con, ind)
             if alt is None:
                 continue
-            alt_res = run_pls(worker, data, alt, settings=settings, tmp_dir=tmp_dir)
+            alt_res = refit(worker, data, alt, settings=settings, tmp_dir=tmp_dir)
             alt_tables = alt_res.get("tables", {})
             rel_after = _reliability_map(alt_tables)
-            htmt_after = _max_htmt(alt_tables)
+            htmt_after = _max_htmt(alt_tables, modes)
             rho_b, ave_b = rel_before.get(con, (None, None))
             rho_a, ave_a = rel_after.get(con, (None, None))
             what_if.append(
@@ -199,6 +245,6 @@ def generate_recommendations(
 
     return {
         "what_if": what_if,
-        "discriminant": _discriminant_issues(tables, htmt_threshold),
+        "discriminant": _discriminant_issues(tables, htmt_threshold, modes),
         "sample_size": _sample_size_check(result),
     }

@@ -3,24 +3,8 @@
 Desain visual dibuat sendiri (tidak meniru tampilan atau merek SmartPLS/LISREL). **Perilaku, istilah, dan susunan report**
 mengikuti SmartPLS 4 (PLS) dan AMOS (CB) supaya tim tidak perlu belajar ulang (ADR-012). Bahasa default Indonesia (`id`), dengan opsi **Bahasa Inggris (`en`)** penuh untuk seluruh antarmuka, interpretasi, dan narasi hasil.
 
-## Status implementasi (2026-11-14)
-Versi pertama sudah berjalan dengan layout dua kolom: kiri Data dan Model, kanan Jalankan dan Hasil. Perbedaan dari
-rancangan di bawah, yang masih menjadi tujuan:
-- **Kanvas model sudah ada** (React Flow, tab "Model"):
-  - konstruk berupa elips (biru = eksogen, hijau = endogen, garis putus merah = belum punya indikator), indikator berupa kotak
-    yang otomatis menempel di sisi luar konstruk;
-  - indikator diseret dari panel kiri ke kanvas (konstruk baru) atau ke atas konstruk (menambah); beberapa indikator bisa
-    dicentang lalu diseret sekaligus;
-  - jalur dibuat dengan menarik garis dari titik kanan sebuah konstruk ke konstruk lain; konstruk dan jalur dihapus dengan
-    tombol Delete atau "Hapus terpilih";
-  - panel kiri mengubah nama, jenis pengukuran (arah panah indikator berbalik untuk formatif), dan indikator konstruk terpilih;
-  - "Kelompokkan otomatis" dan "Rapikan" (tata letak kiri → kanan menurut urutan kausal);
-  - overlay hasil: koefisien jalur (dan p setelah bootstrap), loading atau weight, R² di dalam elips; garis putus-putus bila
-    p ≥ 0.05, tebal garis mengikuti |koefisien|. Angka disembunyikan begitu model atau data berubah.
-  - Belum ada: undo/redo, copy/paste, snap-to-grid, alignment, warna kustom, export SVG/PNG, kovarians, moderasi, HOC.
-- Report menampilkan satu tabel pada satu waktu dengan navigasi kelompok di kiri; belum ada heatmap, chart, atau tab
-  Interpretasi / Bab IV.
-- Belum ada project explorer, simpan proyek, undo/redo, dan export.
+## Status implementasi (2026-11-22)
+Keadaan UI yang terpasang ada di ADR-042, ADR-043, ADR-046, dan [19-ui-ux-redesign](19-ui-ux-redesign.md). Rancangan di bawah adalah tujuan awal. Belum ada: kovarians dan mode sintaks CB, preview saat import, profil tim, tur, glosarium di dalam aplikasi.
 
 ## Layout utama
 ```

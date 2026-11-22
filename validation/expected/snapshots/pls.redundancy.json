@@ -1,0 +1,19 @@
+{
+  "redundancy_analysis": {
+    "columns": [
+      "construct",
+      "global_item",
+      "path_coef",
+      "converged"
+    ],
+    "index": null,
+    "data": [
+      [
+        "QUAL",
+        "qual_global",
+        0.977190237553168,
+        true
+      ]
+    ]
+  }
+}

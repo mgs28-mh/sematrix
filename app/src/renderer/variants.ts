@@ -4,6 +4,7 @@
 import type { StoreApi } from "zustand";
 import type { AnalysisResult, ConstructSpec, ModelVariant, PathSpec } from "../shared/rpc-types";
 import { type Point, autoLayout } from "./lib/layout";
+import { draftOf, emptyDraft, loadedDraft, storedDraft } from "./narrative";
 import type { Snapshot, State } from "./store";
 
 export const FIRST_VARIANT = "v1";
@@ -14,6 +15,7 @@ export function blankVariant(): ModelVariant {
     name: "Model 1",
     constructs: [],
     paths: [],
+    covariances: [],
     moderations: [],
     hypotheses: [],
     layout: {},
@@ -42,24 +44,14 @@ export function withPositions(
 }
 
 export function snapshotOf(s: Snapshot): Snapshot {
-  const { constructs, paths, moderations, hypotheses, layout } = s;
-  return { constructs, paths, moderations, hypotheses, layout };
+  const { constructs, paths, covariances, moderations, hypotheses, layout } = s;
+  return { constructs, paths, covariances, moderations, hypotheses, layout };
 }
 
 /** The variant list with the active entry brought up to date: model, layout and its draft. */
 export function storedVariants(s: State): ModelVariant[] {
-  const live = {
-    ...snapshotOf(s),
-    ...(s.narrativeText
-      ? {
-          narrative: {
-            language: s.narrativeLang,
-            text: s.narrativeText,
-            ...(s.narrativeSpans ? { spans: s.narrativeSpans } : {}),
-          },
-        }
-      : {}),
-  };
+  const draft = storedDraft(draftOf(s));
+  const live = { ...snapshotOf(s), ...(draft ? { narrative: draft } : {}) };
   return s.variants.map((v) => {
     if (v.id !== s.activeVariant) return v;
     const { narrative: _old, ...rest } = v;
@@ -69,11 +61,7 @@ export function storedVariants(s: State): ModelVariant[] {
 
 type VariantActions = Pick<State, "duplicateVariant" | "switchVariant" | "renameVariant" | "removeVariant">;
 
-/**
- * Revisions: each variant remembers the modelRevision it had when it was left, and gets it back on
- * return, so its results (stamped with that revision and with the variant id) draw again. A new
- * variant starts above every revision in use.
- */
+/** Duplicate, switch, rename and remove variants. Currency of results: lib/currency.ts. */
 export function variantActions(
   set: StoreApi<State>["setState"],
   get: StoreApi<State>["getState"],
@@ -87,15 +75,12 @@ export function variantActions(
       let n = s.variants.length + 1;
       while (taken.has(`v${n}`)) n += 1;
       const id = `v${n}`;
-      const fresh = Math.max(s.modelRevision, ...Object.values(s.variantRevisions)) + 1;
       set({
         // The copy starts without a draft: Chapter IV is written once it has its own results.
         variants: [...storedVariants(s), { id, name: name.trim() || `Model ${n}`, ...snapshotOf(s) }],
-        narrativeText: "",
-        narrativeSpans: null,
-        variantRevisions: { ...s.variantRevisions, [s.activeVariant]: s.modelRevision },
+        ...emptyDraft(),
+        narrativePrevious: null,
         activeVariant: id,
-        modelRevision: fresh,
         past: [],
         future: [],
       });
@@ -107,22 +92,18 @@ export function variantActions(
       if (id === s.activeVariant || s.job) return;
       const target = s.variants.find((v) => v.id === id);
       if (!target) return;
-      const revisions = { ...s.variantRevisions, [s.activeVariant]: s.modelRevision };
-      const back = revisions[id] ?? Math.max(s.modelRevision, ...Object.values(revisions)) + 1;
       set({
         variants: storedVariants(s),
-        variantRevisions: revisions,
         // Each variant keeps its own Chapter IV draft.
-        narrativeText: target.narrative?.text ?? "",
-        narrativeLang: target.narrative?.language === "en" ? "en" : "id",
-        narrativeSpans: target.narrative?.spans ?? null,
+        ...loadedDraft(target.narrative),
+        narrativePrevious: null,
         activeVariant: id,
         constructs: target.constructs,
         paths: target.paths,
+        covariances: target.covariances ?? [],
         moderations: target.moderations ?? [],
         hypotheses: target.hypotheses ?? [],
         layout: withPositions(target.constructs, target.paths, target.layout),
-        modelRevision: back,
         selectedConstruct: null,
         selectedConstructs: [],
         selectedPath: null,
@@ -150,10 +131,7 @@ export function variantActions(
         const other = s.variants.find((v) => v.id !== id);
         if (other) await get().switchVariant(other.id);
       }
-      set((state) => {
-        const { [id]: _gone, ...revisions } = state.variantRevisions;
-        return { variants: state.variants.filter((v) => v.id !== id), variantRevisions: revisions };
-      });
+      set((state) => ({ variants: state.variants.filter((v) => v.id !== id) }));
     },
   };
 }

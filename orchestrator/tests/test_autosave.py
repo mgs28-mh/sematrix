@@ -55,7 +55,7 @@ def test_key_must_be_a_plain_name(work: Path) -> None:
         discard_autosave("..\\evil")
 
 
-def test_crash_leaves_snapshot_clean_exit_removes_it(work: Path, tmp_path: Path) -> None:
+def test_snapshot_survives_until_saved_or_discarded(work: Path, tmp_path: Path) -> None:
     csv = tmp_path / "d.csv"
     csv.write_text("x1,x2\n1,2\n2,3\n3,5\n", encoding="utf-8")
 
@@ -98,11 +98,11 @@ def test_crash_leaves_snapshot_clean_exit_removes_it(work: Path, tmp_path: Path)
     )
     assert list_autosaves() == []
 
-    # A clean shutdown removes the snapshots that session wrote.
+    # An engine stop keeps the snapshot of unsaved work and still releases the project lock.
     _call(s2, "project.autosave", {"autosave_key": "u-2", "model": MODEL, "result_ids": []})
     assert (work / "u-2").is_dir()
     s2[0].close()
-    assert not (work / "u-2").exists()
+    assert (work / "u-2").is_dir()
     assert not Path(project + ".lock").exists()
 
 

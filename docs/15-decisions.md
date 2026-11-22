@@ -535,3 +535,115 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
   5. Teks dan DOCX tidak berubah: `text` tetap teks polos.
 - **Tes:** `tests/test_narrative_spans.py` (setiap span menunjuk sel yang nilainya tercetak di posisi itu, teks tanpa
   penanda, skema); smoke: angka reliabilitas di naskah membuka sel bertanda dengan nilai yang sama.
+
+## ADR-044: Hasil mencatat inputnya; pekerjaan tidak hilang diam-diam (Accepted, 2026-11-22)
+- **Konteks:** audit 2026-11-22 membuktikan Bab IV/DOCX memakai run paling lama, angka basi tampil setelah buka proyek,
+  tombol X dan ganti data menghilangkan pekerjaan, kode R memberi angka lain, dan engine mati tidak terdeteksi.
+- **Keputusan:**
+  1. Setiap Result menyimpan `inputs` (dataset_id, model, opsi import, transformasi) dan `created_at`
+     (`result/provenance.py`). Hasil **berlaku** hanya selama inputnya sama dengan yang terbuka (`lib/currency.ts`).
+     Ini menggantikan penghitung revisi ADR-042 butir 5. Hasil tanpa `inputs` (versi lama) dianggap usang.
+  2. Bab IV, DOCX, XLSX, kanvas, dan kartu skor memakai satu hasil per jenis: yang terbaru dan masih berlaku
+     (`result/selection.py`).
+  3. Tutup, proyek baru, buka, dan ganti data bertanya dulu. Ganti file data melepas hasil dan path proyek lama.
+     Snapshot autosave hanya dihapus oleh simpan atau "Jangan simpan", **bukan** saat engine berhenti (mengubah ADR-040).
+  4. Naskah yang disunting tidak pernah diganti tanpa bertanya. Angka di luar bagian yang disunting tetap terlacak
+     (mengubah ADR-043 butir 3; `lib/spans.ts`).
+  5. Kode R dibuat engine dari Result (`export/r_code.py`) dan diuji dengan menjalankannya.
+  6. Engine berhenti menampilkan banner. `session.restore` mengembalikan data dan hasil setelah dinyalakan ulang.
+- **Tes:** `tests/test_result_integrity.py`, `validation/test_r_code.py`, `app/src/renderer/store.test.ts`.
+
+## ADR-045: Koreksi angka CB-SEM (Accepted, 2026-11-22)
+- **Konteks:** audit menemukan CR, AVE, GFI, HTMT, SE, Bollen-Stine, dan invariance yang salah pada model di luar CFA acuan.
+- **Keputusan:**
+  1. CR (omega) dan AVE selalu dari CFA model pengukuran. `semTools::AVE` dipanggil dengan `dropSingle = FALSE` karena
+     semTools 0.5-10 salah indeks bila ada konstruk satu indikator.
+  2. GFI/AGFI memakai rumus Joreskog-Sorbom (melaksanakan ADR-028), kosong pada FIML dan WLSMV. Nilai lavaan disimpan
+     sebagai `gfi_lavaan`. CMIN/DF dihitung di R, bukan di Python seperti tertulis di ADR-028.
+  3. HTMT dikirim dengan `htmt2 = FALSE`. MLR/WLSMV selalu memakai SE robust.
+  4. Formatif, moderasi, dan HOC ditolak dengan kode error, bukan dibuang. WLSMV memperlakukan indikator tunggal sebagai
+     kontinu, dengan peringatan.
+  5. Invariance hanya menguji model pengukuran (label jalur mengunci koefisien antar grup).
+  6. Bollen-Stine melaporkan `pvalue_bollen_stine` dan butuh ML + data lengkap.
+  7. Solusi tidak konvergen atau tidak teridentifikasi menjadi error. Efek tidak langsung (1-4 mediator) dan total memakai
+     nama pengguna, dengan CI.
+- **Tes:** `validation/test_cbsem_integrity.py`. testthat yang dulu mengunci GFI 0.959 kini mengharapkan 0.943.
+
+## ADR-046: Alur kerja UI dan fitur Fase 4 (Accepted, 2026-11-22)
+- **Keputusan:**
+  1. Layar Mulai; langkah di topbar berstatus; Hitung berupa dialog (pilih analisis, lalu setting) yang membuka semua
+     setting engine.
+  2. Hasil dibuka di **Ringkasan model** (kartu skor dari `interpret.evaluate`, setiap sel menuju tabelnya).
+  3. Status `verified_smartpls` tampil sebagai "Metode tervalidasi pada data acuan", bukan klaim bahwa data pengguna sama
+     dengan SmartPLS. Matriks berkriteria diwarnai menurut putusan, bukan besar nilai.
+  4. Bandingkan dua hasil (`result.compare`, selisih > 0.10 ditandai), kalkulator inverse square root (`sample.min_n`),
+     dan PDF Bab IV lewat `printToPDF` dengan tabel APA yang sama dengan DOCX (`result/report_tables.py`).
+- **Tes:** `tests/test_workflow_support.py`, `lib/workflow.test.ts`, smoke (termasuk PDF).
+
+## ADR-047: Kovarians error CB-SEM (Accepted, 2026-11-22)
+- **Konteks:** Banyak model CB-SEM membutuhkan kebebasan kovarians residual indikator (`a ~~ b`) berdasarkan teori dan
+  petunjuk modification indices (MI).
+- **Keputusan:**
+  1. `ModelSpec.covariances` menyimpan daftar pasangan indikator `{a, b}`. `validate_cb` menolak pasangan identik, indikator
+     tak dikenal, atau duplikat; `validate_pls` menolaknya dengan `MODEL_UNSUPPORTED` (tidak dibuang diam-diam).
+  2. Id aman memetakan indikator ke `iXXXX`, dan `cb_measurement_syntax` menambahkan `a ~~ b` (dipakai oleh `cb_run`, CFA
+     reliabilitas, dan `cb_invariance`), sementara `cb_htmt_syntax` menjaga sintaks `=~` murni untuk `semTools::htmt`.
+  3. Tabel `cb_covariances` (`lhs`, `rhs`, `est`, `se`, `z`, `p`, `std_all`, `ci_lo`, `ci_hi`) ditambahkan ke katalog
+     `cb_sem.json`, ikut provenance (`MODEL_FIELDS`), `currency.ts`, simpan/buka `.semproj`, dan narasi Bab IV.
+  4. Di UI, tabel `cb_mi` menyediakan tombol manual **Bebaskan kovarians** untuk baris `~~` antar-indikator (tidak pernah
+     diterapkan otomatis), dan panel Model menampilkan daftar serta kontrol tambah/hapus kovarians error.
+- **Tes:** `validation/test_cbsem_integrity.py::test_political_democracy_with_error_covariances` (χ² = 38,125; df = 35;
+  CFI = 0,995), `tests/test_cb_syntax.py`.
+
+## ADR-048: Konstruk orde kedua (second-order) CB-SEM (Accepted, 2026-11-22)
+- **Keputusan:** `validate_cb` menerima `higher_order` lewat `_check_higher_order` (tidak lagi menolak `MODEL_CB_HOC`).
+  `cb_measurement_syntax` merender faktor orde kedua `H =~ F1 + F2`, sedangkan `cb_htmt_syntax` tetap memakai konstruk
+  orde pertama saja untuk `semTools::htmt`. `analyses.ts` mengizinkan HOC di `cb.run` dan `cb.invariance`.
+- **Tes:** `validation/test_cbsem_integrity.py::test_second_order_cb_sem`.
+
+## ADR-049: Estimator dan opsi CB-SEM lanjutan (Accepted, 2026-11-22)
+- **Keputusan:** `CbSettings` mendukung estimator `MLM`, `GLS`, `ULS`, `WLS`, `DWLS` (selain `ML`, `MLR`, `WLSMV`),
+  `missing = "pairwise"` (untuk non-ML), `mimic` (`lavaan`/`Mplus`/`EQS`), `std_lv`, `boot_ci_type` (`perc`/`bca.simple`),
+  dan `information` (`default`/`expected`/`observed`) yang dikirim eksplisit ke `cb_estimate.R` dan `cb_invariance.R`
+  (menutup K6). `MLM` memakai SE robust dan indeks `.robust`/`.scaled`.
+- **Tes:** `tests/test_cb_settings.py`, `validation/test_cbsem_integrity.py::test_cb_additional_estimators_run`,
+  `test_cb_std_lv_mimic_pairwise_and_bca_ci`.
+
+## ADR-050: Partial invariance & latent means CB-SEM (Accepted, 2026-11-22)
+- **Keputusan:** `CbSettings.group_partial` diterjemahkan lewat `IdMap` ke id aman di `cb_invariance_request` dan dikirim
+  sebagai `group.partial` ke langkah Metric dan Scalar di `cb_invariance.R`. Langkah Scalar mengekstrak `cb_latent_means`
+  (rata-rata laten per grup) ke katalog `cb_invariance.json`.
+- **Tes:** `validation/test_cbsem_integrity.py::test_partial_invariance_and_latent_means`.
+
+## ADR-051: Perbandingan model CB-SEM bersarang dengan lavTestLRT (Accepted, 2026-11-22)
+- **Keputusan:** Method `cb.compare` (`run_cb_compare` -> `cb_compare.R`) memfit dua model CB-SEM dengan estimator dan
+  opsi yang sama lalu menjalankan `lavaan::lavTestLRT(fit1, fit2)` untuk menghasilkan tabel `cb_lrt`
+  (`orchestrator/semora/result/catalog/cb_compare.json`). Tersedia di dialog Hitung UI untuk proyek dengan >= 2 varian.
+- **Tes:** `validation/test_cbsem_integrity.py::test_nested_cb_model_comparison_lrt`.
+
+## ADR-052: Interaksi laten CB-SEM via semTools::indProd (Accepted, 2026-11-22)
+- **Keputusan:** `validate_cb` menerima `moderations` lewat `_check_moderations`. `cb_prepare_moderations` di
+  `cb_estimate.R` membangkitkan product indicators lewat `semTools::indProd` (double-mean-centered untuk `two_stage`/
+  `product_indicator`, residual-centered untuk `orthogonal`), memetakan konstruk interaksi ke nama aman lavaan `int_k`
+  lalu memetakan kembali ke id aman `cXXX*cYYY` dan `iXXXX*iYYYY` agar `IdMap.name_of` menghasilkan nama pengguna.
+- **Tes:** `validation/test_cbsem_integrity.py::test_cb_moderation_indprod`.
+
+## ADR-053: Parsing sintaks lavaan lewat lavParseModelString (Accepted, 2026-11-22)
+- **Keputusan:** `cb_parse_syntax` di `rworker/R/cb_parse.R` memakai `lavaan::lavParseModelString` untuk mengurai
+  konstruk (`=~`), faktor orde kedua, jalur (`~`), dan kovarians (`~~`), sambil tetap menolak parameter tetap, label,
+  intersep (`~ 1`), dan operator tak dikenal dengan `MODEL_SYNTAX_UNSUPPORTED`. `parse_lavaan_via_r` dipakai di
+  `model.from_lavaan` saat R worker aktif, dengan `from_lavaan_syntax` sebagai cadangan sinkron.
+- **Tes:** `validation/test_cbsem_integrity.py::test_parse_lavaan_via_r`.
+
+## ADR-054: Power analysis CB-SEM, deskriptif lanjutan, skor laten, dan lisensi otomatis (Accepted, 2026-11-22)
+- **Keputusan:**
+  1. `cb_power` (`rworker/R/cb_power.R`, RPC `sample.cb_power`) menghitung power post-hoc dan ukuran sampel minimum
+     a-priori untuk RMSEA menggunakan distribusi chi-square non-sentral (MacCallum, Browne, & Sugawara, 1996) tanpa
+     menambah paket CRAN eksternal.
+  2. `data_describe` menambah `shapiro_p`, matriks korelasi indikator (Pearson, Spearman, polikorik), deteksi outlier
+     Mahalanobis, dan distribusi Likert.
+  3. `pls_estimate` menambah `lv_descriptives` dan `lv_covariances`; `pls_predict` menambah `predict_lv`.
+  4. `interpret/engine.py` menambah `validate_profile_file`, `format.ts` menambah `setNumberLocale`, `rworker_client.py`
+     mendukung `SEMORA_JOB_TIMEOUT`, `update_check.py` memverifikasi SHA-256 installer, dan `scripts/generate-licenses.py`
+     membangkitkan `docs/LICENSES-generated.txt`.
+- **Tes:** `testthat` (`cb_power`), `tests/test_version.py`, `store.test.ts` (K7), `npm run check`, snapshot `data.describe`/`pls.run`/`pls.predict`.

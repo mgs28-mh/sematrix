@@ -1,24 +1,14 @@
 # CLAUDE.md — SEMora (nama kerja)
 
-Aplikasi **desktop internal tim, khusus Windows 10/11 x64** (ADR-011; macOS/Linux di luar cakupan) untuk analisis **PLS-SEM** dan **CB-SEM**. Fiturnya setara
-SmartPLS 4 dan LISREL/AMOS, ditambah interpretasi otomatis berbahasa Indonesia, narasi Bab IV, dan tabel APA.
+Aplikasi **desktop internal tim, khusus Windows 10/11 x64** (ADR-011; macOS/Linux di luar cakupan) untuk analisis **PLS-SEM** dan **CB-SEM**. Targetnya setara
+SmartPLS 4 dan LISREL/AMOS (belum tercapai, lihat docs/20), ditambah interpretasi otomatis berbahasa Indonesia, narasi Bab IV, dan tabel APA.
 
-> Status: **Fase 1 berjalan**. Spike Fase 0 selesai (hasil di docs 04 §5, 05 §4, 12). Yang sudah ada: R worker
-> (`rworker/`), orkestrator Python untuk `pls.run`, `pls.bootstrap`, dan `pls.predict` (`orchestrator/`), dan tes literatur
-> terhadap angka SmartPLS 4 (`validation/`; tes bertanda `literature` untuk bootstrap dan PLSpredict butuh ± 5 menit).
-> Server JSON-RPC sudah ada: `.venv\Scripts\python -m semora` (stdin/stdout NDJSON). Kontraknya adalah JSON Schema di
-> `orchestrator/semora/rpc/schemas/`, dan tipe TS di-generate ke `app/src/shared/rpc-schema.ts` (ADR-032). Aplikasi Electron + React (`app/`)
-> sudah bisa import CSV/XLSX/SAV, menggambar model di kanvas (React Flow), menjalankan PLS/Bootstrap/PLSpredict, menampilkan
-> hasil di kanvas dan di tabel, menilai hasil dengan aturan Hair et al. (`interpret/rules/hair2022.yaml`), membuat narasi Bab IV
-> (ID/EN), export DOCX/XLSX, simpan/buka `.semproj`, dan export paket diagnostik (ADR-027). Installer NSIS sudah bisa dibangun
-> (`scripts/build-installer.ps1`) dan diuji otomatis di Windows Sandbox (`scripts/test-sandbox.ps1`). Juga sudah ada: statistik
-> deskriptif + gambaran responden, transformasi data (reverse code, skor), BCa, moderasi + simple slope, specific indirect +
-> klasifikasi mediasi, hipotesis H1..Hn, HOC two-stage, model fit (cSEM), tabel APA 7 di DOCX, status verifikasi per tabel
-> (ADR-030/034), PLSc + PLSc bootstrapping via cSEM (ADR-035), MGA/MICOM (ADR-036), redundancy analysis, HTMT2, CVPAT dua
-> model (ADR-037), rekomendasi perbaikan, dan CB-SEM via lavaan + semTools (`cb.run`, `cb.invariance`, ADR-028/039; dicocokkan
-> dengan angka tercetak lavaan). Autosave + recovery (ADR-040). Repo git sendiri di `D:\project\sem` (sejak 2026-11-16). Belum ada: export PDF, compare model,
-> kalkulator ukuran sampel; installer belum diuji di Windows Sandbox/laptop bersih.
-> Status rinci dan backlog: docs/17 dan docs/12.
+> Status: **stabilisasi sebelum uji tim (v0.2.0, 2026-11-22), fitur v1 belum lengkap**. Alur PLS-SEM, CB-SEM reflektif dasar,
+> Bab IV ID/EN (layar, DOCX, PDF), compare dua hasil, dan kalkulator ukuran sampel sudah ada. Bug angka basi, data hilang, dan
+> angka CB-SEM dari audit 2026-11-22 sudah diperbaiki (ADR-044/045/046). Aturan yang lahir darinya:
+> hasil hanya dipakai selama `inputs`-nya sama dengan yang terbuka, dan tidak ada aksi yang membuang pekerjaan tanpa bertanya.
+> Pekerjaan v0.2.0 **belum di-commit**: jangan reset, restore, stash, atau clean.
+> **Status, urutan kerja, dan keputusan yang menunggu: [docs/20](docs/20-status-dan-workflow.md).**
 >
 > **Jangan menulis ke drive C.** Sebelum menjalankan npm, pytest, atau aplikasi, dot-source `scripts\dev-env.ps1`: cache npm,
 > unduhan Electron, file job, dan temp pytest diarahkan ke `.cache\` di repo. Aplikasi dev menyimpan profil Chromium di
@@ -64,7 +54,7 @@ SmartPLS 4 dan LISREL/AMOS, ditambah interpretasi otomatis berbahasa Indonesia, 
 | Lapisan | Teknologi |
 |---|---|
 | Desktop shell | Electron + electron-builder (NSIS, Windows) |
-| UI | React 18 + TypeScript + Vite, React Flow, TanStack Table, ECharts, Zustand, i18next (ID/EN), Monaco |
+| UI | React 18 + TypeScript + Vite, React Flow, Zustand, i18next (ID/EN), grafik SVG sendiri |
 | Orkestrator | Python 3.12+ (pandas, pyarrow, pyreadstat, openpyxl, python-docx, Jinja2, PyYAML), PyInstaller |
 | Engine statistik | R 4.4+ portable: seminr, cSEM, lavaan, semTools, nanoparquet, jsonlite, + pendukung (lihat 04/05), dikunci renv (snapshot Posit PPM) |
 | Komunikasi | JSON-RPC 2.0 NDJSON via stdio (Electron↔Python, Python↔R); data tabel lewat file Parquet sementara |
@@ -127,9 +117,10 @@ cd rworker; ..\r\R-4.4.3\bin\x64\Rscript.exe tests\testthat.R
 Log dev ada di `.cache\logs` (`app.log`, `engine.log`). Aplikasi terpasang menulis log ke `%APPDATA%\SEMora\logs`.
 
 ## Indeks dokumen
-- [docs/17-handoff-agen.md](docs/17-handoff-agen.md): **mulai di sini bila melanjutkan pekerjaan** (pola kerja, checklist, jebakan, backlog)
+- [docs/20-status-dan-workflow.md](docs/20-status-dan-workflow.md): **mulai di sini bila melanjutkan pekerjaan** (status, urutan kerja, masalah yang diketahui)
+- [docs/17-handoff-agen.md](docs/17-handoff-agen.md): pola kerja per fitur, checklist, jebakan
 - [docs/README.md](docs/README.md): daftar isi
 - [docs/18-panduan-pengguna.md](docs/18-panduan-pengguna.md): panduan untuk anggota tim (pengguna)
-- [docs/19-ui-ux-redesign.md](docs/19-ui-ux-redesign.md): **pekerjaan berikutnya**, redesign UI/UX (diagnosis, arah desain, cara kerja agen §5)
+- [docs/19-ui-ux-redesign.md](docs/19-ui-ux-redesign.md): redesign UI/UX (diagnosis, arah desain, cara kerja agen §5)
 - [docs/12-roadmap.md](docs/12-roadmap.md): fase & milestone
 - [docs/15-decisions.md](docs/15-decisions.md): log keputusan (ADR)

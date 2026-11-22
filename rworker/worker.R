@@ -35,6 +35,9 @@ REGISTRY <- list(
   pls_cvpat = pls_cvpat,
   cb_run = cb_run,
   cb_invariance = cb_invariance,
+  cb_compare = cb_compare,
+  cb_parse_syntax = cb_parse_syntax,
+  cb_power = cb_power,
   data_describe = data_describe
 )
 

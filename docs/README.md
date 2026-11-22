@@ -19,11 +19,12 @@ Python sebagai orkestrator, dan Electron + React sebagai UI.
 | 12 | [Roadmap](12-roadmap.md) | Fase, milestone, v0.5, kriteria spike, estimasi (± 4,5–5 bulan) |
 | 13 | [Packaging & distribusi](13-packaging-licensing.md) | Installer + R portable, distribusi internal, lisensi |
 | 14 | [Referensi](14-references.md) | Literatur & sitasi paket R |
-| 15 | [Keputusan (ADR)](15-decisions.md) | Log keputusan (ADR-001 s.d. ADR-034) |
+| 15 | [Keputusan (ADR)](15-decisions.md) | Log keputusan (ADR-001 s.d. ADR-046) |
 | 16 | [Katalog tabel & glosarium](16-result-tables.md) | Bentuk tabel Result, susunan report ala SmartPLS/AMOS, istilah |
-| 17 | [Serah-terima agen](17-handoff-agen.md) | Kondisi terakhir, pola kerja per fitur, checklist, jebakan, backlog |
+| 17 | [Serah-terima agen](17-handoff-agen.md) | Pola kerja per fitur, checklist, jebakan (status dan backlog di dalamnya: riwayat) |
 | 18 | [Panduan pengguna](18-panduan-pengguna.md) | Panduan singkat untuk tim: alur PLS/CB-SEM, autosave, glosarium, contoh proyek |
 | 19 | [Redesign UI/UX](19-ui-ux-redesign.md) | Diagnosis tampilan generik, arah desain "naskah yang bisa dilacak", wireframe, tahapan |
+| 20 | [Status & workflow lanjutan](20-status-dan-workflow.md) | **Mulai di sini**: kondisi nyata, urutan kerja, keputusan tertunda, masalah yang diketahui |
 
 Urutan baca untuk developer baru: 01 → 02 → 03 → 09 → 16 → 04/05 → 11 → 15.
-Agen yang melanjutkan pekerjaan: CLAUDE.md → 17 → 12 → 15.
+Agen yang melanjutkan pekerjaan: CLAUDE.md → 20 → 17 §2–5 → 15.

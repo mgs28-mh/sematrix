@@ -1,42 +1,78 @@
-# CB-SEM estimation via lavaan + semTools (docs/05-spec-cb-sem.md, ADR-028).
+# CB-SEM estimation via lavaan + semTools (docs/05-spec-cb-sem.md, ADR-028, ADR-039, ADR-044).
 
-cb_build_syntax <- function(model) {
-  if (!is.null(model$lavaan_syntax) && nzchar(model$lavaan_syntax)) {
-    return(model$lavaan_syntax)
-  }
-  lines <- character()
-  for (c in model$constructs) {
-    inds <- unlist(c$indicators)
-    lines <- c(lines, paste0(c$id, " =~ ", paste(inds, collapse = " + ")))
-  }
-  paths <- model$paths
-  if (length(paths) > 0) {
-    # Map each edge to a unique parameter label p1, p2, ... for auto mediation `:=`
-    edge_labels <- list()
-    by_to <- list()
-    for (idx in seq_along(paths)) {
-      p <- paths[[idx]]
-      lbl <- paste0("p", idx)
-      edge_labels[[paste0(p$from, "->", p$to)]] <- lbl
-      by_to[[p$to]] <- c(by_to[[p$to]], paste0(lbl, "*", p$from))
-    }
-    for (target in names(by_to)) {
-      lines <- c(lines, paste0(target, " ~ ", paste(by_to[[target]], collapse = " + ")))
-    }
-    # Auto-generate two-step mediation `:=` parameters (X -> M -> Y)
-    med_idx <- 0L
-    for (p1 in paths) {
-      for (p2 in paths) {
-        if (identical(p1$to, p2$from)) {
-          med_idx <- med_idx + 1L
-          l1 <- edge_labels[[paste0(p1$from, "->", p1$to)]]
-          l2 <- edge_labels[[paste0(p2$from, "->", p2$to)]]
-          lines <- c(lines, paste0("ind_", p1$from, "_", p1$to, "_", p2$to, " := ", l1, "*", l2))
-        }
-      }
-    }
-  }
+#' Measurement model: one `=~` line per first-order construct (pure `=~` for HTMT).
+cb_htmt_syntax <- function(model) {
+  first_order <- Filter(function(con) is.null(con$higher_order), model$constructs)
+  lines <- vapply(first_order, function(con) {
+    paste0(con$id, " =~ ", paste(unlist(con$indicators), collapse = " + "))
+  }, character(1))
   paste(lines, collapse = "\n")
+}
+
+#' Measurement model: first-order `=~`, second-order `=~`, plus any freed error covariances (`a ~~ b`).
+cb_measurement_syntax <- function(model) {
+  first_order <- Filter(function(con) is.null(con$higher_order), model$constructs)
+  higher_order <- Filter(function(con) !is.null(con$higher_order), model$constructs)
+  lines <- vapply(first_order, function(con) {
+    paste0(con$id, " =~ ", paste(unlist(con$indicators), collapse = " + "))
+  }, character(1))
+  if (length(higher_order) > 0) {
+    ho_lines <- vapply(higher_order, function(con) {
+      paste0(con$id, " =~ ", paste(unlist(con$higher_order$children), collapse = " + "))
+    }, character(1))
+    lines <- c(lines, ho_lines)
+  }
+  out <- paste(lines, collapse = "\n")
+  if (length(model$covariances) > 0) {
+    cov_lines <- vapply(model$covariances, function(cov) paste0(cov$a, " ~~ ", cov$b), character(1))
+    out <- paste(c(out, cov_lines), collapse = "\n")
+  }
+  out
+}
+
+#' Full model for cb_run, with labelled paths and the effects defined from them (ADR-028):
+#'   indirect = product of the paths along a route with 1..4 mediators
+#'   total    = direct path (when drawn) + all indirect routes between the same two constructs
+#' `defined` says which route and effect each `:=` name stands for.
+#'
+#' @return list(syntax, defined = list of list(name, route, effect))
+cb_model <- function(model) {
+  lines <- cb_measurement_syntax(model)
+  paths <- model$paths
+  defined <- list()
+  if (length(paths) == 0) return(list(syntax = lines, defined = defined))
+
+  labels <- list()
+  by_to <- list()
+  for (k in seq_along(paths)) {
+    p <- paths[[k]]
+    labels[[paste0(p$from, ">", p$to)]] <- paste0("b", k)
+    by_to[[p$to]] <- c(by_to[[p$to]], paste0("b", k, "*", p$from))
+  }
+  for (to in names(by_to)) lines <- c(lines, paste0(to, " ~ ", paste(by_to[[to]], collapse = " + ")))
+
+  routes <- mediation_routes(list(moderations = list(), paths = paths))
+  sums <- list()
+  for (k in seq_along(routes)) {
+    route <- routes[[k]]
+    steps <- vapply(seq_len(length(route) - 1), function(i) {
+      labels[[paste0(route[i], ">", route[i + 1])]]
+    }, character(1))
+    name <- paste0("ind", k)
+    lines <- c(lines, paste0(name, " := ", paste(steps, collapse = "*")))
+    defined[[length(defined) + 1]] <- list(name = name, route = route_id(route), effect = "indirect")
+    ends <- paste0(route[1], ">", route[length(route)])
+    sums[[ends]] <- c(sums[[ends]], paste(steps, collapse = "*"))
+  }
+  for (k in seq_along(sums)) {
+    ends <- names(sums)[k]
+    name <- paste0("tot", k)
+    lines <- c(lines, paste0(name, " := ", paste(c(labels[[ends]], sums[[ends]]), collapse = " + ")))
+    defined[[length(defined) + 1]] <- list(
+      name = name, route = route_id(strsplit(ends, ">", fixed = TRUE)[[1]]), effect = "total"
+    )
+  }
+  list(syntax = paste(lines, collapse = "\n"), defined = defined)
 }
 
 # Missing-data method actually passed to lavaan.
@@ -49,7 +85,10 @@ cb_build_syntax <- function(model) {
 # of the model has a missing value; otherwise "listwise", which drops nothing on complete data.
 # WLSMV has no FIML in lavaan and always uses "listwise".
 cb_missing_method <- function(df, syn, est, miss) {
-  if (est == "WLSMV") {
+  if (identical(miss, "pairwise")) {
+    return("pairwise")
+  }
+  if (!(est %in% c("ML", "MLR"))) {
     return("listwise")
   }
   if (miss != "fiml") {
@@ -59,13 +98,27 @@ cb_missing_method <- function(df, syn, est, miss) {
   if (length(ov) > 0 && !anyNA(df[, ov, drop = FALSE])) "listwise" else "fiml"
 }
 
-# `ordered` argument for lavaan, always explicit (docs/05 §2): the model's observed variables
-# when settings$ordered is TRUE, otherwise FALSE (so DWLS/WLSMV on continuous data still runs).
-cb_ordered <- function(df, syn, settings) {
+# `ordered` argument for lavaan, always explicit (docs/05 §2). With settings$ordered it is the
+# indicators of the multi-indicator constructs. A single indicator stays continuous: lavaan
+# identifies such a factor by fixing the residual variance to 0, which an ordinal variable does
+# not have (the model was not identified; warning CB_SINGLE_ITEM_CONTINUOUS).
+cb_ordered <- function(model, settings) {
   if (!isTRUE(settings$ordered)) {
     return(FALSE)
   }
-  intersect(lavaan::lavNames(lavaan::lavaanify(syn), "ov"), names(df))
+  many <- Filter(function(con) length(unlist(con$indicators)) > 1, model$constructs)
+  single <- Filter(function(con) length(unlist(con$indicators)) == 1, model$constructs)
+  items <- unlist(lapply(many, function(con) unlist(con$indicators)))
+  if (length(items) == 0) {
+    stop_code("CB_NO_ORDINAL_ITEMS", "ordinal estimation needs a construct with two or more indicators")
+  }
+  if (length(single) > 0) {
+    warning(sprintf(
+      "[CB_SINGLE_ITEM_CONTINUOUS] %d single-indicator construct(s) were treated as continuous",
+      length(single)
+    ))
+  }
+  items
 }
 
 # Fit measures under their plain names. For MLR and WLSMV lavaan reports a scaled test statistic
@@ -73,20 +126,32 @@ cb_ordered <- function(df, syn, settings) {
 # (lavaan summary, Rosseel 2012; Savalei 2018 for robust CFI/RMSEA), so they are returned under
 # the plain names. Falls back to the `.scaled` value when lavaan gives no robust one.
 cb_fit_values <- function(fit, est, names) {
-  robust <- est %in% c("MLR", "WLSMV")
+  robust <- est %in% c("MLR", "MLM", "WLSMV")
   alt <- c(
     chisq = "chisq.scaled", df = "df.scaled", pvalue = "pvalue.scaled",
     cfi = "cfi.robust", tli = "tli.robust", rmsea = "rmsea.robust",
-    rmsea.ci.lower = "rmsea.ci.lower.robust", rmsea.ci.upper = "rmsea.ci.upper.robust"
+    rmsea.ci.lower = "rmsea.ci.lower.robust", rmsea.ci.upper = "rmsea.ci.upper.robust",
+    rmsea.pvalue = "rmsea.pvalue.robust"
   )
   scaled <- c(cfi = "cfi.scaled", tli = "tli.scaled", rmsea = "rmsea.scaled",
-              rmsea.ci.lower = "rmsea.ci.lower.scaled", rmsea.ci.upper = "rmsea.ci.upper.scaled")
+              rmsea.ci.lower = "rmsea.ci.lower.scaled", rmsea.ci.upper = "rmsea.ci.upper.scaled",
+              rmsea.pvalue = "rmsea.pvalue.scaled")
   wanted <- if (robust) {
     unique(c(names, unname(alt[intersect(names, names(alt))]), unname(scaled[intersect(names, names(scaled))])))
   } else {
     names
   }
-  all <- lavaan::fitMeasures(fit, wanted)
+  all <- tryCatch(
+    lavaan::fitMeasures(fit, wanted),
+    error = function(e) {
+      out <- numeric(0)
+      for (k in wanted) {
+        v <- tryCatch(lavaan::fitMeasures(fit, k), error = function(e2) NA_real_)
+        if (length(v) == 1) out[[k]] <- v
+      }
+      out
+    }
+  )
   get <- function(key) if (key %in% names(all)) unname(as.numeric(all[[key]])) else NA_real_
   out <- vapply(names, function(nm) {
     if (!robust || !(nm %in% names(alt))) return(get(nm))
@@ -97,120 +162,247 @@ cb_fit_values <- function(fit, est, names) {
   stats::setNames(out, names)
 }
 
+#' GFI and AGFI as AMOS reports them (ADR-028; Joreskog & Sorbom, 1986):
+#'   GFI  = 1 - tr[(Sigma^-1 S - I)^2] / tr[(Sigma^-1 S)^2]
+#'   AGFI = 1 - (p(p + 1) / 2 / df) (1 - GFI)
+#' lavaan's `gfi` is another statistic (0.959 vs 0.943 for HolzingerSwineford1939). Defined for
+#' maximum likelihood on covariances only: NA under FIML (AMOS prints none either) and WLSMV.
+cb_gfi <- function(fit, est, miss) {
+  none <- c(gfi = NA_real_, agfi = NA_real_)
+  if (!(est %in% c("ML", "MLR")) || identical(miss, "fiml")) return(none)
+  s <- unclass(lavaan::lavInspect(fit, "sampstat")$cov)
+  sigma <- unclass(lavaan::fitted(fit)$cov)
+  a <- solve(sigma, s)
+  p <- nrow(s)
+  d <- a - diag(p)
+  gfi <- 1 - sum(diag(d %*% d)) / sum(diag(a %*% a))
+  df <- as.numeric(lavaan::fitMeasures(fit, "df"))
+  c(gfi = gfi, agfi = if (df > 0) 1 - (p * (p + 1) / 2 / df) * (1 - gfi) else NA_real_)
+}
+
+#' CR (omega, semTools::compRelSEM) and AVE (semTools::AVE) of the multi-indicator constructs,
+#' always from the CFA of the measurement model. From a structural fit, compRelSEM counts only
+#' the residual variance of an endogenous factor as true-score variance (0.58 instead of 0.86).
+#'
+#' AVE needs dropSingle = FALSE: with TRUE, semTools 0.5-10 indexes the sample variances by the
+#' row numbers of the full loading matrix, so every construct after a single-indicator one gets
+#' the variances of other indicators, or NA.
+cb_reliability <- function(cfa_fit, model) {
+  many <- Filter(function(con) length(unlist(con$indicators)) > 1, model$constructs)
+  if (length(many) == 0) return(list())
+  failed <- function(what) {
+    function(e) {
+      warning(sprintf("[CB_RELIABILITY_FAILED] %s: %s", what, conditionMessage(e)))
+      list()
+    }
+  }
+  cr <- tryCatch(semTools::compRelSEM(cfa_fit), error = failed("CR"))
+  ave <- tryCatch(semTools::AVE(cfa_fit, dropSingle = FALSE), error = failed("AVE"))
+  value <- function(x, id) if (id %in% names(x)) as.numeric(x[[id]])[1] else NA_real_
+  lapply(many, function(con) list(con$id, value(cr, con$id), value(ave, con$id)))
+}
+
+#' HTMT (Henseler et al., 2015), lower triangle. semTools computes HTMT2 unless told otherwise.
+cb_htmt_matrix <- function(measurement, df, ordered) {
+  m <- tryCatch(
+    as.matrix(unclass(semTools::htmt(
+      measurement, data = df, missing = "listwise", absolute = TRUE, htmt2 = FALSE,
+      ordered = if (is.character(ordered)) ordered else NULL
+    ))),
+    error = function(e) matrix(numeric(0), 0, 0)
+  )
+  if (nrow(m) > 0) m[upper.tri(m, diag = TRUE)] <- NA_real_
+  m
+}
+
+#' A fit nobody can interpret is an error, an improper one a coded warning.
+cb_check_fit <- function(fit) {
+  if (!isTRUE(lavaan::lavInspect(fit, "converged"))) {
+    stop_code("CB_NOT_CONVERGED", "lavaan did not converge; simplify the model or check the data")
+  }
+  if (!identical(lavaan::lavInspect(fit, "options")$se, "none")) {
+    if (anyNA(lavaan::parameterEstimates(fit)$se)) {
+      stop_code("CB_NOT_IDENTIFIED", "standard errors could not be computed; the model is not identified")
+    }
+  }
+  if (!isTRUE(suppressWarnings(lavaan::lavInspect(fit, "post.check")))) {
+    warning("[CB_IMPROPER] improper solution: a negative variance or a correlation beyond 1")
+  }
+}
+
+cb_prepare_moderations <- function(model, df) {
+  if (length(model$moderations) == 0) {
+    return(list(model = model, df = df, orig_model = model, int_map = list(), prod_map = list()))
+  }
+  orig_model <- model
+  con_by_id <- stats::setNames(model$constructs, vapply(model$constructs, function(c) c$id, character(1)))
+  int_map <- list()
+  prod_map <- list()
+  extra_constructs <- list()
+  for (k in seq_along(model$moderations)) {
+    m <- model$moderations[[k]]
+    v1 <- unlist(con_by_id[[m$iv]]$indicators)
+    v2 <- unlist(con_by_id[[m$moderator]]$indicators)
+    if (length(v1) == 0 || length(v2) == 0) {
+      stop_code("MODEL_CB_MODERATION", "CB-SEM moderation requires indicator-level constructs")
+    }
+    before <- names(df)
+    ortho <- identical(m$method, "orthogonal")
+    df <- semTools::indProd(
+      df, var1 = v1, var2 = v2, match = FALSE, meanC = TRUE, residualC = ortho, doubleMC = !ortho
+    )
+    prod_cols <- setdiff(names(df), before)
+    for (pcol in prod_cols) {
+      prod_map[[pcol]] <- sub(".", "*", pcol, fixed = TRUE)
+    }
+    safe_term <- paste0("int_", k)
+    int_map[[safe_term]] <- m$term
+    extra_constructs[[length(extra_constructs) + 1L]] <- list(
+      id = safe_term, indicators = as.list(prod_cols), mode = "reflective", is_interaction = TRUE
+    )
+    for (i in seq_along(model$paths)) {
+      if (identical(model$paths[[i]]$from, m$term)) model$paths[[i]]$from <- safe_term
+      if (identical(model$paths[[i]]$to, m$term)) model$paths[[i]]$to <- safe_term
+    }
+  }
+  model$constructs <- c(model$constructs, extra_constructs)
+  list(model = model, df = df, orig_model = orig_model, int_map = int_map, prod_map = prod_map)
+}
+
 cb_run <- function(args) {
   settings <- args$settings
-  df <- read_data(args$data_path)
-  syn <- cb_build_syntax(args$model)
+  prep <- cb_prepare_moderations(args$model, read_data(args$data_path))
+  model <- prep$model
+  orig_model <- prep$orig_model
+  df <- prep$df
+  built <- cb_model(model)
+  syn <- built$syntax
+  measurement <- cb_measurement_syntax(orig_model)
+  htmt_syn <- cb_htmt_syntax(orig_model)
   est <- if (!is.null(settings$estimator)) settings$estimator else "ML"
   miss_requested <- if (!is.null(settings$missing)) settings$missing else "fiml"
   miss <- cb_missing_method(df, syn, est, miss_requested)
   se_opt <- if (!is.null(settings$se)) settings$se else "standard"
-  nboot <- as.integer(if (!is.null(settings$bootstrap)) settings$bootstrap else 200L)
+  nboot <- as.integer(if (!is.null(settings$bootstrap)) settings$bootstrap else 2000L)
   seed <- as.integer(if (!is.null(settings$seed)) settings$seed else 1234L)
   bollen <- isTRUE(settings$bollen_stine)
+  if (bollen && identical(miss, "fiml")) {
+    stop_code("CB_BOLLEN_MISSING", "Bollen-Stine needs complete data; choose listwise deletion")
+  }
+  ordered <- cb_ordered(model, settings)
 
-  fit_args <- list(
-    model = syn,
-    data = df,
-    estimator = est,
-    missing = miss,
-    ordered = cb_ordered(df, syn, settings),
-    se = if (bollen) "bootstrap" else se_opt
+  mimic_opt <- if (!is.null(settings$mimic)) settings$mimic else "lavaan"
+  std_lv <- isTRUE(settings$std_lv)
+  info_opt <- if (!is.null(settings$information)) settings$information else "default"
+  boot_ci <- if (!is.null(settings$boot_ci_type)) settings$boot_ci_type else "perc"
+
+  common <- list(
+    data = df, estimator = est, missing = miss, ordered = ordered,
+    mimic = mimic_opt, std.lv = std_lv, information = info_opt
   )
+  fit_args <- c(list(model = syn, se = se_opt), common)
   if (se_opt == "bootstrap" || bollen) {
     fit_args$bootstrap <- nboot
     fit_args$iseed <- seed
+    fit_args$parallel <- "no"
     if (bollen) fit_args$test <- "bollen.stine"
   }
-  has_paths <- length(args$model$paths) > 0
-  fit <- if (has_paths) {
-    do.call(lavaan::sem, fit_args)
+  has_paths <- length(model$paths) > 0
+  fit <- do.call(if (has_paths) lavaan::sem else lavaan::cfa, fit_args)
+  cb_check_fit(fit)
+  cfa_fit <- if (has_paths || length(orig_model$moderations) > 0) {
+    do.call(lavaan::cfa, c(list(model = measurement, se = "none"), common))
   } else {
-    do.call(lavaan::cfa, fit_args)
+    fit
   }
 
-  conv <- isTRUE(lavaan::lavInspect(fit, "converged"))
-  iters <- as.integer(lavaan::lavInspect(fit, "iterations"))
-  n_used <- as.integer(lavaan::lavInspect(fit, "nobs"))
+  fm <- cb_fit_values(fit, est, c(
+    "chisq", "df", "pvalue", "cfi", "tli", "rmsea", "rmsea.ci.lower", "rmsea.ci.upper",
+    "rmsea.pvalue", "srmr", "gfi", "aic", "bic", "nfi"
+  ))
+  amos <- cb_gfi(fit, est, miss)
+  v <- function(name) unname(fm[name])
+  fm_values <- list(
+    chisq = v("chisq"), df = v("df"),
+    # CMIN/DF = chi-square / df (AMOS, ADR-028)
+    cmin_df = if (isTRUE(v("df") > 0)) v("chisq") / v("df") else NA_real_,
+    pvalue = v("pvalue"), cfi = v("cfi"), tli = v("tli"),
+    rmsea = v("rmsea"), rmsea.ci.lower = v("rmsea.ci.lower"), rmsea.ci.upper = v("rmsea.ci.upper"),
+    pclose = v("rmsea.pvalue"), srmr = v("srmr"),
+    gfi = unname(amos["gfi"]), agfi = unname(amos["agfi"]), gfi_lavaan = v("gfi"),
+    aic = v("aic"), bic = v("bic"), nfi = v("nfi")
+  )
+  if (bollen) {
+    fm_values$pvalue_bollen_stine <- as.numeric(lavaan::lavInspect(fit, "test")$bollen.stine$pvalue)
+  }
+  fm_rows <- lapply(names(fm_values), function(nm) list(nm, as.numeric(fm_values[[nm]])))
 
-  fm_names <- c("chisq", "df", "pvalue", "cfi", "tli", "rmsea", "rmsea.ci.lower", "rmsea.ci.upper", "srmr", "gfi", "agfi", "aic", "bic", "nfi")
-  fm_raw <- cb_fit_values(fit, est, fm_names)
-  fm_rows <- lapply(names(fm_raw), function(nm) list(nm, unname(as.numeric(fm_raw[[nm]]))))
-
-  pe <- lavaan::parameterEstimates(fit, standardized = TRUE)
-  load_df <- pe[pe$op == "=~", , drop = FALSE]
-  load_rows <- lapply(seq_len(nrow(load_df)), function(i) {
-    r <- load_df[i, ]
-    list(r$rhs, r$lhs, r$est, r$se, r$z, r$pvalue, r$std.all)
+  map_name <- function(nm) {
+    s <- as.character(nm)
+    if (s %in% names(prep$int_map)) return(prep$int_map[[s]])
+    if (s %in% names(prep$prod_map)) return(prep$prod_map[[s]])
+    s
+  }
+  pe <- lavaan::parameterEstimates(fit, standardized = TRUE, ci = TRUE, level = 0.95, boot.ci.type = boot_ci)
+  stats_of <- function(r) list(r$est, r$se, r$z, r$pvalue, r$std.all, r$ci.lower, r$ci.upper)
+  regressions <- function(op) {
+    part <- pe[pe$op == op, , drop = FALSE]
+    lapply(seq_len(nrow(part)), function(i) c(list(map_name(part$rhs[i]), map_name(part$lhs[i])), stats_of(part[i, ])))
+  }
+  cov_part <- pe[pe$op == "~~" & pe$lhs != pe$rhs, , drop = FALSE]
+  cov_rows <- lapply(seq_len(nrow(cov_part)), function(i) {
+    c(list(map_name(cov_part$lhs[i]), map_name(cov_part$rhs[i])), stats_of(cov_part[i, ]))
   })
-  path_df <- pe[pe$op == "~", , drop = FALSE]
-  path_rows <- lapply(seq_len(nrow(path_df)), function(i) {
-    r <- path_df[i, ]
-    list(r$rhs, r$lhs, r$est, r$se, r$z, r$pvalue, r$std.all)
-  })
-  def_df <- pe[pe$op == ":=", , drop = FALSE]
-  def_rows <- lapply(seq_len(nrow(def_df)), function(i) {
-    r <- def_df[i, ]
-    list(r$lhs, r$rhs, r$est, r$se, r$z, r$pvalue, r$std.all)
-  })
+  def_rows <- list()
+  for (d in built$defined) {
+    r <- pe[pe$op == ":=" & pe$lhs == d$name, , drop = FALSE]
+    if (nrow(r) == 1) def_rows[[length(def_rows) + 1]] <- c(list(d$route, d$effect), stats_of(r))
+  }
 
   r2_raw <- lavaan::lavInspect(fit, "r2")
-  r2_rows <- if (length(r2_raw) > 0) {
-    lapply(names(r2_raw), function(nm) list(nm, unname(as.numeric(r2_raw[[nm]]))))
-  } else {
-    list()
-  }
+  construct_ids <- vapply(orig_model$constructs, function(con) con$id, character(1))
+  # lavaan lists the indicators too; the table is about constructs.
+  r2_rows <- lapply(intersect(names(r2_raw), construct_ids), function(nm) list(nm, unname(as.numeric(r2_raw[[nm]]))))
 
-  cr_vals <- tryCatch(semTools::compRelSEM(fit), error = function(e) numeric(0))
-  ave_vals <- tryCatch(semTools::AVE(fit), error = function(e) numeric(0))
-  con_names <- unique(c(names(cr_vals), names(ave_vals)))
-  rel_rows <- lapply(con_names, function(nm) {
-    cr_v <- if (nm %in% names(cr_vals)) as.numeric(cr_vals[[nm]]) else NA_real_
-    ave_v <- if (nm %in% names(ave_vals)) as.numeric(ave_vals[[nm]]) else NA_real_
-    list(nm, cr_v, ave_v)
+  mi_df <- tryCatch(lavaan::modificationIndices(fit, sort. = TRUE), error = function(e) data.frame())
+  if (nrow(mi_df) > 0) {
+    # Intercepts and thresholds have no second variable and are not suggestions to show.
+    mi_df <- utils::head(mi_df[mi_df$op %in% c("=~", "~~", "~"), , drop = FALSE], 20)
+  }
+  mi_rows <- lapply(seq_len(nrow(mi_df)), function(i) {
+    r <- mi_df[i, ]
+    list(map_name(r$lhs), r$op, map_name(r$rhs), r$mi, r$epc, r$sepc.all)
   })
-
-  htmt_mat <- tryCatch(
-    as.matrix(semTools::htmt(syn, data = df)),
-    error = function(e) matrix(numeric(0), 0, 0)
-  )
-
-  mi_df <- tryCatch(
-    utils::head(lavaan::modificationIndices(fit, sort. = TRUE), 20),
-    error = function(e) data.frame()
-  )
-  mi_rows <- if (nrow(mi_df) > 0) {
-    lapply(seq_len(nrow(mi_df)), function(i) {
-      r <- mi_df[i, ]
-      list(r$lhs, r$op, r$rhs, r$mi, r$epc, r$sepc.all)
-    })
-  } else {
-    list()
-  }
 
   res_mat <- tryCatch(
     as.matrix(lavaan::residuals(fit, type = "standardized")$cov),
     error = function(e) matrix(numeric(0), 0, 0)
   )
+  if (nrow(res_mat) > 0 && length(prep$prod_map) > 0) {
+    keep_rc <- intersect(rownames(res_mat), unlist(lapply(orig_model$constructs, function(c) c$indicators)))
+    res_mat <- res_mat[keep_rc, keep_rc, drop = FALSE]
+  }
 
+  columns <- c("est", "se", "z", "p", "std_all", "ci_lo", "ci_hi")
   list(
     tables = list(
       cb_fit_measures = tbl_list(c("measure", "value"), fm_rows),
-      cb_loadings = tbl_list(c("indicator", "construct", "est", "se", "z", "p", "std_all"), load_rows),
-      cb_paths = tbl_list(c("from", "to", "est", "se", "z", "p", "std_all"), path_rows),
-      cb_defined = tbl_list(c("name", "formula", "est", "se", "z", "p", "std_all"), def_rows),
+      cb_loadings = tbl_list(c("indicator", "construct", columns), regressions("=~")),
+      cb_paths = tbl_list(c("from", "to", columns), regressions("~")),
+      cb_covariances = tbl_list(c("lhs", "rhs", columns), cov_rows),
+      cb_defined = tbl_list(c("route", "effect", columns), def_rows),
       cb_r2 = tbl_list(c("construct", "r2"), r2_rows),
-      cb_reliability = tbl_list(c("construct", "cr", "ave"), rel_rows),
-      cb_htmt = tbl_matrix(htmt_mat),
+      cb_reliability = tbl_list(c("construct", "cr", "ave"), cb_reliability(cfa_fit, orig_model)),
+      cb_htmt = tbl_matrix(cb_htmt_matrix(htmt_syn, df, ordered)),
       cb_mi = tbl_list(c("lhs", "op", "rhs", "mi", "epc", "sepc_all"), mi_rows),
       cb_residuals = tbl_matrix(res_mat)
     ),
     meta = list(
-      n = n_used,
+      n = as.integer(lavaan::lavInspect(fit, "nobs")),
       n_original = nrow(df),
       cells_replaced = 0L,
-      iterations = iters,
-      converged = conv,
+      iterations = as.integer(lavaan::lavInspect(fit, "iterations")),
+      converged = TRUE,
       estimator = est,
       missing = miss,
       seed = seed

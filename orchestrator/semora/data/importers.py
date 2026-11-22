@@ -15,7 +15,8 @@ import pandas as pd
 from semora.errors import DataError
 
 _SAMPLE_BYTES = 64 * 1024
-_DECIMAL_COMMA = re.compile(r"(?<![\d.])\d+,\d+(?![\d,])")
+_COMMA_NUMBER = re.compile(r"[+-]?\d+,\d+")
+_POINT_NUMBER = re.compile(r"[+-]?\d+\.\d+")
 
 
 @dataclass(frozen=True)
@@ -25,9 +26,30 @@ class Dataset:
     meta: dict[str, Any]
 
 
-def _read_sample(path: Path) -> str:
-    with path.open("rb") as handle:
-        return handle.read(_SAMPLE_BYTES).decode("utf-8-sig", errors="replace")
+def _detect_encoding(content: bytes) -> str:
+    """UTF-8, else Windows-1252: what "CSV (Comma delimited)" of Excel on Windows writes."""
+    try:
+        content.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return "cp1252"
+    return "utf-8"
+
+
+def _refuse_duplicates(names: list[Any]) -> None:
+    """pandas renames a repeated header to "a.1" without saying so; a model would use either."""
+    seen: set[str] = set()
+    repeated: dict[str, None] = {}
+    for raw in names:
+        if raw is None or (not isinstance(raw, str) and pd.isna(raw)):
+            continue
+        name = str(raw).strip()
+        if not name:
+            continue
+        if name in seen:
+            repeated.setdefault(name)
+        seen.add(name)
+    if repeated:
+        raise DataError("DATA_DUPLICATE_COLUMN", f"duplicate column names: {', '.join(repeated)}")
 
 
 def detect_delimiter(sample: str) -> str:
@@ -40,10 +62,20 @@ def detect_delimiter(sample: str) -> str:
 
 
 def detect_decimal(sample: str, delimiter: str) -> str:
-    """Decimal comma is only possible when the delimiter is not a comma (Indonesian Excel CSV)."""
-    if delimiter != "," and _DECIMAL_COMMA.search(sample):
-        return ","
-    return "."
+    """Decimal comma is only possible when the delimiter is not a comma (Indonesian Excel CSV).
+
+    Only whole cells count: "Blok 1,2" is text, not a number.
+    """
+    if delimiter == ",":
+        return "."
+    cells = [
+        cell.strip()
+        for line in sample.splitlines()
+        for cell in line.replace(chr(34), "").split(delimiter)
+    ]
+    commas = sum(1 for cell in cells if _COMMA_NUMBER.fullmatch(cell))
+    points = sum(1 for cell in cells if _POINT_NUMBER.fullmatch(cell))
+    return "," if commas > points else "."
 
 
 def _build_dataset(path: Path, frame: pd.DataFrame, options: dict[str, Any]) -> Dataset:
@@ -101,22 +133,29 @@ def import_csv(
     """Read a delimited text file. `missing_markers` (e.g. -99) become missing values."""
     if not path.is_file():
         raise DataError("DATA_FILE_NOT_FOUND", f"file not found: {path}")
-    sample = _read_sample(path)
+    content = path.read_bytes()
+    encoding = _detect_encoding(content)
+    codec = "utf-8-sig" if encoding == "utf-8" else encoding
+    sample = content[:_SAMPLE_BYTES].decode(codec, errors="replace")
     sep = delimiter or detect_delimiter(sample)
     dec = decimal or detect_decimal(sample, sep)
     markers = [str(m) for m in (missing_markers or [])]
+    header = next((line for line in sample.splitlines() if line.strip()), "")
+    _refuse_duplicates(next(csv.reader([header], delimiter=sep, skipinitialspace=True), []))
     try:
         frame = pd.read_csv(
             path,
             sep=sep,
             decimal=dec,
             na_values=markers,
-            encoding="utf-8-sig",
+            encoding=codec,
             skipinitialspace=True,
         )
     except (pd.errors.ParserError, UnicodeDecodeError, ValueError) as exc:
         raise DataError("DATA_PARSE_ERROR", f"could not read {path.name}", str(exc)) from exc
-    options = {"delimiter": sep, "decimal": dec, "missing_markers": markers}
+    options: dict[str, Any] = {"delimiter": sep, "decimal": dec, "missing_markers": markers}
+    if encoding != "utf-8":
+        options["encoding"] = encoding
     return _build_dataset(path, frame, options)
 
 
@@ -126,7 +165,7 @@ def import_excel(
     sheet: str | int | None = None,
     header_row: int = 0,
 ) -> Dataset:
-    """Read an Excel (.xlsx/.xls) workbook."""
+    """Read an Excel (.xlsx) workbook."""
     if not path.is_file():
         raise DataError("DATA_FILE_NOT_FOUND", f"file not found: {path}")
     markers = [str(m) for m in (missing_markers or [])]
@@ -134,12 +173,18 @@ def import_excel(
         xl = pd.ExcelFile(path)
         sheets = list(xl.sheet_names)
         active_sheet = sheet if sheet is not None else (sheets[0] if sheets else 0)
+        top = pd.read_excel(
+            xl, sheet_name=active_sheet, header=None, skiprows=max(0, int(header_row)), nrows=1
+        )
+        _refuse_duplicates(top.iloc[0].tolist() if len(top) else [])
         frame = pd.read_excel(
             xl,
             sheet_name=active_sheet,
             header=max(0, int(header_row)),
             na_values=markers,
         )
+    except DataError:
+        raise
     except Exception as exc:  # noqa: BLE001
         raise DataError("DATA_PARSE_ERROR", f"could not read {path.name}", str(exc)) from exc
     # na_values only matches cells read as text; numeric cells (-99) need an explicit replace.
@@ -192,7 +237,11 @@ def import_data(
 ) -> Dataset:
     """Dispatch data import by file extension (.csv/.txt, .xlsx/.xls, .sav)."""
     suffix = path.suffix.lower()
-    if suffix in {".xlsx", ".xls"}:
+    if suffix == ".xls":
+        raise DataError(
+            "DATA_XLS_UNSUPPORTED", f"{path.name}: save the workbook as .xlsx and open that file"
+        )
+    if suffix == ".xlsx":
         return import_excel(
             path,
             missing_markers=missing_markers,

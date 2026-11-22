@@ -46,11 +46,24 @@ pls_predict <- function(args) {
       s$LM_out_of_sample["RMSE", k], s$LM_out_of_sample["MAE", k]
     )
   })
+  lv_rows <- list()
+  if (!is.null(pred$composites$composite_actuals) && !is.null(pred$composites$PLS_out_of_sample)) {
+    lv_names <- colnames(pred$composites$PLS_out_of_sample)
+    for (lv in lv_names) {
+      actual <- pred$composites$composite_actuals[, lv]
+      predicted <- pred$composites$PLS_out_of_sample[, lv]
+      err <- actual - predicted
+      lv_rows[[length(lv_rows) + 1L]] <- list(
+        lv, q2_predict(actual, predicted), sqrt(mean(err^2)), mean(abs(err))
+      )
+    }
+  }
   list(
     tables = list(
       predict_mv = tbl_list(
         c("indicator", "construct", "q2_predict", "pls_rmse", "pls_mae", "lm_rmse", "lm_mae"), rows
-      )
+      ),
+      predict_lv = tbl_list(c("construct", "q2_predict", "rmse", "mae"), lv_rows)
     ),
     meta = list(
       n = prep$n, n_original = prep$n_original, cells_replaced = prep$cells_replaced,

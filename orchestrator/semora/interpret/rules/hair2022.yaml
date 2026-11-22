@@ -185,6 +185,7 @@ rules:
     # Describes the result (size, significance); a low value is a finding, not a flaw.
     descriptive: true
     table: boot_path_coefficients
+    use_alpha: true  # the 0.05 below becomes the alpha the bootstrap ran with (ADR-014)
     column: p
     label: Path P value
     levels:
@@ -289,6 +290,65 @@ rules:
         hint: srmr_check_fit
     threshold: "<= 0.08"
     source: "Hu & Bentler (1999)"
+
+  - id: cb.loading
+    modes: [reflective]
+    table: cb_loadings
+    column: std_all
+    label: Standardized loading (CB)
+    levels:
+      - status: pass
+        min: 0.50
+        hint: loading_acceptable
+      - status: fail
+        hint: loading_too_low
+    threshold: ">= 0.50"
+    source: "Hair et al. (2019)"
+
+  - id: cb.cr
+    table: cb_reliability
+    column: cr
+    label: Composite reliability (CB)
+    levels:
+      - status: pass
+        min: 0.70
+        hint: reliability_good
+      - status: warn
+        min: 0.60
+        hint: reliability_exploratory
+      - status: fail
+        hint: reliability_low
+    threshold: ">= 0.70"
+    source: "Hair et al. (2019)"
+
+  - id: cb.ave
+    table: cb_reliability
+    column: ave
+    label: AVE (CB)
+    levels:
+      - status: pass
+        min: 0.50
+        hint: ave_acceptable
+      - status: fail
+        hint: ave_low
+    threshold: ">= 0.50"
+    source: "Fornell & Larcker (1981)"
+
+  - id: cb.htmt
+    table: cb_htmt
+    kind: matrix
+    label: HTMT (CB)
+    levels:
+      - status: pass
+        max_exclusive: 0.85
+        hint: htmt_strict_pass
+      - status: warn
+        max_exclusive: 0.90
+        hint: htmt_liberal_pass
+      - status: fail
+        hint: htmt_discriminant_issue
+    threshold: "< 0.85 / < 0.90"
+    source: "Henseler et al. (2015)"
 
   - id: cb.delta_cfi
     table: cb_invariance

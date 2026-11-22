@@ -1,0 +1,63 @@
+{% set H = cb_heading %}
+
+{{ H }}. CB-SEM Evaluation (Model Fit)
+CB-SEM was estimated on n = {{ cb.n }} respondents with the {{ cb.estimator }} estimator, using lavaan {{ cb.lavaan_version }} in R {{ r_version }}.{% if cb.missing == "fiml" %} Missing data were handled with full information maximum likelihood (FIML).{% endif %}
+
+{% if cb.fit.chisq is not none %}
+The chi-square test gave χ² = {{ num(cb.fit.chisq) }} with df = {{ cb.df }}{% if cb.fit.pvalue is not none %} ({{ p(cb.fit.pvalue) }}){% endif %}.{% if cb.fit.pvalue_bollen_stine is not none %} The Bollen-Stine bootstrap test gave {{ p(cb.fit.pvalue_bollen_stine) }}.{% endif %}
+
+{% endif %}
+{% for m in cb.checks %}
+- {{ m.label }} = {{ num(m.value) }} ({{ {"pass": "good", "warn": "acceptable", "fail": "not met"}[m.status] }}; cut-off {{ "≥" if m.higher else "≤" }} {{ thr(m.cutoff) }}; {{ m.source }}).
+{% endfor %}
+
+{{ H + 1 }}. CB-SEM Measurement Model
+{% if cb.loadings %}
+Standardized loading of each indicator (cut-off ≥ {{ thr(cb.loading_min) }}; Hair et al., 2019):
+{% for l in cb.loadings %}
+- {{ l.indicator }} ({{ l.construct }}): {{ num(l.std_all) }}{% if l.std_all < cb.loading_min %}, below the cut-off{% endif %}.
+{% endfor %}
+{% endif %}
+{% if cb.reliability %}
+Composite reliability (omega) and AVE come from the measurement model (CFA):
+{% for r in cb.reliability %}
+- {{ r.construct }}: CR = {{ num(r.cr) }}, AVE = {{ num(r.ave) }} ({% if r.cr_ok and r.ave_ok %}meets{% else %}does not meet{% endif %} CR ≥ {{ thr(th.rel_min) }} and AVE ≥ {{ thr(th.ave_min) }}).
+{% endfor %}
+{% endif %}
+{% if cb.htmt_max is not none %}
+The highest HTMT was {{ num(cb.htmt_max) }} ({{ "below " ~ thr(th.htmt_strict) if cb.htmt_max < th.htmt_strict else ("below " ~ thr(th.htmt_liberal) if cb.htmt_max < th.htmt_liberal else "above " ~ thr(th.htmt_liberal)) }}; Henseler et al., 2015).
+{% endif %}
+{% if cb.error_covariances %}
+Indicator error covariances freed in the measurement model:
+{% for cov in cb.error_covariances %}
+- {{ cov.lhs }} ↔ {{ cov.rhs }}: standardized covariance = {{ num(cov.std_all) }}{% if cov.p is not none %} ({{ p(cov.p) }}){% endif %}.
+{% endfor %}
+{% endif %}
+{% if cb.paths %}
+
+{{ H + 2 }}. CB-SEM Structural Model
+Standardized path coefficients (β), two-tailed at alpha = {{ num2(cb.alpha) }}:
+{% for r in cb.paths %}
+- {{ r.from }} → {{ r.to }}: β = {{ num(r.std_all) }}, estimate = {{ num(r.est) }}{% if r.p is not none %}, {{ p(r.p) }} ({{ "significant" if r.p < cb.alpha else "not significant" }}){% endif %}.
+{% endfor %}
+{% for r in cb.r2 %}
+- {{ r.construct }}: R-square = {{ num(r.r2) }}.
+{% endfor %}
+{% if cb.indirect %}
+Indirect effects:
+{% for r in cb.indirect %}
+- {{ r.route }}: β = {{ num(r.std_all) }}, estimate = {{ num(r.est) }}{% if r.p is not none %}, {{ p(r.p) }} ({{ "significant" if r.p < cb.alpha else "not significant" }}){% endif %}.
+{% endfor %}
+{% if not cb.bootstrapped %}
+Significance of the indirect effects above uses a normal-theory test (delta method); a bootstrap interval is preferred for mediation (Preacher & Hayes, 2008).
+{% endif %}
+{% endif %}
+{% endif %}
+
+CB-SEM Method References
+- Rosseel, Y. (2012). lavaan: An R package for structural equation modeling. Journal of Statistical Software, 48(2), 1-36.
+- Hu, L., & Bentler, P. M. (1999). Cutoff criteria for fit indexes in covariance structure analysis: Conventional criteria versus new alternatives. Structural Equation Modeling, 6(1), 1-55.
+- Hair, J. F., Black, W. C., Babin, B. J., & Anderson, R. E. (2019). Multivariate Data Analysis (8th ed.). Cengage.
+{% if cb.indirect %}
+- Preacher, K. J., & Hayes, A. F. (2008). Asymptotic and resampling strategies for assessing and comparing indirect effects in multiple mediator models. Behavior Research Methods, 40(3), 879-891.
+{% endif %}

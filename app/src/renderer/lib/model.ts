@@ -1,6 +1,7 @@
 // Pure helpers for editing a model. No statistics here.
 import type {
   ConstructSpec,
+  CovarianceSpec,
   DatasetColumn,
   HypothesisSpec,
   ModelSpec,
@@ -37,8 +38,9 @@ export function toModelSpec(
   paths: PathSpec[],
   moderations: ModerationSpec[] = [],
   hypotheses: HypothesisSpec[] = [],
+  covariances: CovarianceSpec[] = [],
 ): ModelSpec {
-  return { version: 1, paradigm: "pls", constructs, paths, moderations, hypotheses };
+  return { version: 1, paradigm: "pls", constructs, paths, covariances, moderations, hypotheses };
 }
 
 /** Mediation routes from -> m1 [-> ...] -> to with 1..4 mediators (graph walk, as the engine). */
@@ -105,6 +107,24 @@ export function pruneModerations(
       m.moderator !== m.path[1] &&
       paths.some((p) => p.from === m.path[0] && p.to === m.path[1]),
   );
+}
+
+/** Keep only covariances whose two distinct indicators still belong to the model. */
+export function pruneCovariances(
+  covariances: CovarianceSpec[],
+  constructs: ConstructSpec[],
+): CovarianceSpec[] {
+  const used = usedIndicators(constructs);
+  const seen = new Set<string>();
+  const out: CovarianceSpec[] = [];
+  for (const cov of covariances) {
+    if (cov.a === cov.b || !used.has(cov.a) || !used.has(cov.b)) continue;
+    const key = cov.a < cov.b ? `${cov.a}\0${cov.b}` : `${cov.b}\0${cov.a}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(cov);
+  }
+  return out;
 }
 
 /** Indicators already assigned to a construct. */

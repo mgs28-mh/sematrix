@@ -3,33 +3,31 @@
 import type { TFunction } from "i18next";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { AnalysisResult, Cell, InterpretFinding, JobKind } from "../../shared/rpc-types";
+import type { AnalysisResult, Cell, InterpretFinding } from "../../shared/rpc-types";
 import { IconCheck, IconCopy, IconDownload } from "../components/Icons";
 import { BootstrapIntervalChart, SimpleSlopeChart } from "../components/ResultCharts";
+import { chartFor } from "../lib/charts";
 import { formatNumber } from "../lib/format";
-import { toSeminrCode } from "../lib/seminrCode";
+import { isCurrent } from "../lib/currency";
+import { KIND_NAME } from "../lib/kinds";
 import { groupTables, toDisplay, toTsv } from "../lib/tables";
 import { useStore } from "../store";
-
-const KIND_NAME: Record<JobKind, string> = {
-  "pls.run": "PLS Algorithm",
-  "pls.bootstrap": "Bootstrapping",
-  "pls.predict": "PLSpredict",
-  "pls.plsc": "PLSc Algorithm",
-  "pls.plsc_bootstrap": "PLSc Bootstrapping",
-  "pls.mga": "MGA & MICOM",
-  "pls.redundancy": "Redundancy Analysis",
-  "pls.cvpat": "CVPAT",
-  "cb.run": "CB-SEM (lavaan)",
-  "cb.invariance": "CB Invariance",
-  "data.describe": "Descriptives",
-};
+import { CompareView } from "./CompareView";
+import { RCode } from "./RCode";
+import { SummaryView } from "./SummaryView";
 
 /** Time of a run in the app language (00.50 in Indonesian), not the system locale. */
-function clock(time: number | undefined, language: string): string {
+function clock(time: string | undefined, language: string): string {
   if (!time) return "";
   const locale = language === "en" ? "en-GB" : "id-ID";
   return new Date(time).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+}
+
+/** The R package behind a table that our R worker derives from a package's output. */
+function engineOf(kind: AnalysisResult["kind"]): string {
+  if (kind === "data.describe") return "psych";
+  if (kind.startsWith("cb.")) return "lavaan";
+  return kind === "pls.run" || kind === "pls.bootstrap" || kind === "pls.predict" ? "seminr" : "cSEM";
 }
 
 /** Engine internals that do not change any number; kept in the Result, not shown. */
@@ -38,8 +36,9 @@ const HIDDEN_SETTINGS = new Set(["max_chunks", "first_chunk"]);
 /** Rules that describe a result (effect size, significance): a low value is not a failure. */
 function markFor(finding: InterpretFinding | undefined): { symbol: string; tone: string } | null {
   if (!finding) return null;
+  // A descriptive rule describes a size or a significance; it has no pass or fail to mark.
+  if (finding.descriptive) return null;
   if (finding.status === "pass") return { symbol: "✓", tone: "pass" };
-  if (finding.descriptive) return { symbol: "–", tone: "neutral" };
   return finding.status === "warn" ? { symbol: "⚠", tone: "warn" } : { symbol: "✗", tone: "fail" };
 }
 
@@ -50,14 +49,12 @@ function markFor(finding: InterpretFinding | undefined): { symbol: string; tone:
 function CriteriaChecks({ findings }: { findings: InterpretFinding[] }) {
   const { t } = useTranslation();
   if (findings.length === 0) return null;
-  const verdict = (f: InterpretFinding) =>
-    f.status === "pass"
-      ? t("results.verdict_pass")
-      : f.descriptive
-        ? t("results.verdict_descriptive")
-        : f.status === "warn"
-          ? t("results.verdict_warn")
-          : t("results.verdict_fail");
+  const verdict = (f: InterpretFinding) => {
+    if (f.rule_id === "pls.path_p")
+      return t(f.status === "pass" ? "results.significant" : "results.not_significant");
+    if (f.descriptive) return t("results.verdict_descriptive");
+    return t(`results.verdict_${f.status}`);
+  };
   return (
     <section className="checks">
       <h2>{t("results.checks_title")}</h2>
@@ -179,7 +176,8 @@ function RunFacts({ result }: { result: AnalysisResult }) {
               {t("results.rec_small_sample", {
                 n: rec.sample_size.n,
                 req: rec.sample_size.min_n_required,
-                path: rec.sample_size.min_path.toFixed(3),
+                req2: rec.sample_size.min_n_required_two_tailed,
+                path: formatNumber(rec.sample_size.min_path),
               })}
             </p>
           )}
@@ -188,9 +186,9 @@ function RunFacts({ result }: { result: AnalysisResult }) {
               {t("results.rec_htmt", {
                 a: d.construct_a,
                 b: d.construct_b,
-                val: d.htmt.toFixed(3),
+                val: formatNumber(d.htmt),
                 ind: d.top_indicator ?? "-",
-                cross: d.top_cross_loading !== null ? d.top_cross_loading.toFixed(3) : "-",
+                cross: d.top_cross_loading !== null ? formatNumber(d.top_cross_loading) : "-",
               })}
             </p>
           ))}
@@ -199,10 +197,10 @@ function RunFacts({ result }: { result: AnalysisResult }) {
               {t("results.rec_what_if_row", {
                 ind: w.indicator,
                 con: w.construct,
-                ave0: w.ave_before !== null ? w.ave_before.toFixed(3) : "-",
-                ave1: w.ave_after !== null ? w.ave_after.toFixed(3) : "-",
-                rho0: w.rho_c_before !== null ? w.rho_c_before.toFixed(3) : "-",
-                rho1: w.rho_c_after !== null ? w.rho_c_after.toFixed(3) : "-",
+                ave0: w.ave_before !== null ? formatNumber(w.ave_before) : "-",
+                ave1: w.ave_after !== null ? formatNumber(w.ave_after) : "-",
+                rho0: w.rho_c_before !== null ? formatNumber(w.rho_c_before) : "-",
+                rho1: w.rho_c_after !== null ? formatNumber(w.rho_c_after) : "-",
               })}
             </p>
           ))}
@@ -223,19 +221,22 @@ function RunFacts({ result }: { result: AnalysisResult }) {
   );
 }
 
-function matrixCellStyle(
+/**
+ * Matrix shading. A table with criteria is shaded by the verdict (a high HTMT is bad, not green);
+ * one without only shows magnitude, in graphite, which carries no verdict.
+ */
+function matrixShade(
   raw: Cell | undefined,
   rowLabel: string,
   colHeader: string,
-): React.CSSProperties | undefined {
-  if (typeof raw !== "number" || !Number.isFinite(raw)) return undefined;
-  if (rowLabel === colHeader) return undefined;
-  const strength = Math.min(0.28, Math.abs(raw) * 0.28);
-  if (strength < 0.02) return undefined;
-  return {
-    backgroundColor:
-      raw < 0 ? `rgba(163, 38, 45, ${strength.toFixed(3)})` : `rgba(14, 107, 95, ${strength.toFixed(3)})`,
-  };
+  finding: InterpretFinding | undefined,
+  hasCriteria: boolean,
+): { className?: string; style?: React.CSSProperties } {
+  if (typeof raw !== "number" || !Number.isFinite(raw) || rowLabel === colHeader) return {};
+  if (finding && !finding.descriptive) return { className: `shade-${finding.status}` };
+  if (hasCriteria) return {};
+  const percent = Math.round(Math.min(1, Math.abs(raw)) * 22);
+  return { style: { backgroundColor: `color-mix(in srgb, var(--graphite) ${percent}%, transparent)` } };
 }
 
 const INFO_KEY = "semora.results.info";
@@ -267,12 +268,17 @@ export function ResultView() {
   const results = useStore((s) => s.results);
   const variants = useStore((s) => s.variants);
   const resultVariants = useStore((s) => s.resultVariants);
-  const times = useStore((s) => s.resultTimes);
+  const dataset = useStore((s) => s.dataset);
+  const hypotheses = useStore((s) => s.hypotheses);
   const activeId = useStore((s) => s.activeResultId);
   const interpretations = useStore((s) => s.interpretations);
   const evaluateResult = useStore((s) => s.evaluateResult);
   const constructs = useStore((s) => s.constructs);
+  const modelIndicators = useMemo(() => new Set(constructs.flatMap((c) => c.indicators)), [constructs]);
   const paths = useStore((s) => s.paths);
+  const demographics = useStore((s) => s.demographics);
+  const covariances = useStore((s) => s.covariances);
+  const addCovariance = useStore((s) => s.addCovariance);
   const moderations = useStore((s) => s.moderations);
   const exportXlsx = useStore((s) => s.exportXlsx);
   const select = useStore((s) => s.selectResult);
@@ -280,7 +286,6 @@ export function ResultView() {
   const result = results.find((r) => r.result_id === activeId) ?? null;
   const groups = useMemo(() => (result ? groupTables(result) : []), [result]);
   const [selectedTable, setSelectedTable] = useState<string | null>(null);
-  const [showRCode, setShowRCode] = useState(false);
   // "Asal angka" in Chapter IV opens a cell: its table wins until the user picks another one.
   const traceTarget = useStore((s) => s.traceTarget);
   const clearTrace = useStore((s) => s.clearTrace);
@@ -299,6 +304,8 @@ export function ResultView() {
   };
   const [copied, setCopied] = useState(false);
   const [heatmap, setHeatmap] = useState(true);
+  const page = useStore((s) => s.resultsPage);
+  const setPage = useStore((s) => s.setResultsPage);
 
   useEffect(() => {
     if (result && !interpretations[result.result_id]) {
@@ -329,8 +336,12 @@ export function ResultView() {
     );
   }
 
+  const open = { dataset, constructs, paths, covariances, moderations, hypotheses, demographics };
+  const stale = !isCurrent(result, open);
   const table = tableName ? result.tables[tableName] : undefined;
   const display = table ? toDisplay(table, result.settings) : null;
+  const chart = table && tableName ? chartFor(tableName, table.columns) : null;
+  const isMiTable = tableName === "cb_mi" && table?.kind === "list";
   const pColIndex = display ? display.headers.indexOf("P values") : -1;
   const alpha = typeof result.settings.alpha === "number" ? result.settings.alpha : 0.05;
   const keyOffset =
@@ -350,13 +361,27 @@ export function ResultView() {
   return (
     <div className="results">
       <aside className="rail left">
+        <nav className="rail-block report-nav results-pages" aria-label={t("results.pages")}>
+          {(["summary", "compare"] as const).map((name) => (
+            <button
+              key={name}
+              className={page === name ? "bare current" : "bare"}
+              aria-current={page === name ? "page" : undefined}
+              onClick={() => setPage(name)}
+            >
+              {t(`results.page_${name}`)}
+            </button>
+          ))}
+        </nav>
         <section className="rail-block">
           <label className="field">
             <span>{t("results.pick")}</span>
             <select value={result.result_id} onChange={(e) => select(e.target.value)}>
               {results.map((r, i) => (
                 <option key={r.result_id} value={r.result_id}>
-                  {KIND_NAME[r.kind]} {results.length - i}, {clock(times[r.result_id], i18n.language)}
+                  {KIND_NAME[r.kind]} {results.length - i}
+                  {r.created_at && `, ${clock(r.created_at, i18n.language)}`}
+                  {!isCurrent(r, open) && ` (${t("results.stale_tag")})`}
                   {variants.length > 1 &&
                     `, ${variants.find((v) => v.id === resultVariants[r.result_id])?.name ?? t("variants.removed")}`}
                 </option>
@@ -372,9 +397,12 @@ export function ResultView() {
                 {group.tables.map((name) => (
                   <li key={name}>
                     <button
-                      className={name === tableName ? "bare current" : "bare"}
-                      aria-current={name === tableName ? "page" : undefined}
-                      onClick={() => setTableName(name)}
+                      className={page === "tables" && name === tableName ? "bare current" : "bare"}
+                      aria-current={page === "tables" && name === tableName ? "page" : undefined}
+                      onClick={() => {
+                        setPage("tables");
+                        setTableName(name);
+                      }}
                     >
                       {result.tables[name]?.meta.title}
                     </button>
@@ -386,7 +414,38 @@ export function ResultView() {
         </nav>
       </aside>
 
-      <section className="sheet">
+      {page === "summary" && (
+        <section className="sheet">
+          <SummaryView />
+        </section>
+      )}
+      {page === "compare" && (
+        <section className="sheet">
+          <CompareView />
+        </section>
+      )}
+      <section className="sheet" hidden={page !== "tables"}>
+        {stale && (
+          <p className="stale-note" role="status">
+            {t("results.stale_banner")}
+          </p>
+        )}
+        {result.warnings.length > 0 && (
+          <section className="run-warnings" role="status">
+            <h2>{t("results.warnings_title", { count: result.warnings.length })}</h2>
+            <ul>
+              {result.warnings.map((warning, i) => {
+                const raw = String(warning.params?.message ?? "");
+                const text = t(`warnings.${warning.code}`, { defaultValue: "" });
+                return (
+                  <li key={i} title={raw}>
+                    {text || raw}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
         {table && display && (
           <article>
             <header className="sheet-head">
@@ -408,7 +467,9 @@ export function ResultView() {
                 </h1>
                 <p className="quiet">
                   {KIND_NAME[result.kind]}, {t("results.source")}{" "}
-                  {table.meta.source === "semora" ? "SEMora" : table.meta.source}
+                  {table.meta.source === "semora"
+                    ? t("results.source_semora", { engine: engineOf(result.kind) })
+                    : table.meta.source}
                 </p>
               </div>
               <div className="sheet-actions">
@@ -446,60 +507,96 @@ export function ResultView() {
                         {header}
                       </th>
                     ))}
+                    {isMiTable && <th scope="col">{t("results.mi_action")}</th>}
                   </tr>
                 </thead>
                 <tbody>
-                  {display.rows.map((row, i) => (
-                    <tr key={`${row.label}-${i}`}>
-                      <th scope="row">{row.label}</th>
-                      {row.cells.map((cell, j) => {
-                        const isMatrixHeat = table.kind === "matrix" && heatmap;
-                        const style = isMatrixHeat
-                          ? matrixCellStyle(table.data[i]?.[j], row.label, display.headers[j] ?? "")
-                          : undefined;
-                        let cellClass: string | undefined;
-                        if (j === pColIndex && cell !== "") {
-                          const pVal = Number(cell);
-                          if (Number.isFinite(pVal)) cellClass = pVal < alpha ? "p-sig" : "p-ns";
-                        }
-                        const finding = findingsMap.get(`${i}:${j + keyOffset}`);
-                        const mark = markFor(finding);
-                        const isTraced = traced !== null && traced.row === i && traced.col === j + keyOffset;
-                        return (
-                          <td
-                            key={j}
-                            style={style}
-                            className={isTraced ? `${cellClass ?? ""} traced`.trim() : cellClass}
-                            aria-current={isTraced ? "true" : undefined}
-                          >
-                            <span>{cell}</span>
-                            {mark && finding && (
-                              <span
-                                className={`eval-mark ${mark.tone}`}
-                                title={(() => {
-                                  const hintText = finding.hint
-                                    ? t(`interpret.hints.${finding.hint}`, { defaultValue: "" })
-                                    : "";
-                                  return hintText
-                                    ? `${hintText}: ${finding.threshold} (${finding.source})`
-                                    : `${finding.threshold} (${finding.source})`;
-                                })()}
+                  {display.rows.map((row, i) => {
+                    const rawRow = table.data[i];
+                    const lhs = typeof rawRow?.[0] === "string" ? rawRow[0] : "";
+                    const op = typeof rawRow?.[1] === "string" ? rawRow[1] : "";
+                    const rhs = typeof rawRow?.[2] === "string" ? rawRow[2] : "";
+                    const canFree =
+                      isMiTable &&
+                      op === "~~" &&
+                      lhs !== rhs &&
+                      modelIndicators.has(lhs) &&
+                      modelIndicators.has(rhs);
+                    const alreadyFreed =
+                      canFree &&
+                      covariances.some((c) => (c.a === lhs && c.b === rhs) || (c.a === rhs && c.b === lhs));
+                    return (
+                      <tr key={`${row.label}-${i}`}>
+                        <th scope="row">{row.label}</th>
+                        {row.cells.map((cell, j) => {
+                          const shade =
+                            table.kind === "matrix" && heatmap
+                              ? matrixShade(
+                                  table.data[i]?.[j],
+                                  row.label,
+                                  display.headers[j] ?? "",
+                                  findingsMap.get(`${i}:${j}`),
+                                  findingsMap.size > 0,
+                                )
+                              : {};
+                          const style = shade.style;
+                          let cellClass: string | undefined = shade.className;
+                          if (j === pColIndex && cell !== "") {
+                            const pVal = Number(cell);
+                            if (Number.isFinite(pVal)) cellClass = pVal < alpha ? "p-sig" : "p-ns";
+                          }
+                          const finding = findingsMap.get(`${i}:${j + keyOffset}`);
+                          const mark = markFor(finding);
+                          const isTraced =
+                            traced !== null && traced.row === i && traced.col === j + keyOffset;
+                          return (
+                            <td
+                              key={j}
+                              style={style}
+                              className={isTraced ? `${cellClass ?? ""} traced`.trim() : cellClass}
+                              aria-current={isTraced ? "true" : undefined}
+                            >
+                              <span>{cell}</span>
+                              {mark && finding && (
+                                <span
+                                  className={`eval-mark ${mark.tone}`}
+                                  title={(() => {
+                                    const hintText = finding.hint
+                                      ? t(`interpret.hints.${finding.hint}`, { defaultValue: "" })
+                                      : "";
+                                    return hintText
+                                      ? `${hintText}: ${finding.threshold} (${finding.source})`
+                                      : `${finding.threshold} (${finding.source})`;
+                                  })()}
+                                >
+                                  {mark.symbol}
+                                </span>
+                              )}
+                            </td>
+                          );
+                        })}
+                        {isMiTable && (
+                          <td>
+                            {canFree ? (
+                              <button
+                                type="button"
+                                className="btn-secondary"
+                                disabled={alreadyFreed}
+                                onClick={() => void addCovariance(lhs, rhs)}
                               >
-                                {mark.symbol}
-                              </span>
-                            )}
+                                {alreadyFreed ? t("results.mi_freed") : t("results.mi_free")}
+                              </button>
+                            ) : null}
                           </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
+                        )}
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
-            {tableName === "moderation_slopes" && <SimpleSlopeChart table={table} />}
-            {tableName === "path_coefficients" && table.columns.includes("ci_lo") && (
-              <BootstrapIntervalChart table={table} />
-            )}
+            {chart === "slopes" && <SimpleSlopeChart table={table} />}
+            {chart === "intervals" && <BootstrapIntervalChart table={table} />}
             <CriteriaChecks findings={(tableName && interp?.tables[tableName]) || []} />
             <section className="next-step">
               <h2>{t("results.next_title")}</h2>
@@ -507,21 +604,12 @@ export function ResultView() {
                 {t("results.to_narrative")}
               </button>
             </section>
-            <details
-              className="r-code-box"
-              open={showRCode}
-              onToggle={(e) => setShowRCode((e.currentTarget as HTMLDetailsElement).open)}
-            >
-              <summary>{t("results.r_code")}</summary>
-              <pre className="r-code-pre">
-                <code>{toSeminrCode(constructs, paths, moderations)}</code>
-              </pre>
-            </details>
+            <RCode resultId={result.result_id} />
           </article>
         )}
       </section>
 
-      {infoOpen && <RunFacts result={result} />}
+      {infoOpen && page === "tables" && <RunFacts result={result} />}
     </div>
   );
 }

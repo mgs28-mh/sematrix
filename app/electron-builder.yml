@@ -22,6 +22,9 @@ extraResources:
     to: r
   - from: ../build/rworker
     to: rworker
+  - from: ../examples
+    to: examples
+    filter: ["*.semproj"]
 fileAssociations:
   - ext: semproj
     name: SEMora Project

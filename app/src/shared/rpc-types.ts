@@ -38,6 +38,7 @@ export type MenuCommand =
   | "save-project"
   | "save-project-as"
   | "open-data"
+  | "sample-size"
   | "diagnostics"
   | "about"
   | "theme-light"
@@ -72,6 +73,7 @@ export type MenuLabel =
   | "zoom_in"
   | "zoom_out"
   | "fullscreen"
+  | "sample_size"
   | "diagnostics"
   | "about";
 
@@ -89,6 +91,13 @@ export interface MenuState {
   labels: Record<MenuLabel, string>;
 }
 
+/** The renderer tells main what closing the window would lose (renderer -> main). */
+export interface DocumentState {
+  dirty: boolean;
+  busy: boolean;
+  name: string;
+}
+
 /** API exposed to the renderer by the preload script. */
 export interface SemoraBridge {
   setMenuState(state: MenuState): void;
@@ -99,12 +108,23 @@ export interface SemoraBridge {
   takePendingProject(): Promise<string | null>;
   /** .semproj opened while the app is already running. */
   onOpenProject(listener: (filePath: string) => void): () => void;
+  setDocumentState(state: DocumentState): void;
+  /** The user tried to close the window while work would be lost. */
+  onCloseRequest(listener: () => void): () => void;
+  confirmClose(): void;
+  /** The engine stopped without being asked to. */
+  onEngineExit(listener: () => void): () => void;
+  restartEngine(): Promise<void>;
   openDataFile(): Promise<string | null>;
   openProjectFile(): Promise<string | null>;
   saveProjectFile(defaultName?: string): Promise<string | null>;
   saveDocxFile(defaultName?: string): Promise<string | null>;
   saveXlsxFile(defaultName?: string): Promise<string | null>;
   saveDiagnosticsFile(): Promise<string | null>;
+  /** Prints the page on screen to PDF: the path, null when cancelled, "failed" when it could not be written. */
+  savePdfFile(defaultName: string): Promise<string | null>;
+  /** The bundled example project, or null when it is not there. */
+  examplePath(): Promise<string | null>;
   saveExportFile(options: {
     defaultName: string;
     ext: string;

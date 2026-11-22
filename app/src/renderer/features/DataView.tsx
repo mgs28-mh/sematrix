@@ -23,8 +23,12 @@ export function DataView() {
   const offset = offsetState.datasetId === (dataset?.dataset_id ?? null) ? offsetState.offset : 0;
   const setOffset = (next: number) =>
     setOffsetState({ datasetId: dataset?.dataset_id ?? null, offset: next });
-  const [preview, setPreview] = useState<DataPreviewResult | null>(null);
-  const [loading, setLoading] = useState(false);
+  const markers = useStore((s) => s.missingMarkers);
+  const setMarkers = useStore((s) => s.setMissingMarkers);
+  const [loaded, setLoaded] = useState<{ key: string; page: DataPreviewResult | null } | null>(null);
+  const pageKey = `${dataset?.dataset_id}:${offset}`;
+  const loading = loaded?.key !== pageKey;
+  const preview = loading ? null : (loaded?.page ?? null);
 
   useEffect(() => {
     if (!dataset) return;
@@ -37,8 +41,7 @@ export function DataView() {
       })
       .then((reply) => {
         if (cancelled) return;
-        if (reply.ok) setPreview(reply.result);
-        setLoading(false);
+        setLoaded({ key: `${dataset.dataset_id}:${offset}`, page: reply.ok ? reply.result : null });
       });
     return () => {
       cancelled = true;
@@ -65,6 +68,13 @@ export function DataView() {
     }
   }
 
+  // A project opened from disk knows the file's name only, so the file is picked again.
+  async function reread() {
+    const path = dataPath ?? (await window.semora.openDataFile());
+    if (path) await importData(path, { reread: path.endsWith(dataset?.file ?? "") });
+  }
+
+  const labels = (dataset.options?.column_labels ?? {}) as Record<string, string>;
   const total = preview?.total_rows ?? dataset.rows;
   const pageStart = offset + 1;
   const pageEnd = Math.min(total, offset + (preview?.rows.length ?? 0));
@@ -124,6 +134,15 @@ export function DataView() {
               />
             </label>
           )}
+          <label className="quiet data-markers" title={t("data.missing_markers_hint")}>
+            {t("data.missing_markers")}
+            <span className="joined">
+              <input value={markers} onChange={(e) => setMarkers(e.target.value)} />
+              <button disabled={busy} onClick={() => void reread()}>
+                {t("data.reimport")}
+              </button>
+            </span>
+          </label>
         </div>
         <button className="primary-soft" disabled={busy} onClick={() => void describe()}>
           {t("data.describe")}
@@ -131,12 +150,14 @@ export function DataView() {
         <div className="data-pager">
           <span className="quiet">{total > 0 ? `${pageStart}–${pageEnd} / ${total}` : "0 / 0"}</span>
           <button
+            aria-label={t("data.previous_page")}
             disabled={offset === 0 || loading}
             onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
           >
             ←
           </button>
           <button
+            aria-label={t("data.next_page")}
             disabled={offset + PAGE_SIZE >= total || loading}
             onClick={() => setOffset(offset + PAGE_SIZE)}
           >
@@ -151,11 +172,15 @@ export function DataView() {
               <tr>
                 <th className="row-num">#</th>
                 {dataset.columns.map((col) => (
-                  <th key={col.name}>
+                  <th key={col.name} title={labels[col.name]}>
                     <div className="col-head">
                       <span>{col.name}</span>
                       <span className={`col-type ${col.type}`}>{col.type === "numeric" ? "123" : "Abc"}</span>
                     </div>
+                    {labels[col.name] && <div className="col-label">{labels[col.name]}</div>}
+                    {col.missing > 0 && (
+                      <div className="col-missing">{t("data.col_missing", { count: col.missing })}</div>
+                    )}
                   </th>
                 ))}
               </tr>
@@ -173,6 +198,12 @@ export function DataView() {
               ))}
             </tbody>
           </table>
+          {loading && (
+            <p className="data-state quiet" role="status">
+              {t("data.loading")}
+            </p>
+          )}
+          {!loading && !preview && <p className="data-state problem">{t("data.preview_failed")}</p>}
         </div>
         <TransformPanel />
       </div>

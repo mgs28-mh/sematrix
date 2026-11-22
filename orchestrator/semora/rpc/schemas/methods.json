@@ -58,6 +58,10 @@
               "string",
               "integer"
             ]
+          },
+          "header_row": {
+            "type": "integer",
+            "minimum": 0
           }
         }
       },
@@ -266,6 +270,33 @@
     "cb.invariance": {
       "params": {
         "$ref": "#/$defs/JobParams"
+      },
+      "result": {
+        "$ref": "JobStarted"
+      }
+    },
+    "cb.compare": {
+      "params": {
+        "type": "object",
+        "required": [
+          "dataset_id",
+          "model",
+          "model2"
+        ],
+        "properties": {
+          "dataset_id": {
+            "type": "string"
+          },
+          "model": {
+            "$ref": "ModelSpec"
+          },
+          "model2": {
+            "$ref": "ModelSpec"
+          },
+          "settings": {
+            "type": "object"
+          }
+        }
       },
       "result": {
         "$ref": "JobStarted"
@@ -606,6 +637,18 @@
               "string",
               "null"
             ]
+          },
+          "source_dataset_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "transforms": {
+            "type": "array",
+            "items": {
+              "$ref": "TransformOperation"
+            }
           }
         }
       },
@@ -904,6 +947,258 @@
           },
           "installer": {
             "type": "string"
+          }
+        }
+      }
+    },
+    "result.r_code": {
+      "params": {
+        "type": "object",
+        "required": [
+          "result_id"
+        ],
+        "properties": {
+          "result_id": {
+            "type": "string"
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "session.restore": {
+      "params": {
+        "type": "object",
+        "required": [
+          "results"
+        ],
+        "properties": {
+          "path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "AnalysisResult"
+            }
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "dataset_ids"
+        ],
+        "properties": {
+          "dataset_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "data.levels": {
+      "params": {
+        "type": "object",
+        "required": [
+          "dataset_id",
+          "column"
+        ],
+        "properties": {
+          "dataset_id": {
+            "type": "string"
+          },
+          "column": {
+            "type": "string"
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "levels",
+          "missing",
+          "too_many"
+        ],
+        "properties": {
+          "levels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "value",
+                "n"
+              ],
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "n": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "missing": {
+            "type": "integer"
+          },
+          "too_many": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "result.compare": {
+      "params": {
+        "type": "object",
+        "required": [
+          "first_id",
+          "second_id"
+        ],
+        "properties": {
+          "first_id": {
+            "type": "string"
+          },
+          "second_id": {
+            "type": "string"
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "rows"
+        ],
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "section",
+                "key",
+                "first",
+                "second",
+                "difference",
+                "large"
+              ],
+              "properties": {
+                "section": {
+                  "type": "string"
+                },
+                "key": {
+                  "type": "string"
+                },
+                "first": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "second": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "difference": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "large": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "sample.min_n": {
+      "params": {
+        "type": "object",
+        "required": [
+          "min_path"
+        ],
+        "properties": {
+          "min_path": {
+            "type": "number"
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "one_tailed",
+          "two_tailed"
+        ],
+        "properties": {
+          "one_tailed": {
+            "type": "integer"
+          },
+          "two_tailed": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "sample.cb_power": {
+      "params": {
+        "type": "object",
+        "required": [
+          "df"
+        ],
+        "properties": {
+          "df": {
+            "type": "integer"
+          },
+          "n": {
+            "type": "integer"
+          },
+          "rmsea0": {
+            "type": "number"
+          },
+          "rmsea1": {
+            "type": "number"
+          },
+          "alpha": {
+            "type": "number"
+          },
+          "target_power": {
+            "type": "number"
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "power": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "min_n": {
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         }
       }

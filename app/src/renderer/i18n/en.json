@@ -4,7 +4,12 @@
     "engine_failed": "The analysis engine failed to start",
     "dismiss": "Dismiss message",
     "resize_left": "Resize left panel",
-    "resize_right": "Resize right panel"
+    "resize_right": "Resize right panel",
+    "engine_stopped": "The analysis engine stopped. Your open work is still on screen; restart the engine to calculate and save.",
+    "engine_restart": "Restart engine",
+    "engine_restored": "The engine is running again and your work was restored.",
+    "panel_hide": "Hide panel",
+    "panel_show": "Show model panel"
   },
   "view": {
     "data": "Data",
@@ -31,10 +36,10 @@
     "recovery_discard": "Discard",
     "recovery_later": "Later",
     "created": "New project created. Start by opening data.",
-    "new_title": "Start a new project?",
-    "new_body": "The open data, model, results and Chapter IV draft will be closed. Changes since the last save will be lost.",
-    "new_save_first": "Save first",
-    "new_discard": "Close without saving"
+    "unsaved": "Not saved",
+    "all_saved": "Saved",
+    "busy": "Wait for the calculation to finish, or cancel it first.",
+    "example_opened": "The example was opened as a copy. Save will ask for a new file name."
   },
   "data": {
     "heading": "Data",
@@ -51,7 +56,13 @@
     "describe": "Descriptive statistics",
     "sheet": "Sheet",
     "header_row": "Header row",
-    "missing_cell": "empty"
+    "missing_cell": "empty",
+    "missing_markers_hint": "Separate several codes with commas, for example -99, 999. Click Read again after changing them.",
+    "previous_page": "Previous page",
+    "next_page": "Next page",
+    "col_missing": "{{count}} missing",
+    "loading": "Reading data rows…",
+    "preview_failed": "The rows could not be read. Open the data file again."
   },
   "tray": {
     "heading": "Indicators",
@@ -64,7 +75,7 @@
     "select_all": "Select all",
     "clear_pick": "Clear",
     "make": "Make construct",
-    "no_data": "Open a data file (CSV) to begin. Numeric columns appear here as indicators.",
+    "no_data": "Open a data file (CSV, Excel or SPSS) to start. Numeric columns will appear here as indicators.",
     "filter": "Show indicators",
     "filter_free": "Unused",
     "filter_all": "All",
@@ -108,13 +119,19 @@
     "align_bottom": "Align bottom",
     "align_distribute_h": "Equal horizontal spacing",
     "align_distribute_v": "Equal vertical spacing",
-    "variant_not_run": "This variant has not been calculated. Press Calculate to see its numbers on the drawing."
+    "variant_not_run": "This variant has not been calculated. Press Calculate to see its numbers on the drawing.",
+    "export_diagram": "Export diagram",
+    "export_short": "Export"
   },
   "inspector": {
     "model": "Model",
     "empty": "No constructs yet. Click a construct or a path on the canvas to see its details here.",
     "constructs_count": "{{count}} constructs",
     "paths_count": "{{count}} paths",
+    "covariances": "Error covariances (CB-SEM)",
+    "covariance_a": "First indicator",
+    "covariance_b": "Second indicator",
+    "covariance_add": "Add covariance",
     "clear": "Clear model",
     "construct": "Construct",
     "role_exogenous": "Exogenous",
@@ -145,7 +162,11 @@
     },
     "hoc": "Higher-order construct (two-stage)",
     "hoc_dimensions": "Dimensions",
-    "hoc_hint": "Pick two or more dimensions (Ctrl+click). Dimensions cannot have structural paths of their own."
+    "hoc_hint": "Pick two or more dimensions (Ctrl+click). Dimensions cannot have structural paths of their own.",
+    "add_path": "Add path",
+    "path_from": "From",
+    "path_to": "To",
+    "path_exists": "This path already exists."
   },
   "model": {
     "valid": "The model is ready to calculate.",
@@ -188,7 +209,65 @@
     "ci": "Confidence interval",
     "ci_bca_slower": "slower",
     "ci_bca_hint": "BCa adds 'bias corrected' tables and runs n extra jackknife estimations.",
-    "group_levels_placeholder": "e.g. 1, 2"
+    "group_levels_placeholder": "e.g. 1, 2",
+    "title_again": "Calculate again",
+    "dialog_title": "Choose an analysis",
+    "start": "Calculate {{kind}}",
+    "group_main": "PLS-SEM",
+    "group_more": "Further PLS-SEM",
+    "group_cb": "CB-SEM",
+    "not_ready": "not available",
+    "need_engine": "The analysis engine is not ready.",
+    "need_formative": "This analysis needs a formative construct.",
+    "no_moderation_hoc": "This analysis does not support moderation or higher-order constructs yet.",
+    "need_variant": "Duplicate the model in the Model variants panel first, then change the copy.",
+    "need_groups": "Choose a group column and at least two groups.",
+    "need_pair": "Choose the formative construct and its global item.",
+    "need_other_model": "Choose the model to compare with.",
+    "bad_nboot": "Subsamples must be a whole number from 100 to 50,000.",
+    "bad_folds": "At least 2 folds and 1 repetition (at most 100).",
+    "bad_seed": "The seed must be a whole number of 0 or more.",
+    "bad_iterations": "Maximum iterations must be a whole number of at least 1.",
+    "choose_column": "Choose a column",
+    "choose_construct": "Choose a construct",
+    "choose_model": "Choose a model",
+    "groups_heading": "Groups",
+    "levels_loading": "Reading the column…",
+    "levels_failed": "The column could not be read.",
+    "levels_too_many": "It has more than 30 different values, so it is not a grouping variable.",
+    "level_too_small": "fewer than 5",
+    "levels_missing": "{{count}} respondents without a group are left out",
+    "redundancy_heading": "Formative convergent validity",
+    "compare_heading": "Model to compare",
+    "other_model": "Model variant",
+    "cvpat_desc": "Compares the predictive power of this model with another variant.",
+    "cb_compare_desc": "Compares two nested CB-SEM models using a likelihood ratio test (lavTestLRT).",
+    "bootstrap_heading": "Bootstrapping",
+    "tails": "Test type",
+    "two_tailed": "Two-tailed",
+    "one_tailed": "One-tailed",
+    "one_tailed_hint": "Use one-tailed only when the direction was hypothesized before seeing the results.",
+    "alpha": "Significance level (alpha)",
+    "predict_heading": "Cross-validation",
+    "folds": "Folds",
+    "reps": "Repetitions",
+    "cb_heading": "Estimation",
+    "missing": "Missing data",
+    "missing_fiml": "FIML (keeps every respondent)",
+    "missing_listwise": "Listwise (drops incomplete respondents)",
+    "missing_pairwise": "Pairwise (pairwise deletion)",
+    "cb_mimic": "Mimic (package convention)",
+    "cb_std_lv": "Standardize latent variances (std.lv = 1)",
+    "missing_mean": "Mean replacement",
+    "missing_casewise": "Casewise deletion",
+    "cb_bootstrap_ci": "Bootstrap SE and intervals",
+    "cb_bollen": "Bollen-Stine test (needs complete data)",
+    "algorithm_heading": "Algorithm settings",
+    "weighting": "Weighting scheme",
+    "max_iter": "Maximum iterations",
+    "stop": "Stop criterion",
+    "seed_hint": "The same seed gives the same random numbers on every computer.",
+    "reset_defaults": "Restore default settings"
   },
   "results": {
     "none_title": "No results yet",
@@ -206,7 +285,10 @@
     "n": "Respondents",
     "replaced": "Cells mean-replaced",
     "recommendations": "Recommendations",
-    "rec_small_sample": "Small sample (n={{n}} < {{req}} per Kock & Hadaya 2018 for min |β| {{path}}).",
+    "mi_action": "Action",
+    "mi_free": "Free covariance",
+    "mi_freed": "Freed",
+    "rec_small_sample": "n = {{n}} is below the minimum {{req}} for the smallest path {{path}} (paths below 0.05 ignored) (inverse square root, Kock & Hadaya 2018: 80% power, 5% one-tailed; two-tailed needs {{req2}}).",
     "rec_htmt": "HTMT {{a}}–{{b}} = {{val}}: highest cross-loading on {{ind}} ({{cross}}).",
     "rec_what_if_row": "Without {{ind}} ({{con}}): AVE {{ave0}} → {{ave1}}, rho_c {{rho0}} → {{rho1}}.",
     "rec_what_if_btn": "Simulate dropping indicators (< 0.708)",
@@ -220,11 +302,11 @@
     "settings": "Settings",
     "versions": "Versions",
     "status": {
-      "verified_smartpls": "✓ matches SmartPLS",
+      "verified_smartpls": "Method validated on reference data",
       "r_only": "R packages"
     },
     "status_hint": {
-      "verified_smartpls": "Compared with printed SmartPLS 4 numbers.",
+      "verified_smartpls": "This table's method matches printed SmartPLS 4 numbers on the Corporate Reputation reference data. It does not guarantee identical numbers on your data.",
       "r_only": "Correct per the R packages; equality with SmartPLS not yet shown (ADR-030)."
     },
     "setting": {
@@ -276,7 +358,22 @@
     "verdict_fail": "Not met",
     "verdict_descriptive": "Descriptive",
     "next_title": "Next step",
-    "to_narrative": "Open the Chapter IV draft"
+    "to_narrative": "Open the Chapter IV draft",
+    "r_code_unavailable": "R code is available for PLS, Bootstrapping and PLSpredict runs of this version. Calculate again to get it.",
+    "stale_tag": "outdated",
+    "stale_banner": "This result was calculated from a different model or data, or by an older SEMora. Calculate again before using it.",
+    "stale_title": "Results are outdated",
+    "stale_body": "The model or data changed since the last calculation. Calculate again to write Chapter IV.",
+    "none_current": "There are no results for the current model and data. Calculate again first.",
+    "warnings_title": "Calculation warnings ({{count}})",
+    "has_warnings": "The calculation finished with warnings. Read them in Results before using the numbers.",
+    "pages": "Result pages",
+    "page_summary": "Model summary",
+    "page_compare": "Compare two results",
+    "significant": "Significant",
+    "not_significant": "Not significant",
+    "source_semora": "{{engine}}, summarized by SEMora",
+    "lavaan_syntax": "lavaan syntax (read-only)"
   },
   "narrative": {
     "title": "Chapter IV Narrative Draft",
@@ -303,7 +400,15 @@
     "source_column": "Column",
     "source_run": "Calculation",
     "source_open": "Open in Results",
-    "trace_label": "{{value}}, see where it comes from"
+    "trace_label": "{{value}}, see where it comes from",
+    "stale_edited": "There are newer results than this text. Your edits are kept; check the numbers or regenerate the draft.",
+    "stale_no_results": "The model or data changed since this text was written. Its numbers are outdated; calculate again.",
+    "restore_edit": "Bring back my edits",
+    "export_pdf": "Export PDF",
+    "exported_pdf": "Chapter IV PDF saved.",
+    "eval_scope": "Only the newest results of the open model.",
+    "eval_open": "See the problems",
+    "tables_note": "These tables are included in the Word and PDF exports."
   },
   "errors": {
     "PROJECT_CONFLICT": "The project file on disk changed since it was opened.",
@@ -333,7 +438,20 @@
     "ENGINE_NOT_RUNNING": "The analysis engine is not running.",
     "R_PKG_ERROR": "An R package reported an error.",
     "SETTING_INVALID": "A setting is invalid.",
-    "unknown": "Something went wrong."
+    "unknown": "Something went wrong.",
+    "ENGINE_STOPPED": "The analysis engine stopped.",
+    "ENGINE_DATA_LOST": "The engine restarted, but the data could not be restored. Open the project or the data file again.",
+    "DATA_XLS_UNSUPPORTED": "The old .xls format is not supported. Save as .xlsx and open that file.",
+    "MODEL_INVALID_HOC": "The higher-order construct is not valid: it needs two or more dimensions without paths of their own.",
+    "MODEL_CB_FORMATIVE": "CB-SEM in SEMora fits reflective constructs only. Use PLS-SEM for formative models.",
+    "MODEL_CB_MODERATION": "CB-SEM in SEMora does not support moderation. Use PLS-SEM for this model.",
+    "MODEL_CB_HOC": "CB-SEM in SEMora does not support higher-order constructs.",
+    "CB_BOLLEN_MISSING": "Bollen-Stine needs complete data. Choose listwise deletion for missing data.",
+    "CB_BOOTSTRAP_NEEDS_ML": "Bootstrap and Bollen-Stine are available with the ML estimator only.",
+    "CB_NOT_CONVERGED": "CB-SEM did not converge. Simplify the model or check the data.",
+    "CB_NOT_IDENTIFIED": "The CB-SEM model is not identified, so its numbers cannot be used.",
+    "CB_NO_ORDINAL_ITEMS": "Ordinal WLSMV needs a construct with two or more indicators.",
+    "PDF_FAILED": "The PDF could not be written. Close the file if it is open and try again."
   },
   "diagnostics": {
     "open": "Diagnostic package",
@@ -470,7 +588,8 @@
     "diagram_zoom_in": "Zoom in",
     "diagram_zoom_out": "Zoom out",
     "diagram_fit": "Fit to window",
-    "app_zoom": "Interface size"
+    "app_zoom": "Interface size",
+    "sample_size": "Sample size calculator…"
   },
   "variants": {
     "heading": "Model variants",
@@ -483,5 +602,165 @@
     "remove_body": "This variant's model is removed from the project. Its results stay in the Results tab.",
     "hint": "Duplicate to try another model (for example without one path) without losing this one.",
     "removed": "deleted variant"
+  },
+  "question": {
+    "save": "Save first",
+    "leave": {
+      "title": "Save your changes?",
+      "body": "Changes that are not saved will be lost.",
+      "cancel": "Cancel",
+      "proceed": "Don't save"
+    },
+    "close_busy": {
+      "title": "A calculation is still running",
+      "body": "Closing the app cancels this calculation.",
+      "cancel": "Keep calculating",
+      "proceed": "Cancel and close"
+    },
+    "discard_edit": {
+      "title": "Replace your edited text?",
+      "body": "The new draft replaces your edits. The last edit can be brought back while the project stays open.",
+      "cancel": "Keep my edits",
+      "proceed": "Replace with a new draft"
+    },
+    "stale_export": {
+      "title": "The text does not match the latest results",
+      "body": "The numbers in the text come from another calculation and may differ from the model, data, or tables in the document.",
+      "cancel": "Cancel",
+      "proceed": "Export anyway"
+    },
+    "replace_data": {
+      "title": "Replace the data?",
+      "body": "The data will be replaced by {{file}}. Results, transformations and the Chapter IV draft of the old data are dropped, and Save will ask for a new project file name.",
+      "body_reread": "{{file}} was read again and differs. Results, transformations and the Chapter IV draft of the previous data are dropped.",
+      "clears_model": "This file does not have every column the model uses, so all model variants are cleared as well.",
+      "cancel": "Cancel",
+      "proceed": "Replace data"
+    },
+    "replace_model": {
+      "title": "Replace the existing model?",
+      "body": "Automatic grouping rebuilds every construct and removes the paths. Ctrl+Z undoes it.",
+      "cancel": "Cancel",
+      "proceed": "Rebuild"
+    },
+    "clear_model": {
+      "title": "Clear the model?",
+      "body": "All constructs, paths, moderations and hypotheses of this variant are removed. Ctrl+Z undoes it.",
+      "cancel": "Cancel",
+      "proceed": "Clear"
+    }
+  },
+  "warnings": {
+    "ENGINE_MISMATCH": "cSEM and seminr differ for this model; check before reporting model fit and HTMT2.",
+    "CB_SINGLE_ITEM_CONTINUOUS": "Single-indicator constructs were treated as continuous so the ordinal model is identified.",
+    "CB_IMPROPER": "Improper solution (negative variance or correlation above 1). Do not report these numbers before fixing the model.",
+    "CB_RELIABILITY_FAILED": "CR or AVE could not be computed from the measurement model."
+  },
+  "start": {
+    "title": "Start from your questionnaire data",
+    "body": "SEMora takes it to a Chapter IV draft. The data stays on this computer.",
+    "engine_starting": "Starting the R analysis engine…",
+    "open_data": "Open a data file",
+    "open_data_hint": "CSV, Excel (.xlsx) or SPSS (.sav)",
+    "open_project": "Open a project",
+    "open_project_hint": "Continue a .semproj file",
+    "open_example": "Open the Corporate Reputation example",
+    "open_example_hint": "344 respondents, the Hair et al. (2022) model, with results",
+    "recent": "Recent projects",
+    "recent_none": "Projects you save or open will appear here."
+  },
+  "steps": {
+    "label": "Workflow steps",
+    "data": {
+      "todo": "No data yet",
+      "done": "Data loaded"
+    },
+    "model": {
+      "todo": "No model yet",
+      "done": "Model ready to calculate",
+      "problem": "Model not valid yet"
+    },
+    "results": {
+      "todo": "Not calculated yet",
+      "done": "Results match the current model",
+      "outdated": "Results outdated, calculate again"
+    },
+    "narrative": {
+      "todo": "No draft yet",
+      "done": "Draft matches the latest results",
+      "outdated": "Draft does not match the latest results"
+    }
+  },
+  "summary": {
+    "title": "Does the model meet the criteria?",
+    "loading": "Checking the criteria…",
+    "no_criteria": "No result with quality criteria yet. Run PLS Algorithm or CB-SEM.",
+    "none": "There are no results for the current model and data. Calculate again to see the summary. Older tables can still be opened from the left panel.",
+    "verdict_pass": "All {{total}} quality checks are met.",
+    "verdict_warn": "None failed; {{warn}} of {{total}} checks need attention.",
+    "verdict_fail": "{{fail}} of {{total}} checks are not met; {{warn}} need attention.",
+    "scope": "Based on the newest results of the open model. R², f² and significance are not pass criteria.",
+    "need_bootstrap": "Path significance has not been tested. Run Bootstrapping.",
+    "family_pls": "PLS-SEM measurement model",
+    "family_plsc": "PLSc measurement model",
+    "family_cb": "CB-SEM measurement model",
+    "construct": "Construct",
+    "criterion": {
+      "loading": "Loading",
+      "alpha": "Alpha",
+      "rho_a": "rho_A",
+      "rho_c": "rho_C",
+      "cr": "CR",
+      "ave": "AVE",
+      "htmt": "HTMT",
+      "vif": "Indicator VIF"
+    },
+    "criterion_hint": {
+      "loading": "How strongly each indicator represents its construct",
+      "alpha": "Internal consistency of the indicators",
+      "rho_a": "Construct reliability (rho_A)",
+      "rho_c": "Composite reliability",
+      "ave": "Convergent validity: indicator variance explained by the construct",
+      "htmt": "Discriminant validity: constructs must differ enough from each other",
+      "vif": "Collinearity between indicators"
+    },
+    "not_applicable": "n/a",
+    "worst_value": "Each cell holds the most problematic value. Click to open its table.",
+    "open_cell": "{{construct}}, {{criterion}}: {{value}}, {{verdict}}. Open its table.",
+    "issues": "To review ({{count}})"
+  },
+  "compare": {
+    "title": "Compare two results",
+    "body": "For models A and B, or PLS and CB-SEM. CB-SEM uses standardized estimates.",
+    "none_title": "Two results are needed",
+    "none_body": "Calculate twice, for example PLS and CB-SEM, or PLS on two model variants.",
+    "choose": "Choose a result",
+    "first": "First result",
+    "second": "Second result",
+    "same": "Choose two different results.",
+    "failed": "The comparison could not be read.",
+    "difference": "Difference",
+    "large": "(above 0.10)",
+    "section": {
+      "paths": "Path coefficients",
+      "loadings": "Loadings",
+      "r_squared": "R-square",
+      "composite_reliability": "Composite reliability",
+      "ave": "AVE"
+    }
+  },
+  "sample": {
+    "title": "Sample size calculator",
+    "body": "How many respondents are needed to detect the smallest path you expect?",
+    "min_path": "Smallest path coefficient",
+    "invalid": "Enter a number between 0 and 1, for example 0.2.",
+    "one_tailed": "Minimum, 5% one-tailed",
+    "two_tailed": "Minimum, 5% two-tailed",
+    "your_n": "Data now open",
+    "method": "Inverse square root method (Kock & Hadaya, 2018), 80% power. For PLS-SEM only.",
+    "cb_title": "CB-SEM power (RMSEA 0.05 vs 0.08)",
+    "cb_df": "Model degrees of freedom (df)",
+    "cb_min_n": "Minimum n (power 0.80)",
+    "cb_power": "Power at current dataset n"
   }
 }

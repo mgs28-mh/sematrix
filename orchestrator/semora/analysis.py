@@ -11,12 +11,18 @@ from typing import Any
 import pandas as pd
 
 from semora.adapters import cb_lavaan, pls_csem, pls_seminr
-from semora.data.jobdata import write_job_data
+from semora.data.jobdata import category_text, write_job_data
 from semora.errors import DataError, ModelError, SemoraError
 from semora.jobs.rworker_client import RWorker
 from semora.model.ids import IdMap
 from semora.model.spec import ModelSpec
-from semora.model.validate import validate_mga, validate_pls, validate_plsc
+from semora.model.validate import (
+    validate_cb,
+    validate_cvpat,
+    validate_mga,
+    validate_pls,
+    validate_plsc,
+)
 from semora.paths import tmp_root
 from semora.result.hypotheses import TABLE as HYPOTHESIS_TABLE
 from semora.result.hypotheses import hypothesis_table
@@ -192,14 +198,6 @@ def run_pls_plsc_bootstrap(
     return result
 
 
-def _group_label(v: Any) -> str | None:
-    if pd.isna(v):
-        return None
-    if isinstance(v, float) and v.is_integer():
-        return str(int(v))
-    return str(v)
-
-
 def run_pls_mga(
     worker: RWorker,
     data: pd.DataFrame,
@@ -217,7 +215,7 @@ def run_pls_mga(
         raise DataError("DATA_COLUMN_NOT_FOUND", f"grouping column not found: {g_var}")
     idmap = IdMap.for_model(spec)
     mapped = (
-        data[g_var].map(_group_label).map(lambda x: idmap.groups.get(x) if x is not None else None)
+        data[g_var].map(category_text).map(lambda x: idmap.groups.get(x) if x is not None else None)
     )
     filtered = data.loc[mapped.notna()].copy()
     filtered[g_var] = mapped.loc[mapped.notna()]
@@ -303,8 +301,8 @@ def run_pls_cvpat(
     tmp_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Two-model CVPAT comparison (`pls.cvpat`, ADR-033)."""
-    validate_pls(spec1)
-    validate_pls(spec2)
+    validate_cvpat(spec1)
+    validate_cvpat(spec2)
     pls = settings or PlsSettings()
     pred = predict or PredictSettings()
     idmap = IdMap.for_models(spec1, spec2)
@@ -329,19 +327,6 @@ def run_pls_cvpat(
     )
 
 
-def _validate_cb(spec: ModelSpec) -> None:
-    if not spec.constructs:
-        raise ModelError("MODEL_EMPTY", "model has no constructs")
-    seen: set[str] = set()
-    for c in spec.constructs:
-        if not c.indicators:
-            raise ModelError("MODEL_NO_INDICATORS", f"construct {c.id} has no indicators")
-        for ind in c.indicators:
-            if ind in seen:
-                raise ModelError("MODEL_DUPLICATE_INDICATOR", f"duplicate indicator: {ind}")
-            seen.add(ind)
-
-
 def run_cb_sem(
     worker: RWorker,
     data: pd.DataFrame,
@@ -361,7 +346,7 @@ def run_cb_sem(
         cb.to_dict(),
         tmp_dir,
         seed=cb.seed if cb.se == "bootstrap" or cb.bollen_stine else None,
-        validator=_validate_cb,
+        validator=validate_cb,
     )
 
 
@@ -373,7 +358,7 @@ def run_cb_invariance(
     tmp_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Multi-group measurement invariance via lavaan (`cb.invariance`)."""
-    _validate_cb(spec)
+    validate_cb(spec)
     if spec.groups is None or not spec.groups.variable or len(spec.groups.levels) < 2:
         raise ModelError(
             "MODEL_INVALID_GROUPS",
@@ -382,14 +367,17 @@ def run_cb_invariance(
     g_var = spec.groups.variable
     if g_var not in data.columns:
         raise DataError("DATA_COLUMN_NOT_FOUND", f"group variable not found: {g_var}")
-    levels = list(spec.groups.levels)
-    filtered = data[data[g_var].astype(str).isin(levels)].copy()
-    filtered[g_var] = filtered[g_var].astype(str)
-    for lvl in levels:
-        if int((filtered[g_var] == lvl).sum()) < 5:
+    idmap = IdMap.for_model(spec)
+    # Same labels as MGA: 1.0 (a numeric column with blanks) is level "1".
+    mapped = (
+        data[g_var].map(category_text).map(lambda x: idmap.groups.get(x) if x is not None else None)
+    )
+    filtered = data.loc[mapped.notna()].copy()
+    filtered[g_var] = mapped.loc[mapped.notna()]
+    for lvl, gid in idmap.groups.items():
+        if int((filtered[g_var] == gid).sum()) < 5:
             raise DataError("DATA_GROUP_TOO_SMALL", f"group '{lvl}' has fewer than 5 observations")
     cb = settings or CbSettings()
-    idmap = IdMap.for_model(spec)
     job_dir = (tmp_dir or tmp_root()) / uuid.uuid4().hex[:8]
     try:
         data_path = job_dir / "data.parquet"
@@ -401,6 +389,36 @@ def run_cb_invariance(
     finally:
         shutil.rmtree(job_dir, ignore_errors=True)
     return build_result("cb.invariance", raw, idmap, cb.to_dict(), worker.versions, spec=spec)
+
+
+def run_cb_compare(
+    worker: RWorker,
+    data: pd.DataFrame,
+    spec1: ModelSpec,
+    spec2: ModelSpec,
+    settings: CbSettings | None = None,
+    tmp_dir: Path | None = None,
+) -> dict[str, Any]:
+    """Compare two nested CB-SEM models via lavaan::lavTestLRT (`cb.compare`)."""
+    validate_cb(spec1)
+    validate_cb(spec2)
+    idmap = IdMap.for_models(spec1, spec2)
+    names = list(dict.fromkeys([*spec1.indicator_names(), *spec2.indicator_names()]))
+    missing = [name for name in names if name not in data.columns]
+    if missing:
+        raise DataError("DATA_COLUMN_NOT_FOUND", f"column not found: {missing[0]}")
+    cb = settings or CbSettings()
+    job_dir = (tmp_dir or tmp_root()) / uuid.uuid4().hex[:8]
+    try:
+        data_path = job_dir / "data.parquet"
+        write_job_data(data, idmap, data_path)
+        raw = worker.request(
+            cb_lavaan.FN_CB_COMPARE,
+            cb_lavaan.cb_compare_request(spec1, spec2, idmap, cb, data_path),
+        )
+    finally:
+        shutil.rmtree(job_dir, ignore_errors=True)
+    return build_result("cb.compare", raw, idmap, cb.to_dict(), worker.versions, spec=spec1)
 
 
 FN_DESCRIBE = "data_describe"
@@ -422,6 +440,7 @@ def run_describe(
     columns: list[str] | None = None,
     tmp_dir: Path | None = None,
     demographics: list[str] | None = None,
+    value_labels: dict[str, dict[str, str]] | None = None,
 ) -> dict[str, Any]:
     """Descriptives, normality and missing values (`data.describe`) on the raw data.
 
@@ -448,4 +467,20 @@ def run_describe(
     finally:
         shutil.rmtree(job_dir, ignore_errors=True)
     settings = {"columns": len(names), "demographics": len(groups)}
-    return build_result("data.describe", raw, idmap, settings, worker.versions)
+    result = build_result("data.describe", raw, idmap, settings, worker.versions)
+    apply_value_labels(result, value_labels or {})
+    return result
+
+
+def apply_value_labels(result: dict[str, Any], labels: dict[str, dict[str, str]]) -> None:
+    """SPSS value labels name the categories of the respondent profile (docs/06)."""
+    table = result["tables"].get("frequencies")
+    if not table or not labels:
+        return
+    for row in table["data"]:
+        mapping = labels.get(str(row[0]))
+        if not mapping or row[1] is None:
+            continue
+        # Keys come from pyreadstat as "1.0"; the category reads "1".
+        category = str(row[1])
+        row[1] = mapping.get(category, mapping.get(f"{category}.0", category))

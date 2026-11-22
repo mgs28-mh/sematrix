@@ -21,6 +21,7 @@ from semora.model.spec import ModelSpec
 from semora.narrative.generator import generate_narrative
 from semora.paths import rscript_path, rworker_dir
 from semora.project import release_lock, save_project
+from semora.result.provenance import job_inputs, stamp
 from semora.settings import BootstrapSettings
 
 REPO = Path(__file__).resolve().parents[1]
@@ -57,12 +58,15 @@ PATHS = [
 
 def main() -> int:
     dataset = import_data(DATA, missing_markers=[-99])
+    inputs = job_inputs(dataset, {"constructs": CONSTRUCTS, "paths": PATHS})
     spec = ModelSpec.from_dict({"constructs": CONSTRUCTS, "paths": PATHS})
     with RWorker(rscript_path(), rworker_dir()) as worker:
-        algorithm = run_pls(worker, dataset.frame, spec)
-        boot = run_pls_bootstrap(worker, dataset.frame, spec, boot=BootstrapSettings())
-    results = [algorithm, boot]
-    narrative = generate_narrative(results, language="id")
+        algorithm = stamp(run_pls(worker, dataset.frame, spec), inputs)
+        boot = stamp(
+            run_pls_bootstrap(worker, dataset.frame, spec, boot=BootstrapSettings()), inputs
+        )
+    results = [boot, algorithm]  # newest first, as the app lists them
+    narrative = generate_narrative(results, language="id", apa_strict=True)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     saved = save_project(
         OUT,
@@ -73,7 +77,12 @@ def main() -> int:
         # No layout: the app places the constructs; "Rapikan" tidies them.
         model={"constructs": CONSTRUCTS, "paths": PATHS, "layout": {}},
         results=results,
-        narrative={"language": "id", "text": narrative["text"]},
+        narrative={
+            **narrative,
+            "edited": False,
+            "apa_strict": True,
+            "source_ids": [r["result_id"] for r in results],
+        },
     )
     release_lock(OUT)
     print(f"wrote {saved['path']} ({OUT.stat().st_size // 1024} KB)")

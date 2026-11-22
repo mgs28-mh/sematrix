@@ -102,6 +102,17 @@ pls_estimate <- function(args) {
     list(route_id(route), route[1], route[length(route)], route_product(fit$path_coef, route))
   })
 
+  scores <- fit$construct_scores
+  lv_desc <- psych::describe(scores, type = 2)
+  lv_names <- colnames(scores)
+  lv_desc_rows <- lapply(seq_along(lv_names), function(j) {
+    list(
+      lv_names[j], as.integer(lv_desc$n[j]), lv_desc$mean[j], lv_desc$median[j],
+      lv_desc$min[j], lv_desc$max[j], lv_desc$sd[j], lv_desc$kurtosis[j], lv_desc$skew[j]
+    )
+  })
+  lv_cov <- stats::cov(scores)
+
   max_iter <- as.integer(settings$max_iter)
   converged <- fit$iterations < max_iter
   extras <- pls_csem_extras(prep$data, model, settings, fit)
@@ -124,6 +135,11 @@ pls_estimate <- function(args) {
       model_selection = tbl_list(c("construct", "bic", "aic"), ic_rows),
       specific_indirect = tbl_list(c("route", "from", "to", "value"), specific_rows),
       latent_correlations = tbl_matrix(s$descriptives$correlations$constructs),
+      lv_descriptives = tbl_list(
+        c("construct", "n", "mean", "median", "min", "max", "sd", "excess_kurtosis", "skewness"),
+        lv_desc_rows
+      ),
+      lv_covariances = tbl_matrix(lv_cov),
       model_fit = tbl_list(c("measure", "saturated", "estimated"), extras$model_fit),
       simple_slopes = tbl_list(c("moderator", "iv", "dv", "level", "slope"), slope_rows),
       algorithm = tbl_list(

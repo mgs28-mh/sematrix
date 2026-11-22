@@ -2385,3 +2385,42 @@ table.report td.traced {
   outline-offset: -2px;
   background: var(--pen-tint);
 }
+
+/* Results or a draft that no longer match the open model or data. */
+.stale-note {
+  flex: none;
+  margin: 0;
+  padding: 7px 12px;
+  border-left: 3px solid var(--amber);
+  background: var(--rail-2);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+}
+
+.status-save {
+  color: var(--graphite);
+}
+
+.status-save.unsaved {
+  color: var(--amber);
+  font-weight: 600;
+}
+
+/* What R warned about while computing this result. */
+.run-warnings {
+  flex: none;
+  padding: 7px 12px;
+  border-left: 3px solid var(--amber);
+  background: var(--rail-2);
+  font-size: var(--fs-sm);
+}
+
+.run-warnings h2 {
+  margin: 0 0 4px;
+  font-size: var(--fs-sm);
+}
+
+.run-warnings ul {
+  margin: 0;
+  padding-left: 18px;
+}

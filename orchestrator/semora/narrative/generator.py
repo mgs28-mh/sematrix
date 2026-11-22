@@ -19,7 +19,10 @@ from jinja2 import Environment
 
 from semora.export.format import format_num, format_percent, format_pval, format_threshold
 from semora.interpret.engine import load_profile
+from semora.narrative.cb_facts import cb_facts
 from semora.result.modes import construct_modes, reflective_only
+from semora.result.report_tables import report_tables
+from semora.result.selection import latest_per_kind, merged_tables
 
 _ENV = Environment(autoescape=False, trim_blocks=True, lstrip_blocks=True)
 _TEMPLATES_DIR = Path(__file__).parent / "templates"
@@ -144,15 +147,41 @@ def band(value: float | None, bands: list[dict[str, Any]]) -> str | None:
     return None
 
 
-def _merge(results: list[dict[str, Any]]) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Tables of all results (later ones win), and the bootstrap settings if any."""
-    tables: dict[str, Any] = {}
+MODERATION_NAMES = {
+    "two_stage": "two-stage",
+    "product_indicator": "product indicator",
+    "orthogonal": "orthogonal",
+}
+PLS_KINDS = ("pls.run", "pls.bootstrap", "pls.predict")
+PLSC_KINDS = ("pls.plsc", "pls.plsc_bootstrap")
+PLSC_PREFIX = "plsc_"
+
+
+def _main_method(results: list[dict[str, Any]]) -> str | None:
+    """The method the PLS chapters are about: PLS when it was run, else PLSc, else none."""
+    kinds = {res.get("kind") for res in results}
+    if kinds & set(PLS_KINDS):
+        return "pls"
+    return "plsc" if kinds & set(PLSC_KINDS) else None
+
+
+def _merge(
+    results: list[dict[str, Any]], method: str | None
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Tables of the main method and the descriptives (newer ones win), and bootstrap settings.
+
+    For PLSc the `plsc_` prefix is dropped from the key only: each number stays traced to the
+    real table name, and no PLS table is mixed in.
+    """
+    own = PLSC_KINDS if method == "plsc" else PLS_KINDS
+    used = [res for res in results if res.get("kind") in (*own, "data.describe")]
+    tables = {
+        name.removeprefix(PLSC_PREFIX): _traced_table(table, name, rid)
+        for name, (table, rid) in merged_tables(used).items()
+    }
     boot_settings: dict[str, Any] = {}
-    for res in results:
-        rid = res.get("result_id")
-        for name, table in res.get("tables", {}).items():
-            tables[name] = _traced_table(table, name, rid)
-        if res.get("kind") == "pls.bootstrap":
+    for res in used:
+        if res.get("kind") in ("pls.bootstrap", "pls.plsc_bootstrap"):
             boot_settings = dict(res.get("settings", {}))
     return tables, boot_settings
 
@@ -160,17 +189,19 @@ def _merge(results: list[dict[str, Any]]) -> tuple[dict[str, Any], dict[str, Any
 def _facts(
     results: list[dict[str, Any]], profile: dict[str, Any], decimal_sep: str
 ) -> dict[str, Any]:
-    tables, boot = _merge(results)
+    method = _main_method(results)
+    tables, boot = _merge(results, method)
     th = thresholds(profile)
     bands = profile.get("narrative", {})
-    pls_runs = [r for r in results if r.get("kind") in ("pls.run", "pls.bootstrap", "pls.predict")]
-    meta = pls_runs[-1] if pls_runs else (results[-1] if results else {})
+    own = PLSC_KINDS if method == "plsc" else PLS_KINDS
+    pls_runs = [r for r in results if r.get("kind") in own]
+    meta = pls_runs[0] if pls_runs else (results[0] if results else {})  # newest first
     alpha = float(boot.get("alpha", 0.05))
     tails = int(boot.get("tails", 2))
 
     # Reflective criteria apply to reflective constructs only (result/modes.py, Hair et al., 2022).
     modes: dict[str, str] = {}
-    for res in results:
+    for res in reversed(pls_runs):  # the newest run decides
         modes.update(construct_modes(res))
     loadings = reflective_only(
         [r for r in _table_rows(tables.get("outer_loadings")) if _is_num(r.get("value"))], modes
@@ -258,11 +289,17 @@ def _facts(
         profile_rows.setdefault(str(r["variable"]), []).append(r)
 
     packages = dict(meta.get("r_packages", {}))
+    predict_run = next((r for r in pls_runs if r.get("kind") == "pls.predict"), {})
+    predict_settings = predict_run.get("settings") or {}
+    moderated = next((r for r in pls_runs if r.get("moderation_methods")), {})
     return {
         "n": meta.get("n", "?"),
         "r_version": meta.get("r_version", "?"),
         "seminr_version": packages.get("seminr", "?"),
         "packages": packages,
+        "method": method,
+        "csem_version": packages.get("cSEM", "?"),
+        "also_plsc": method == "pls" and any(r.get("kind") in PLSC_KINDS for r in results),
         "th": th,
         "alpha": alpha,
         "tails": tails,
@@ -279,6 +316,11 @@ def _facts(
         "r2_rows": r2_rows,
         "f2_rows": f2_rows,
         "predict_rows": bool(q2),
+        "predict_folds": predict_settings.get("folds", 10),
+        "predict_reps": predict_settings.get("reps", 10),
+        "moderation_method": ", ".join(
+            MODERATION_NAMES.get(m, m) for m in moderated.get("moderation_methods", [])
+        ),
         "predict_min": min(q2) if q2 else None,
         "predict_max": max(q2) if q2 else None,
         "q2_band": band(min(q2), bands.get("q2_bands", [])) if q2 else None,
@@ -296,7 +338,7 @@ def _facts(
             None,
         ),
         "describe": {
-            "items": len(describe),
+            "item_count": len(describe),
             "rows": missing[0]["rows"] if missing else None,
             "complete": missing[0]["complete_rows"] if missing else None,
             "missing_cells": missing[0]["missing_cells"] if missing else None,
@@ -320,7 +362,7 @@ def generate_narrative(
     apa_strict: bool = False,
     decimal_sep: str | None = None,
     profile_name: str = "hair2022",
-) -> dict[str, str]:
+) -> dict[str, Any]:
     """Build a structured Chapter IV / Results narrative from one or more AnalysisResults.
 
     Without decimal_sep the language decides: a decimal comma in Indonesian ("0,708"), a point in
@@ -329,7 +371,18 @@ def generate_narrative(
     if decimal_sep is None:
         decimal_sep = "." if language == "en" else ","
     profile = load_profile(profile_name)
+    results = latest_per_kind(results)
     facts = _facts(results, profile, decimal_sep)
+    cb_run = next((r for r in results if r.get("kind") == "cb.run"), None)
+    if cb_run:
+        rid = cb_run.get("result_id")
+        traced = {k: _traced_table(t, k, rid) for k, t in cb_run.get("tables", {}).items()}
+        facts["cb"] = cb_facts(cb_run, traced, profile, facts["th"])
+        facts["cb_heading"] = (
+            1
+            + (1 if facts["describe"] else 0)
+            + ((3 + (1 if facts["mediation"] else 0)) if facts["method"] else 0)
+        )
     tpl_name = "en.j2" if language == "en" else "id.j2"
     template = _ENV.from_string((_TEMPLATES_DIR / tpl_name).read_text(encoding="utf-8"))
     sources: list[dict[str, Any]] = []
@@ -341,17 +394,24 @@ def generate_narrative(
         sources.append(value.source)
         return f"\ue000{len(sources) - 1}\ue001{shown}\ue002"
 
-    raw = template.render(
+    context: dict[str, Any] = {
         **facts,
-        num=lambda v: mark(v, format_num(v, 3, decimal_sep)),
-        num2=lambda v: mark(v, format_num(v, 2, decimal_sep)),
-        thr=lambda v: format_threshold(v, decimal_sep),
-        pct=lambda v: format_percent(v, 1, decimal_sep),
-        pval=lambda v: mark(v, format_pval(v, apa_strict=apa_strict, decimal_sep=decimal_sep)),
+        "num": lambda v: mark(v, format_num(v, 3, decimal_sep)),
+        "num2": lambda v: mark(v, format_num(v, 2, decimal_sep)),
+        "thr": lambda v: format_threshold(v, decimal_sep),
+        "pct": lambda v: format_percent(v, 1, decimal_sep),
+        "pval": lambda v: mark(v, format_pval(v, apa_strict=apa_strict, decimal_sep=decimal_sep)),
         # "p = 0,013" or "p < 0,001" (APA): never "p = < 0,001".
-        p=lambda v: mark(
+        "p": lambda v: mark(
             v, _p_phrase(format_pval(v, apa_strict=apa_strict, decimal_sep=decimal_sep))
         ),
-    )
+    }
+    raw = template.render(**context)
+    if cb_run:
+        cb_tpl = (_TEMPLATES_DIR / f"cb_{tpl_name}").read_text(encoding="utf-8")
+        raw = raw.rstrip() + "\n" + _ENV.from_string(cb_tpl).render(**context)
     text, spans = _unmark(raw, sources)
-    return {"language": language, "text": text, "spans": spans}
+    tables = [
+        {"result_id": str(rid), "table": name} for name, _table, rid in report_tables(results)
+    ]
+    return {"language": language, "text": text, "spans": spans, "tables": tables}

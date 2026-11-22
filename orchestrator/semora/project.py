@@ -184,8 +184,11 @@ def save_project(
     return {"project_uuid": proj_id, "revision": new_rev, "path": str(path)}
 
 
-def open_project(path: Path) -> dict[str, Any]:
-    """Read a `.semproj` ZIP archive and return manifest, dataset, model, results, narrative."""
+def open_project(path: Path, *, lock: bool = True) -> dict[str, Any]:
+    """Read a `.semproj` ZIP archive and return manifest, dataset, model, results, narrative.
+
+    `lock=False` only reads (session restore after an engine restart).
+    """
     if not path.is_file():
         raise SemoraError("DATA_FILE_NOT_FOUND", f"Project file not found: {path}")
     try:
@@ -234,7 +237,7 @@ def open_project(path: Path) -> dict[str, Any]:
             str(exc),
         ) from exc
 
-    lock_warning = _read_and_touch_lock(path)
+    lock_warning = _read_and_touch_lock(path) if lock else None
     return {
         "manifest": manifest,
         "dataset": dataset,

@@ -6,6 +6,12 @@ import type { Cell } from "../../shared/rpc-types";
 
 export const DEFAULT_DECIMALS = 3;
 
+let decimalSeparator: "." | "," = ".";
+
+export function setNumberLocale(locale: "en" | "id"): void {
+  decimalSeparator = locale === "id" ? "," : ".";
+}
+
 /** Number of decimals asked for by a catalog pattern such as "0.000" or "0". */
 export function decimalsOf(pattern: string | undefined, fallback = DEFAULT_DECIMALS): number {
   if (!pattern) return fallback;
@@ -17,7 +23,8 @@ export function decimalsOf(pattern: string | undefined, fallback = DEFAULT_DECIM
 export function formatNumber(value: number, decimals = DEFAULT_DECIMALS): string {
   if (!Number.isFinite(value)) return "";
   const text = value.toFixed(decimals);
-  return Number(text) === 0 ? text.replace("-", "") : text;
+  const clean = Number(text) === 0 ? text.replace("-", "") : text;
+  return decimalSeparator === "," ? clean.replace(".", ",") : clean;
 }
 
 /**

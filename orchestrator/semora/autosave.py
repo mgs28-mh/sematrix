@@ -2,8 +2,9 @@
 
 Every autosave writes a complete `.semproj` snapshot to `<work_root>/<key>/autosave.semproj` plus
 `info.json` (original project path, revision the user opened, time). A clean save of the project
-or a normal engine shutdown removes the snapshot; a snapshot that survives was left by a crash
-and is offered for recovery on the next start.
+or the user's explicit discard removes the snapshot. An engine stop does not: it cannot know
+whether the work was saved (Windows logoff, closed stdin, crash of the window). A snapshot that
+survives is offered for recovery on the next start.
 """
 
 from __future__ import annotations

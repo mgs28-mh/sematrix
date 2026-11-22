@@ -8,22 +8,23 @@ Bila ada istilah yang asing, lihat **Glosarium** di akhir dokumen.
    memasang R atau Python sendiri karena keduanya sudah dibundel.
 2. Windows mungkin menampilkan peringatan **SmartScreen** ("Windows protected your PC"), karena installer belum ditandatangani
    secara digital. Pilih **More info → Run anyway**. Installer resmi hanya diambil dari folder bersama tim.
-3. Saat dibuka, SEMora memeriksa `latest.json` di folder bersama. Bila ada versi baru, dialog **Help > Tentang SEMora** menampilkannya.
+3. Tanyakan versi terbaru ke pengelola SEMora, atau lihat folder bersama tim. Pemberitahuan otomatis di **Help > Tentang SEMora**
+   hanya muncul bila pengelola sudah mengatur variabel Windows `SEMORA_UPDATE_JSON` ke `latest.json` di folder bersama.
    Pasang versi baru di atas versi lama; proyek Anda tidak terhapus.
 4. File `.semproj` bisa dibuka langsung dengan klik ganda di Explorer.
 
 ## 2. Alur kerja PLS-SEM (contoh: Corporate Reputation)
-Contoh proyek siap pakai: `examples/corporate-reputation.semproj` (data Hair et al., 2022, n = 344, model lengkap, sudah
-dihitung dengan PLS Algorithm dan Bootstrapping 5000). Buka file itu untuk melihat hasil akhirnya. Langkah di bawah membuatnya
+Contoh proyek siap pakai ada di layar Mulai, **Buka contoh Corporate Reputation** (data Hair et al., 2022, n = 344, model lengkap, sudah
+dihitung dengan PLS Algorithm dan Bootstrapping 5000). Contoh dibuka sebagai salinan, jadi aman diubah. Langkah di bawah membuatnya
 dari awal dengan `validation/datasets/corp_rep.csv`.
 
 ### 2.1 Data
-1. **Buka data** (CSV, TXT, XLSX/XLS, atau SAV). Untuk Excel, pilih **Sheet** dan **Baris header**. Label nilai SPSS ikut
+1. **Buka data** (CSV, TXT, XLSX, atau SAV; file .xls disimpan ulang dulu sebagai .xlsx). Untuk Excel, pilih **Sheet** dan **Baris header**. Label nilai SPSS ikut
    terbaca.
-2. Isi **Kode untuk jawaban kosong** bila data memakai kode seperti `-99`, lalu klik **Baca ulang**. Kartu ringkasan
+2. Di tab **Data**, isi **Kode untuk jawaban kosong** bila data memakai kode seperti `-99`, lalu klik **Baca ulang**. Kolom dengan sel kosong ditandai di judulnya. Kartu ringkasan
    menunjukkan jumlah responden, kolom, dan sel kosong.
 3. Tab **Data** menyediakan:
-   - **Statistik deskriptif**: rata-rata, SD, skewness, kurtosis, uji normalitas, dan ringkasan missing.
+   - **Statistik deskriptif** (untuk indikator di model; tanpa model, semua kolom angka): rata-rata, SD, skewness, kurtosis, uji normalitas, dan ringkasan missing.
    - **Kolom demografi (gambaran responden)**: tabel frekuensi untuk Bab IV.
    - **Transformasi data**: *Reverse code* untuk item negatif dan *Skor gabungan* (rata-rata/jumlah). Setiap langkah bisa
      dibatalkan, juga setelah proyek dibuka ulang.
@@ -33,7 +34,7 @@ dari awal dengan `validation/datasets/corp_rep.csv`.
 ### 2.2 Model
 1. **Kelompokkan** membuat konstruk otomatis dari awalan nama indikator (`comp_1`, `comp_2`, … → COMP). Anda juga bisa
    menyeret indikator ke kanvas secara manual.
-2. Pilih alat **Jalur**, lalu tarik dari konstruk penyebab ke konstruk akibat. **Rapikan** menata letak kanvas.
+2. Pilih alat **Jalur**, lalu tarik dari konstruk penyebab ke konstruk akibat, atau isi **Tambah jalur** di panel Model. **Rapikan** menata letak kanvas.
 3. Klik sebuah konstruk untuk mengatur **Jenis pengukuran**: Reflektif, Formatif, atau Satu indikator. Untuk contoh ini,
    QUAL/PERF/CSOR/ATTR formatif, CUSA satu indikator, dan sisanya reflektif.
 4. Panel **Model** di kanan memberi tahu bila model belum lengkap (konstruk tanpa jalur, siklus, indikator dobel, dan
@@ -52,7 +53,11 @@ dari awal dengan `validation/datasets/corp_rep.csv`.
    dikerjakan. Tab Hasil menampilkan semua perhitungan dengan nama variannya.
 
 ### 2.3 Menghitung
-Menu **Hitung** (kanan atas):
+Tombol **Hitung** (kanan atas) membuka dialog. Pilih analisis di kiri, atur settingnya di kanan, lalu klik **Hitung**.
+Analisis yang belum bisa dijalankan diberi keterangan sebabnya.
+
+Bila model atau data berubah, hasil lama ditandai **usang**: angkanya hilang dari kanvas dan tidak dipakai Bab IV.
+Hitung ulang. Proyek dari SEMora 0.1.0 juga perlu dihitung ulang satu kali.
 
 | Pilihan | Untuk apa | Catatan |
 |---|---|---|
@@ -60,35 +65,41 @@ Menu **Hitung** (kanan atas):
 | Bootstrapping | signifikansi (t, p, interval kepercayaan), pengujian hipotesis | default 5000 subsample, seed 1234, dua sisi, α 0,05; BCa lebih lama |
 | PLSpredict | daya prediksi (Q²predict, RMSE, MAE) | 10 fold × 10 repetisi |
 | PLSc / PLSc Bootstrapping | Consistent PLS untuk konstruk reflektif | |
-| MGA (MICOM) | perbandingan antar kelompok | isi **Variabel grup** dan **Level** (pisah koma) |
+| MGA (MICOM) | perbandingan antar kelompok | pilih **Variabel grup**, lalu centang kelompoknya |
 | Redundancy analysis | validitas konvergen konstruk formatif | pilih konstruk formatif dan item global |
-| CVPAT | membandingkan dua model | |
+| CVPAT | membandingkan dua model | butuh minimal dua varian model |
 | CB-SEM (lavaan) | CFA/SEM berbasis kovarians | lihat §3 |
 
 Perhitungan bisa dibatalkan, dan perkiraan sisa waktu ditampilkan. Seed yang sama selalu memberi angka yang sama di laptop
-mana pun.
+mana pun (teruji identik lintas 1–3 core).
 
 ### 2.4 Membaca hasil
+- **Ringkasan model** adalah halaman pertama tab Hasil: satu kalimat putusan, kartu skor per konstruk, dan daftar yang
+  perlu diperiksa. Klik angka untuk membuka tabelnya.
+- **Bandingkan dua hasil** menyandingkan dua perhitungan (model A dan B, atau PLS dan CB-SEM). Selisih di atas 0,10 ditandai.
 - Tab **Hasil** menampilkan tabel dengan nama dan susunan ala SmartPLS 4. Sel diberi badge ✓ / ⚠ / ✗ menurut aturan
   Hair et al. (2022); arahkan kursor ke badge untuk melihat ambang dan sumbernya. Kriteria reflektif (loading, reliabilitas,
-  AVE, HTMT) hanya dinilai pada konstruk reflektif. p tidak signifikan dan efek kecil diberi tanda "–" abu-abu: itu temuan,
-  bukan kesalahan. Tombol **Perhitungan ini** membuka panel setting dan versi.
+  AVE, HTMT) hanya dinilai pada konstruk reflektif. p, f², R², dan Q² tidak diberi tanda lulus/gagal: itu temuan,
+  bukan kriteria. Tombol **Perhitungan ini** membuka panel setting dan versi.
 - **Salin TSV** menyalin tabel ke Excel. **Ekspor XLSX** menyimpan semua tabel.
 - **Rekomendasi** memberi saran perbaikan: simulasi menghapus indikator dengan loading < 0,708, pasangan konstruk dengan
   HTMT tinggi beserta cross-loading tertingginya, dan kecukupan sampel (Kock & Hadaya, 2018).
 - Setiap tabel diberi status verifikasi:
-  - **verified_smartpls**: angkanya sudah dicocokkan dengan angka SmartPLS 4 yang tercetak di literatur.
-  - **r_only**: dihitung paket R yang sama, tetapi belum ada pembanding SmartPLS tercetak.
+  - **Metode tervalidasi pada data acuan**: metodenya cocok dengan angka SmartPLS 4 yang tercetak untuk data Corporate
+    Reputation. Ini bukan jaminan angka pada data Anda identik dengan SmartPLS.
+  - **paket R**: dihitung paket R yang sama, tetapi belum ada pembanding SmartPLS tercetak.
 - Panel **Perhitungan ini** mencatat setting, seed, versi R, dan versi paket. Cantumkan informasi ini di metode penelitian.
-- **Kode R (seminr, hanya-baca)** menunjukkan kode setara untuk reviewer yang ingin mereplikasi.
+- **Kode R (seminr, hanya-baca)** berisi kode yang menghasilkan angka yang sama untuk PLS, Bootstrapping, dan PLSpredict.
+  Ganti `data_file` dengan lokasi file data. Untuk CB-SEM tampil sintaks lavaan.
 
 ### 2.5 Bab IV dan ekspor
 - **Baca** menampilkan naskah sebagai halaman. Angka yang bergaris bawah bisa diklik: panel **Asal angka** di kanan
   menunjukkan tabel, baris, kolom, dan perhitungan asalnya, dan **Buka di tab Hasil** membuka sel itu dalam keadaan
-  ditandai. **Sunting** untuk mengubah teks. Setelah disunting, angka tidak lagi bisa dilacak sampai draf dibuat ulang.
+  ditandai. **Sunting** untuk mengubah teks. Angka di luar bagian yang disunting tetap bisa dilacak.
+  Naskah yang sudah disunting tidak diganti tanpa bertanya, dan suntingan terakhir bisa dikembalikan.
 1. Tab **Bab IV** menyusun draf narasi (Indonesia/Inggris) dari hasil yang sudah dihitung. Angka diambil langsung dari hasil,
    bukan diketik ulang.
-2. Sunting teks seperlunya, lalu **Ekspor DOCX**. Tabel di DOCX mengikuti APA 7. Naskah Indonesia memakai desimal koma
+2. Sunting teks seperlunya, lalu **Ekspor DOCX** atau **Ekspor PDF**. Tabel di DOCX mengikuti APA 7. Naskah Indonesia memakai desimal koma
    (0,708) dan p-value gaya APA (p < 0,001); matikan **Format APA** bila ingin p = 0,000 seperti tabel SmartPLS.
 3. **Selalu baca ulang draf.** Narasi adalah titik awal: interpretasi substantif tetap tanggung jawab peneliti.
 
@@ -99,16 +110,22 @@ mana pun.
   - **MLR**: bila data tidak normal. χ², CFI, TLI, dan RMSEA yang dilaporkan adalah versi robust/scaled.
   - **WLSMV (Ordinal)**: untuk item Likert yang diperlakukan sebagai ordinal (korelasi polikorik).
 - Missing value: FIML dipakai otomatis hanya bila ada data kosong. Pada data lengkap hasilnya sama dengan ML biasa (dan AMOS).
-- **Bollen-Stine** memberi p-value bootstrap untuk χ².
+- **Bollen-Stine** memberi p-value bootstrap untuk χ² (`pvalue_bollen_stine`). Butuh estimator ML dan data lengkap.
+- CB-SEM hanya untuk model reflektif tanpa moderasi dan tanpa higher-order.
+- GFI dan AGFI memakai rumus AMOS, dan kosong bila FIML atau WLSMV dipakai.
+- **Hasil CB-SEM dari SEMora 0.1.0 jangan dipakai**: CR, AVE, GFI, HTMT, SE MLR/WLSMV, dan invariance bisa salah.
+  Hitung ulang di versi ini.
 - **CB Invariance** menguji invarians Configural → Metric → Scalar antar kelompok. Lihat ΔCFI (≤ 0,01 berarti invarian)
   dan uji Δχ².
 - Indeks modifikasi (MI) adalah petunjuk, bukan perintah. Ubah model hanya bila ada alasan teoretis.
 
 ## 4. Menyimpan, autosave, dan bekerja bersama
 - **File > Proyek baru (Ctrl+N)** menutup proyek yang terbuka dan mulai dari kosong. Bila ada pekerjaan terbuka, SEMora
-  bertanya dulu: **Simpan dulu**, **Tutup tanpa menyimpan**, atau **Batal**.
+  bertanya dulu: **Simpan dulu**, **Jangan simpan**, atau **Batal**. Pertanyaan yang sama muncul saat menutup aplikasi
+  dan saat membuka proyek lain. Status **Belum disimpan** tampil di bilah bawah.
 - **Simpan proyek (Ctrl+S)** menyimpan data, semua varian model, hasil, dan narasi ke satu file `.semproj`.
-- **Autosave** berjalan setiap 2 menit bila ada perubahan. Simpanan ini disimpan terpisah, bukan di file proyek Anda. Bila
+- **Ganti data** dengan file lain melepas hasil lama, dan Simpan meminta nama file baru agar proyek lama tidak tertimpa.
+- **Autosave** berjalan setiap 2 menit bila ada perubahan, juga sebelum dan sesudah setiap perhitungan. Simpanan ini disimpan terpisah, bukan di file proyek Anda. Bila
   SEMora tertutup tidak normal (listrik mati, crash), saat dibuka lagi muncul dialog **Pulihkan pekerjaan yang belum
   tersimpan?**:
   - **Pulihkan** membuka simpanan itu. Setelah itu tekan **Simpan** untuk menulisnya ke file asli.
@@ -119,6 +136,8 @@ mana pun.
   Folder sinkronisasi cloud (Google Drive, OneDrive, Dropbox) tidak dianjurkan.
 
 ## 5. Bila ada masalah
+- **Mesin analisis berhenti:** klik **Nyalakan ulang mesin** di banner merah. Data dan hasil yang terbuka dipulihkan.
+- **Ukuran sampel:** menu **Help > Kalkulator ukuran sampel**.
 - Menu **Help > Paket diagnostik** membuat **paket diagnostik** ZIP berisi log dan informasi versi. Data
   responden **tidak** ikut, kecuali Anda mencentangnya. Kirim ZIP itu ke pengelola SEMora di tim.
 - Log ada di `%APPDATA%\SEMora\logs`.

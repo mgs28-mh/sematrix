@@ -1,0 +1,21 @@
+{
+  "cvpat_comparison": {
+    "columns": [
+      "comparison",
+      "t",
+      "df",
+      "p",
+      "test_type"
+    ],
+    "index": null,
+    "data": [
+      [
+        "Model 1 vs Model 2",
+        2.36123150914275,
+        343,
+        0.0187729791617239,
+        "twosided"
+      ]
+    ]
+  }
+}

@@ -27,20 +27,77 @@ data_describe <- function(args) {
     } else {
       NA_real_
     }
+    shapiro_p <- if (length(obs) >= 3 && length(obs) <= 5000 && stats::sd(obs) > 0) {
+      stats::shapiro.test(obs)$p.value
+    } else {
+      NA_real_
+    }
     list(
       names(df)[j], length(obs), sum(is.na(x)), d$mean[j], d$median[j], d$min[j], d$max[j],
-      d$sd[j], d$kurtosis[j], d$skew[j], cvm_p
+      d$sd[j], d$kurtosis[j], d$skew[j], cvm_p, shapiro_p
     )
   })
 
   complete <- stats::complete.cases(df)
   mardia_rows <- list()
+  mahalanobis_rows <- list()
   if (ncol(df) >= 2 && sum(complete) > ncol(df)) {
-    m <- psych::mardia(df[complete, , drop = FALSE], plot = FALSE)
+    comp_df <- df[complete, , drop = FALSE]
+    m <- psych::mardia(comp_df, plot = FALSE)
     mardia_rows <- list(
       list("skewness", m$b1p, m$skew, m$p.skew),
       list("kurtosis", m$b2p, m$kurtosis, m$p.kurt)
     )
+    if (sum(complete) > ncol(df) + 2) {
+      d2 <- tryCatch(
+        stats::mahalanobis(comp_df, colMeans(comp_df), stats::cov(comp_df)),
+        error = function(e) numeric(0)
+      )
+      if (length(d2) == nrow(comp_df)) {
+        pvals <- stats::pchisq(d2, df = ncol(comp_df), lower.tail = FALSE)
+        ord <- order(d2, decreasing = TRUE)
+        top <- utils::head(ord[pvals[ord] < 0.001], 20)
+        if (length(top) == 0) top <- utils::head(ord, 5)
+        row_ids <- which(complete)[top]
+        mahalanobis_rows <- lapply(seq_along(top), function(idx) {
+          k <- top[idx]
+          list(as.integer(row_ids[idx]), unname(d2[k]), unname(pvals[k]))
+        })
+      }
+    }
+  }
+
+  cor_pearson <- if (ncol(df) >= 2) {
+    stats::cor(df, use = "pairwise.complete.obs", method = "pearson")
+  } else {
+    matrix(numeric(0), 0, 0)
+  }
+  cor_spearman <- if (ncol(df) >= 2) {
+    stats::cor(df, use = "pairwise.complete.obs", method = "spearman")
+  } else {
+    matrix(numeric(0), 0, 0)
+  }
+  likert_cols <- names(df)[vapply(df, function(x) {
+    obs <- x[!is.na(x)]
+    length(obs) > 0 && all(obs == floor(obs)) && length(unique(obs)) <= 10 && min(obs) >= 0 && max(obs) <= 10
+  }, logical(1))]
+  cor_polychoric <- if (length(likert_cols) >= 2) {
+    tryCatch(
+      suppressWarnings(psych::polychoric(df[, likert_cols, drop = FALSE])$rho),
+      error = function(e) matrix(numeric(0), 0, 0)
+    )
+  } else {
+    matrix(numeric(0), 0, 0)
+  }
+  likert_rows <- list()
+  for (col in likert_cols) {
+    obs <- df[[col]][!is.na(df[[col]])]
+    counts <- table(obs)
+    for (k in seq_along(counts)) {
+      likert_rows[[length(likert_rows) + 1L]] <- list(
+        col, as.integer(names(counts)[k]), as.integer(counts[[k]]), as.numeric(counts[[k]]) / length(obs)
+      )
+    }
   }
 
   # Respondent profile ("Gambaran responden", docs/06): counts and shares per category.
@@ -63,10 +120,15 @@ data_describe <- function(args) {
       frequencies = tbl_list(c("variable", "category", "n", "share"), freq_rows),
       descriptives = tbl_list(
         c("indicator", "n", "missing", "mean", "median", "min", "max", "sd", "excess_kurtosis",
-          "skewness", "cvm_p"),
+          "skewness", "cvm_p", "shapiro_p"),
         rows
       ),
       mardia = tbl_list(c("measure", "value", "statistic", "p"), mardia_rows),
+      mahalanobis = tbl_list(c("row", "d2", "p"), mahalanobis_rows),
+      indicator_correlations = tbl_matrix(cor_pearson),
+      indicator_correlations_spearman = tbl_matrix(cor_spearman),
+      indicator_correlations_polychoric = tbl_matrix(cor_polychoric),
+      likert_distribution = tbl_list(c("indicator", "value", "n", "share"), likert_rows),
       missing_summary = tbl_list(
         c("rows", "complete_rows", "missing_cells", "missing_share"),
         list(list(nrow(df), sum(complete), sum(is.na(df)), sum(is.na(df)) / (nrow(df) * ncol(df))))

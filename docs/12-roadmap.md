@@ -4,6 +4,9 @@ Opsi B (ADR-009): perhitungan via paket R, untuk pemakaian internal tim (ADR-010
 dengan target paritas dan cara pembuktiannya di ADR-030.
 Estimasi untuk 1–2 developer: **± 4,5–5 bulan sampai v1.0**, dengan rilis internal v0.5 di sekitar minggu ke-9 (ADR-029).
 
+> **Antrean aktif: [20-status-dan-workflow](20-status-dan-workflow.md).** Centang di bawah adalah riwayat, dan sebagian belum
+> sesuai spesifikasi penuh. Bila berbeda, ikuti docs/20.
+
 ## Fase 0 — Perencanaan & spike (± 2 minggu)
 - [x] Visi, arsitektur, spesifikasi (`docs/`)
 - [x] Acuan hasil: sumber gratis (ADR-008); engine: paket R (ADR-009); internal tim (ADR-010)
@@ -103,7 +106,7 @@ Estimasi untuk 1–2 developer: **± 4,5–5 bulan sampai v1.0**, dengan rilis i
 - [x] R portable (`scripts/build-r-portable.ps1`, ± 311 MB, hanya paket runtime), engine PyInstaller one-folder
   (`scripts/build-engine.ps1`, ± 160 MB), installer NSIS per-user + asosiasi `.semproj` (`scripts/build-installer.ps1`),
   cek pasca-build `scripts/check-packaged.py` (PLS lewat engine beku + R portable = angka SmartPLS 4)
-- [x] Uji installer otomatis di Windows Sandbox (`scripts/test-sandbox.ps1`, docs/11); [ ] dijalankan (fitur Sandbox perlu
+- [ ] Uji installer otomatis di Windows Sandbox (`scripts/test-sandbox.ps1` siap, docs/11; belum dijalankan karena fitur Sandbox perlu
   diaktifkan admin), checklist manual di laptop tim
 - [x] Cek `latest.json` saat start (`app.check_update`, ADR-026)
 
@@ -143,10 +146,11 @@ Estimasi untuk 1–2 developer: **± 4,5–5 bulan sampai v1.0**, dengan rilis i
 - [ ] Uji installer di Windows Sandbox (`scripts/test-sandbox.ps1`): fitur Sandbox perlu diaktifkan admin + restart
 - [ ] Uji instal di laptop tim tanpa R/Python + checklist manual docs/11
 - [ ] Code-signing (opsional untuk internal; tanpa itu SmartScreen memberi peringatan)
-- [ ] Fase 4 tersisa: export PDF, compare PLS vs CB / model A vs B, kalkulator ukuran sampel
+- [x] Fase 4: export PDF, compare PLS vs CB / model A vs B, kalkulator ukuran sampel (ADR-046)
+- [x] Audit 2026-11-22: integritas hasil, data hilang, koreksi CB-SEM (ADR-044/045)
 - [x] Autosave 2 menit + recovery saat start (ADR-025, ADR-040); i18n: dua blok `project` di id/en.json digabung (tombol Buka/Simpan tampil sebagai key)
 - [x] Panduan singkat internal + glosarium (docs/18), contoh proyek `examples/corporate-reputation.semproj` (`scripts/make-example.py`, dibuka di smoke)
-- [ ] Redesign UI/UX (docs/19): prototipe → token & komponen → kerangka → Hasil → Bab IV sebagai halaman naskah
+- [x] Redesign UI/UX (docs/19, ADR-042/043/046): prototipe → token & komponen → kerangka → Hasil → Bab IV sebagai halaman naskah
 - [ ] Fase 5 tersisa: uji pakai tim pada 2–3 proyek nyata
 - [x] Remote GitHub private `mgs28-mh/semora`, branch `main` (CI jalan saat push)
 ## Fase 2a — PLS inti + UI minimum (± 4 minggu)

@@ -35,8 +35,8 @@ Sudah ada: `engine.hello`, `engine.shutdown`, `data.import` (CSV/TXT/XLSX/XLS/SA
 | `data.describe` | job | deskriptif, normalitas, missing |
 | `data.transform` | sync | reverse code, compute, filter |
 | `model.validate` | sync | ModelSpec → errors/warnings |
-| `model.to_syntax` | sync | ModelSpec → syntax lavaan atau kode seminr (read-only) |
-| `model.from_syntax` | sync | **hanya lavaan** → ModelSpec (`input_mode: "syntax"`), lewat `lavParseModelString` (ADR-019) |
+| `model.to_lavaan` | sync | ModelSpec → syntax lavaan |
+| `model.from_lavaan` | sync | **hanya lavaan** → ModelSpec (subset aman `=~` dan `~` di Python; `lavParseModelString` menyusul di W4.7) |
 | `pls.run` | job | algoritma PLS |
 | `pls.bootstrap` | job | paling banyak 5 potongan, progress per potongan + perkiraan sisa waktu (ADR-013) |
 | `pls.predict` / `pls.cvpat` | job | |
@@ -44,9 +44,9 @@ Sudah ada: `engine.hello`, `engine.shutdown`, `data.import` (CSV/TXT/XLSX/XLS/SA
 | `pls.plsc` | job | |
 | `pls.mga` / `pls.micom` / `pls.redundancy` | job | v1 |
 | `pls.ipma` / `pls.nca` / `pls.gsca` / ... | job | v1.5+ |
-| `cbsem.run` | job | estimator sesuai settings |
-| `cbsem.bootstrap` | job | ordinary / Bollen-Stine |
-| `cbsem.invariance` | job | berjenjang + partial (v1) |
+| `cb.run` | job | estimator sesuai settings (termasuk `se = "bootstrap"` dan Bollen-Stine) |
+| `cb.bootstrap` | — | digabung ke `cb.run` (`se = "bootstrap"` / `bollen_stine`) |
+| `cb.invariance` | job | berjenjang Configural → Metric → Scalar |
 | `interpret.evaluate` | sync | Result + profil rule → status per sel |
 | `interpret.recommend` | job | what-if |
 | `narrative.generate` | sync | Result + hipotesis → dokumen terstruktur |

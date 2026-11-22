@@ -19,20 +19,7 @@ from docx.oxml.ns import qn
 from docx.shared import Pt
 
 from semora.export.format import format_num, format_pval
-
-# Tables in the order of the narrative; the first one present of each group is used.
-KEY_TABLES: list[tuple[str, ...]] = [
-    ("descriptives",),
-    ("outer_loadings",),
-    ("reliability",),
-    ("htmt",),
-    ("vif_inner",),
-    ("r_squared",),
-    ("f_squared",),
-    ("hypothesis_tests", "boot_path_coefficients", "path_coefficients"),
-    ("mediation_analysis",),
-    ("simple_slopes",),
-]
+from semora.result.report_tables import report_results, report_tables
 
 COLUMN_LABELS = {
     "indicator": "Indicator",
@@ -76,17 +63,32 @@ COLUMN_LABELS = {
     "excess_kurtosis": "Excess kurtosis",
     "skewness": "Skewness",
     "cvm_p": "CvM p",
+    "measure": "Measure",
+    "est": "Estimate",
+    "se": "SE",
+    "z": "z",
+    "std_all": "Standardized",
+    "cr": "CR (omega)",
+    "effect": "Effect",
 }
+SKIP_NOTE = {"cb_loadings"}  # its CI columns are not printed
 INTEGER_COLUMNS = {"n", "missing"}
 P_COLUMNS = {"p", "indirect_p", "direct_p", "cvm_p"}
 # Columns left out of the Word table (they are already in another column or the title).
-SKIP = {"hypothesis_tests": {"type"}, "mediation_analysis": {"from", "to"}}
+SKIP = {
+    "hypothesis_tests": {"type"},
+    "mediation_analysis": {"from", "to"},
+    "cb_loadings": {"z", "ci_lo", "ci_hi"},
+    "cb_paths": {"z"},
+    "cb_defined": {"z"},
+}
 
 TEXT = {
     "id": {
         "table": "Tabel",
         "note": "Catatan.",
         "ci": "CI = interval kepercayaan bootstrap persentil",
+        "cb_ci": "CI = interval kepercayaan 95% untuk estimasi tak terstandar.",
         "decision": {
             "supported": "Diterima",
             "not_supported": "Ditolak",
@@ -106,6 +108,7 @@ TEXT = {
         "table": "Table",
         "note": "Note.",
         "ci": "CI = percentile bootstrap confidence interval",
+        "cb_ci": "CI = 95% confidence interval of the unstandardized estimate.",
         "decision": {
             "supported": "Supported",
             "not_supported": "Not supported",
@@ -124,7 +127,8 @@ TEXT = {
 }
 
 _HEADING = re.compile(
-    r"^(\d+\.\s+\S.*|Analisis Moderasi|Moderation Analysis|Daftar Pustaka.*|Method References)$"
+    r"^(\d+\.\s+\S.*|Analisis Moderasi|Moderation Analysis|Daftar Pustaka.*"
+    r"|(CB-SEM )?Method References)$"
 )
 
 
@@ -252,25 +256,22 @@ def export_docx(
         else:
             doc.add_paragraph(line)
 
-    merged: dict[str, Any] = {}
+    results = report_results(results)
     boot_settings: dict[str, Any] = {}
     for res in results:
-        merged.update(res.get("tables", {}))
         if res.get("kind") == "pls.bootstrap":
             boot_settings = dict(res.get("settings", {}))
 
     number = 0
-    for group in KEY_TABLES:
-        name = next((n for n in group if isinstance(merged.get(n), dict)), None)
-        if name is None:
-            continue
-        tbl = merged[name]
+    for name, tbl, _result_id in report_tables(results):
         headers, rows = _table_content(name, tbl, lang, decimal_sep, apa_strict)
         if not headers or not rows:
             continue
         number += 1
         note = None
-        if "ci_lo" in tbl.get("columns", []):
+        if name in ("cb_paths", "cb_defined"):
+            note = str(lang["cb_ci"])
+        elif name not in SKIP_NOTE and "ci_lo" in tbl.get("columns", []):
             alpha = float(boot_settings.get("alpha", 0.05))
             tails = int(boot_settings.get("tails", 2))
             level = format_num((1 - (2 * alpha if tails == 1 else alpha)) * 100, 0)

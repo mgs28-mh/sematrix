@@ -24,3 +24,24 @@ def test_shared_update_check(tmp_path: Path) -> None:
 
     same = check_shared_update("0.2.0", latest)
     assert same["available"] is False
+
+
+def test_update_manifest_as_the_build_script_writes_it(tmp_path: Path) -> None:
+    """PowerShell 5.1 wrote a BOM, and the installer's name is under `file` (ADR-026)."""
+    import hashlib
+
+    installer = tmp_path / "SEMora-Setup-0.2.0.exe"
+    installer.write_bytes(b"fake-installer")
+    sha = hashlib.sha256(b"fake-installer").hexdigest()
+    latest = tmp_path / "latest.json"
+    payload = {"version": "0.2.0", "file": installer.name, "sha256": sha}
+    latest.write_text(json.dumps(payload), encoding="utf-8-sig")
+    res = check_shared_update("0.1.0", latest)
+    assert res["available"] is True
+    assert res["installer"] == installer.name
+    assert res["sha256_ok"] is True
+
+    latest.write_text(json.dumps({**payload, "sha256": "0" * 64}), encoding="utf-8")
+    bad = check_shared_update("0.1.0", latest)
+    assert bad["available"] is False
+    assert bad["sha256_ok"] is False

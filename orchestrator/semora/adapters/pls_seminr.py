@@ -39,6 +39,16 @@ def model_to_r(spec: ModelSpec, idmap: IdMap) -> dict[str, Any]:
             {"from": idmap.construct_id(p.source), "to": idmap.construct_id(p.target)}
             for p in spec.structural_paths()
         ],
+        **(
+            {
+                "covariances": [
+                    {"a": idmap.indicator_id(cov.a), "b": idmap.indicator_id(cov.b)}
+                    for cov in spec.covariances
+                ]
+            }
+            if spec.covariances
+            else {}
+        ),
         "moderations": [
             {
                 "iv": idmap.construct_id(m.iv),

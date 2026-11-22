@@ -54,3 +54,32 @@ test_that("htmt_draws reads the triangle that holds seminr's bootstrap HTMT", {
   expect_equal(htmt_draws(arr, "B", "A"), c(0.5, 0.6, 0.7))
   expect_equal(htmt_draws(arr, "A", "B"), c(0.5, 0.6, 0.7))
 })
+
+test_that("bootstrap_chunked is deterministic across 1, 2, and 3 cores (ADR-013)", {
+  set.seed(11)
+  n <- 40
+  x <- rnorm(n)
+  y <- 0.5 * x + rnorm(n)
+  data <- data.frame(
+    x1 = x + rnorm(n, sd = 0.5), x2 = x + rnorm(n, sd = 0.5),
+    y1 = y + rnorm(n, sd = 0.5), y2 = y + rnorm(n, sd = 0.5)
+  )
+  model <- list(
+    constructs = list(
+      list(id = "X", indicators = list("x1", "x2"), mode = "reflective"),
+      list(id = "Y", indicators = list("y1", "y2"), mode = "reflective")
+    ),
+    paths = list(list(from = "X", to = "Y"))
+  )
+  settings <- list(weighting = "path", max_iter = 3000, stop = 1e-7, missing = "mean_replacement")
+  quiet <- function(expr) {
+    utils::capture.output(r <- suppressMessages(expr))
+    r
+  }
+  fit <- quiet(estimate_seminr(data, model, settings))
+  b1 <- quiet(bootstrap_chunked(fit, 12L, 1234L, 2L, 6L, cores = 1L))
+  b2 <- quiet(bootstrap_chunked(fit, 12L, 1234L, 2L, 6L, cores = 2L))
+  b3 <- quiet(bootstrap_chunked(fit, 12L, 1234L, 2L, 6L, cores = 3L))
+  expect_identical(b2$arrays, b1$arrays)
+  expect_identical(b3$arrays, b1$arrays)
+})

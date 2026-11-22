@@ -9,12 +9,8 @@ import { DRAG_TYPE } from "./Canvas";
 export function IndicatorTray() {
   const { t } = useTranslation();
   const dataset = useStore((s) => s.dataset);
-  const dataPath = useStore((s) => s.dataPath);
   const constructs = useStore((s) => s.constructs);
   const selectedConstruct = useStore((s) => s.selectedConstruct);
-  const markers = useStore((s) => s.missingMarkers);
-  const setMarkers = useStore((s) => s.setMissingMarkers);
-  const importData = useStore((s) => s.importData);
   const addConstruct = useStore((s) => s.addConstruct);
   const addIndicators = useStore((s) => s.addIndicators);
   const selectConstruct = useStore((s) => s.selectConstruct);
@@ -99,13 +95,6 @@ export function IndicatorTray() {
             <dd className={missingCells > 0 ? "warn" : ""}>{missingCells}</dd>
           </div>
         </dl>
-        <label className="field">
-          <span>{t("data.missing_markers")}</span>
-          <span className="joined">
-            <input value={markers} onChange={(e) => setMarkers(e.target.value)} />
-            <button onClick={() => dataPath && void importData(dataPath)}>{t("data.reimport")}</button>
-          </span>
-        </label>
       </section>
 
       <section className="rail-block fill">
@@ -137,6 +126,7 @@ export function IndicatorTray() {
           <IconSearch className="search-icon" />
           <input
             type="search"
+            aria-label={t("tray.search")}
             placeholder={t("tray.search")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}

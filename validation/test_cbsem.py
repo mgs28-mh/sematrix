@@ -42,7 +42,8 @@ def test_cb_sem_and_auto_mediation(worker: RWorker, corp_rep: pd.DataFrame, tmp_
         "cb_residuals",
     ):
         assert name in res["tables"]
-    assert len(res["tables"]["cb_defined"]["data"]) == 1
+    effects = [row[1] for row in res["tables"]["cb_defined"]["data"]]
+    assert effects == ["indirect", "total"]  # ADR-028: both are generated
 
 
 def test_cb_invariance_configural_metric_scalar(

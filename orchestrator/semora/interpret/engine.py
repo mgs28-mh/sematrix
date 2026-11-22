@@ -8,9 +8,35 @@ from typing import Any
 
 import yaml
 
+from semora.result.catalog import load_catalog
 from semora.result.modes import construct_modes
 
 _RULES_DIR = Path(__file__).parent / "rules"
+
+
+def validate_profile_file(path: Path) -> list[str]:
+    """Validate a custom YAML rule profile against the installed table catalog (W5.2)."""
+    errors: list[str] = []
+    if not path.is_file():
+        return [f"Profile file not found: {path}"]
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except Exception as exc:  # noqa: BLE001
+        return [f"YAML parse error: {exc}"]
+    if not isinstance(data, dict) or not isinstance(data.get("rules"), list):
+        return ["Profile must be a mapping with a `rules` list"]
+    catalog = load_catalog()
+    for idx, rule in enumerate(data["rules"]):
+        if not isinstance(rule, dict):
+            errors.append(f"Rule #{idx + 1} is not a mapping")
+            continue
+        for req in ("id", "table", "column", "levels"):
+            if req not in rule:
+                errors.append(f"Rule #{idx + 1} missing required field `{req}`")
+        tbl = rule.get("table")
+        if isinstance(tbl, str) and tbl not in catalog:
+            errors.append(f"Rule `{rule.get('id', idx + 1)}` references unknown table `{tbl}`")
+    return errors
 
 
 def load_profile(name: str = "hair2022") -> dict[str, Any]:
@@ -44,6 +70,22 @@ def _eval_value(value: float, levels: list[dict[str, Any]]) -> dict[str, Any] | 
     return None
 
 
+def level_for(value: float, levels: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The level a value falls in; the narrative uses it so text and marks cannot disagree."""
+    return _eval_value(value, levels)
+
+
+def _with_plsc(rules: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Every PLS rule also reads the `plsc_` copy of its table (ADR-035)."""
+    catalog = load_catalog()
+    copies = [
+        {**rule, "table": f"plsc_{rule['table']}"}
+        for rule in rules
+        if f"plsc_{rule['table']}" in catalog
+    ]
+    return [*rules, *copies]
+
+
 def evaluate_result(result: dict[str, Any], profile_name: str = "hair2022") -> dict[str, Any]:
     """Evaluate every matching cell/row of an AnalysisResult against structured YAML rules."""
     profile = load_profile(profile_name)
@@ -52,12 +94,19 @@ def evaluate_result(result: dict[str, Any], profile_name: str = "hair2022") -> d
     by_table: dict[str, list[dict[str, Any]]] = {}
     counts = {"pass": 0, "warn": 0, "fail": 0}
 
-    for rule in profile["rules"]:
+    for rule in _with_plsc(profile["rules"]):
         table_name = str(rule["table"])
         table = tables.get(table_name)
         if not isinstance(table, dict):
             continue
         levels = list(rule.get("levels", []))
+        if rule.get("use_alpha"):
+            alpha = float((result.get("settings") or {}).get("alpha", 0.05))
+            levels = [
+                {**level, "max_exclusive": alpha} if "max_exclusive" in level else level
+                for level in levels
+            ]
+            rule = {**rule, "threshold": f"< {alpha:g}"}
         # Descriptive rules (effect sizes, significance) mark cells but are not quality checks:
         # they stay out of the pass/warn/fail summary.
         descriptive = bool(rule.get("descriptive", False))

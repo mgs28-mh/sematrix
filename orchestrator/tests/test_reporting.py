@@ -23,6 +23,7 @@ from semora.interpret.engine import evaluate_result, load_profile
 from semora.narrative.generator import generate_narrative
 from semora.project import open_project
 from semora.result.catalog import load_catalog
+from semora.result.report_tables import KEY_TABLES
 
 NARRATIVE_TABLES = [
     "outer_loadings",
@@ -61,7 +62,7 @@ def test_narrative_tables_exist_in_catalog(table: str) -> None:
 
 
 def test_docx_key_tables_exist_in_catalog() -> None:
-    for group in docx_export.KEY_TABLES:
+    for group in KEY_TABLES:
         for name in group:
             assert name in load_catalog(), f"docx export reads unknown table {name}"
 

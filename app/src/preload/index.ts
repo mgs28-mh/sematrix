@@ -28,6 +28,23 @@ const bridge: SemoraBridge = {
       ipcRenderer.removeListener("app:open-project", handler);
     };
   },
+  setDocumentState: (state) => ipcRenderer.send("document:state", state),
+  onCloseRequest: (listener) => {
+    const handler = () => listener();
+    ipcRenderer.on("app:close-request", handler);
+    return () => {
+      ipcRenderer.removeListener("app:close-request", handler);
+    };
+  },
+  confirmClose: () => ipcRenderer.send("app:confirm-close"),
+  onEngineExit: (listener) => {
+    const handler = () => listener();
+    ipcRenderer.on("engine:exit", handler);
+    return () => {
+      ipcRenderer.removeListener("engine:exit", handler);
+    };
+  },
+  restartEngine: () => ipcRenderer.invoke("engine:restart") as Promise<void>,
   openDataFile: () => ipcRenderer.invoke("dialog:open-data") as Promise<string | null>,
   openProjectFile: () => ipcRenderer.invoke("dialog:open-project") as Promise<string | null>,
   saveProjectFile: (defaultName?: string) =>
@@ -36,6 +53,9 @@ const bridge: SemoraBridge = {
     ipcRenderer.invoke("dialog:save-docx", defaultName) as Promise<string | null>,
   saveXlsxFile: (defaultName?: string) =>
     ipcRenderer.invoke("dialog:save-xlsx", defaultName) as Promise<string | null>,
+  savePdfFile: (defaultName: string) =>
+    ipcRenderer.invoke("dialog:save-pdf", defaultName) as Promise<string | null>,
+  examplePath: () => ipcRenderer.invoke("app:example-path") as Promise<string | null>,
   saveDiagnosticsFile: () => ipcRenderer.invoke("dialog:save-diagnostics") as Promise<string | null>,
   saveExportFile: (options) => ipcRenderer.invoke("dialog:save-export", options) as Promise<string | null>,
 };

@@ -4,6 +4,7 @@ import { App } from "./App";
 import "./i18n";
 import { useStore } from "./store";
 import "./styles.css";
+import "./workflow.css";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("root element missing");
@@ -60,9 +61,8 @@ window.__semoraSmoke = async (dataPath: string, examplePath = "") => {
   const nodesOnCanvas = document.querySelectorAll(".react-flow__node").length;
   if (!edgeLabels.some((label) => label.startsWith("0.504 ("))) {
     const box = document.querySelector(".react-flow")?.getBoundingClientRect();
-    const overlaySources = Object.values(store().resultRevisions).join(",");
     throw new Error(
-      `canvas: path label missing, got ${JSON.stringify(edgeLabels)}; edges=${document.querySelectorAll(".react-flow__edge").length} nodes=${nodesOnCanvas} box=${box?.width}x${box?.height} rev=${store().modelRevision} resultRevs=${overlaySources}`,
+      `canvas: path label missing, got ${JSON.stringify(edgeLabels)}; edges=${document.querySelectorAll(".react-flow__edge").length} nodes=${nodesOnCanvas} box=${box?.width}x${box?.height} results=${store().results.length}`,
     );
   }
   if (!r2OnCanvas.includes("0.562"))
@@ -108,6 +108,13 @@ window.__semoraSmoke = async (dataPath: string, examplePath = "") => {
   await store().exportDocx("Smoke test");
   if (store().notice !== "narrative.exported")
     throw new Error(`export.docx failed: ${store().error?.message ?? store().notice}`);
+  store().setView("narrative");
+  await pause(800);
+  await store().exportPdf();
+  if (store().notice !== "narrative.exported_pdf")
+    throw new Error(`export pdf failed: ${store().error?.code ?? store().notice}`);
+  store().setView("results");
+  await pause(300);
   await store().exportXlsx();
   if (store().notice !== "results.exported_xlsx")
     throw new Error(`export.xlsx failed: ${store().error?.message ?? store().notice}`);

@@ -4,8 +4,9 @@ import path from "node:path";
 import { BrowserWindow, Menu, app, dialog, ipcMain, nativeTheme, session } from "electron";
 import { engineLaunch } from "./engine";
 import { RotatingLog } from "./log";
+import { CloseGuard } from "./closeGuard";
 import { Sidecar } from "./sidecar";
-import type { MenuCommand, MenuState } from "../shared/rpc-types";
+import type { DocumentState, MenuCommand, MenuState } from "../shared/rpc-types";
 
 const devUrl = process.env.SEMORA_DEV_URL;
 const smoke = process.env.SEMORA_SMOKE === "1";
@@ -16,7 +17,8 @@ const devCache = path.join(repoRoot, ".cache");
 // git-ignored), so nothing accumulates on drive C. The installed app uses %APPDATA%\SEMora and
 // %LOCALAPPDATA%\SEMora\tmp (docs/13).
 if (!app.isPackaged) {
-  app.setPath("userData", path.join(devCache, "userdata"));
+  // The smoke test switches theme and writes storage: it gets its own profile.
+  app.setPath("userData", path.join(devCache, smoke ? "userdata-smoke" : "userdata"));
 }
 // ADR-027: %APPDATA%\SEMora\logs when installed, <repo>\.cache\logs in development.
 const logDir = app.isPackaged
@@ -32,6 +34,7 @@ process.on("uncaughtException", (error) =>
   mainLog.write("error", `uncaught: ${error.stack ?? error.message}`),
 );
 let window: BrowserWindow | null = null;
+const closeGuard = new CloseGuard();
 
 /** A .semproj given on the command line (double-click via the NSIS file association). */
 function projectFromArgv(argv: string[]): string | null {
@@ -96,6 +99,20 @@ function registerIpc(): void {
     window?.setBackgroundColor(BENCH[state.theme]);
     Menu.setApplicationMenu(buildAppMenu(state));
   });
+  ipcMain.on("document:state", (_event, state: DocumentState) => {
+    closeGuard.update(state);
+    if (!window) return;
+    const name = typeof state.name === "string" ? state.name : "";
+    window.setTitle([state.dirty ? "*" : "", name, name ? " - " : "", "SEMora"].join(""));
+  });
+  ipcMain.on("app:confirm-close", () => {
+    closeGuard.allow();
+    window?.close();
+  });
+  ipcMain.handle("engine:restart", async () => {
+    await sidecar.stop();
+    sidecar.start();
+  });
   ipcMain.handle("rpc:call", (_event, method: unknown, params: unknown) => {
     if (typeof method !== "string") throw new Error("method must be a string");
     return sidecar.call(method, (params ?? {}) as Record<string, unknown>);
@@ -110,7 +127,7 @@ function registerIpc(): void {
     if (!window) return null;
     const picked = await dialog.showOpenDialog(window, {
       properties: ["openFile"],
-      filters: [{ name: "Data (CSV, Excel, SPSS)", extensions: ["csv", "txt", "xlsx", "xls", "sav"] }],
+      filters: [{ name: "Data (CSV, Excel, SPSS)", extensions: ["csv", "txt", "xlsx", "sav"] }],
     });
     return picked.canceled ? null : (picked.filePaths[0] ?? null);
   });
@@ -138,6 +155,32 @@ function registerIpc(): void {
   ipcMain.handle("dialog:save-docx", (_event, defaultName?: string) =>
     pickSavePath(defaultName || "bab4-semora.docx", [{ name: "Word Document", extensions: ["docx"] }]),
   );
+  ipcMain.handle("app:example-path", () => {
+    const file = path.join(
+      app.isPackaged ? process.resourcesPath : repoRoot,
+      "examples",
+      "corporate-reputation.semproj",
+    );
+    return existsSync(file) ? file : null;
+  });
+  // Chapter IV as PDF: print what is on screen; the print rules keep only the manuscript.
+  ipcMain.handle("dialog:save-pdf", async (_event, defaultName: string) => {
+    if (!window) return null;
+    const target = await pickSavePath(defaultName, [{ name: "PDF", extensions: ["pdf"] }]);
+    if (!target) return null;
+    try {
+      const pdf = await window.webContents.printToPDF({
+        pageSize: "A4",
+        preferCSSPageSize: true,
+        printBackground: false,
+      });
+      writeFileSync(target, pdf);
+      return target;
+    } catch (error) {
+      mainLog.write("error", `pdf export: ${error instanceof Error ? error.message : String(error)}`);
+      return "failed";
+    }
+  });
   ipcMain.handle("dialog:save-diagnostics", async () => {
     if (!window) return null;
     const stamp = new Date().toISOString().slice(0, 10);
@@ -171,6 +214,9 @@ function registerIpc(): void {
       return picked.filePath;
     },
   );
+  sidecar.onUnexpectedExit(() => {
+    if (window && !window.isDestroyed()) window.webContents.send("engine:exit");
+  });
   sidecar.onNotification((notification) => {
     window?.webContents.send("rpc:notification", notification);
   });
@@ -262,6 +308,7 @@ const DEFAULT_MENU_STATE: MenuState = {
     zoom_in: "Zoom in",
     zoom_out: "Zoom out",
     fullscreen: "Full screen",
+    sample_size: "Sample size calculator…",
     diagnostics: "Diagnostic package…",
     about: "About SEMora",
   },
@@ -422,6 +469,7 @@ function buildAppMenu(state: MenuState): Menu {
     {
       label: "Help",
       submenu: [
+        { label: l.sample_size, enabled: ready, click: send("sample-size") },
         { label: l.diagnostics, enabled: ready, click: send("diagnostics") },
         { type: "separator" },
         { label: l.about, click: send("about") },
@@ -459,6 +507,16 @@ if (!app.requestSingleInstanceLock()) {
     sidecar.start();
     registerIpc();
     window = createWindow();
+    window.on("page-title-updated", (event) => event.preventDefault());
+    window.on("close", (event) => {
+      if (smoke || !closeGuard.mustAsk()) return;
+      event.preventDefault();
+      window?.webContents.send("app:close-request");
+    });
+    // A dead renderer cannot answer; the snapshot is offered at the next start.
+    window.webContents.on("render-process-gone", () => closeGuard.allow());
+    window.on("unresponsive", () => closeGuard.allow());
+    window.on("responsive", () => closeGuard.revoke());
     window.on("closed", () => {
       window = null;
     });
@@ -471,6 +529,12 @@ if (!app.requestSingleInstanceLock()) {
   let stopping = false;
   app.on("before-quit", (event) => {
     if (stopping) return;
+    // File > Quit arrives here before the window is asked to close.
+    if (!smoke && window && closeGuard.mustAsk()) {
+      event.preventDefault();
+      window.close();
+      return;
+    }
     stopping = true;
     event.preventDefault();
     void sidecar.stop().finally(() => app.quit());
