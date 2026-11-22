@@ -7,7 +7,16 @@ import { AppDialog } from "../components/AppDialog";
 import { IconPlay } from "../components/Icons";
 import { useCurrentResults } from "../hooks";
 import { KIND_NAME } from "../lib/kinds";
-import { toModelSpec } from "../lib/model";
+import { variantModel } from "../lib/model";
+import {
+  type CbForm,
+  canChooseOrdered,
+  cbSettings,
+  effectiveMissing,
+  isOrdered,
+  missingOptions,
+  partialChoices,
+} from "../lib/runSettings";
 import { useStore } from "../store";
 import { ANALYSES, type Field, blocker } from "./run/analyses";
 import { type Groups, GroupPicker } from "./run/GroupPicker";
@@ -24,9 +33,12 @@ const DEFAULTS = {
   seed: 1234,
   folds: 10,
   reps: 10,
-  cbEstimator: "ML" as "ML" | "MLR" | "MLM" | "GLS" | "ULS" | "WLS" | "DWLS" | "WLSMV",
-  cbMissing: "fiml" as "fiml" | "listwise" | "pairwise",
-  cbMimic: "lavaan" as "lavaan" | "Mplus" | "EQS",
+  cbEstimator: "ML" as CbForm["estimator"],
+  cbMissing: "fiml" as CbForm["missing"],
+  cbMimic: "lavaan" as CbForm["mimic"],
+  cbInformation: "default" as CbForm["information"],
+  cbOrdered: false,
+  cbPartial: [] as string[],
   cbStdLv: false,
   cbBootCiType: "perc" as "perc" | "bca.simple",
   cbBootstrapCi: false,
@@ -53,6 +65,17 @@ const DESCRIPTION: Record<string, string> = {
   "cb.compare": "run.cb_compare_desc",
 };
 
+/** The built-in settings with the team profile's on top (the engine validated them). */
+function teamDefaults(saved: Record<string, number | string> | undefined): Settings {
+  const { cb_nboot: cbNboot, max_iter: maxIter, ...rest } = saved ?? {};
+  return {
+    ...DEFAULTS,
+    ...(rest as Partial<Settings>),
+    ...(typeof cbNboot === "number" ? { cbNboot } : {}),
+    ...(typeof maxIter === "number" ? { maxIter } : {}),
+  };
+}
+
 const within = (value: number, min: number, max: number) =>
   Number.isInteger(value) && value >= min && value <= max;
 
@@ -73,13 +96,21 @@ export function RunMenu({ prominent = true }: { prominent?: boolean }) {
 
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<JobKind>("pls.run");
-  const [v, setV] = useState<Settings>(DEFAULTS);
+  const team = useStore((s) => s.profile?.profile.defaults);
+  const columnRoles = useStore((s) => s.columnRoles);
+  // Until something is changed here, the dialog follows the team profile, and a saved profile
+  // replaces what was changed under the previous one.
+  const [edit, setEdited] = useState<{ team: typeof team; value: Settings } | null>(null);
+  const v = edit && edit.team === team ? edit.value : teamDefaults(team);
   const [groups, setGroups] = useState<Groups>({ variable: "", levels: [] });
   const [redConstruct, setRedConstruct] = useState("");
   const [redItem, setRedItem] = useState("");
   const [otherVariant, setOtherVariant] = useState("");
   const change = <K extends keyof Settings>(key: K, value: Settings[K]) =>
-    setV((now) => ({ ...now, [key]: value }));
+    setEdited((now) => ({
+      team,
+      value: { ...(now && now.team === team ? now.value : teamDefaults(team)), [key]: value },
+    }));
 
   const context = {
     hasData: dataset !== null,
@@ -100,6 +131,26 @@ export function RunMenu({ prominent = true }: { prominent?: boolean }) {
   // Invariance needs two or more groups; the MGA test also works on every pair.
   const groupsReady = groups.levels.length >= 2 && columns.has(groups.variable);
 
+  const cbForm: CbForm = {
+    estimator: v.cbEstimator,
+    missing: v.cbMissing,
+    mimic: v.cbMimic,
+    information: v.cbInformation,
+    stdLv: v.cbStdLv,
+    ordered: v.cbOrdered,
+    bootstrapCi: v.cbBootstrapCi,
+    bollen: v.cbBollen,
+    bootCiType: v.cbBootCiType,
+    nboot: v.cbNboot,
+    seed: v.seed,
+  };
+  const ordinal = isOrdered(cbForm);
+  const freeable = partialChoices(constructs, v.cbStdLv, ordinal);
+  const freed = v.cbPartial.filter((entry) => freeable.includes(entry));
+  const items = constructs.flatMap((c) => c.indicators);
+  const suggestOrdinal =
+    !ordinal && items.length > 0 && items.every((name) => columnRoles[name]?.kind === "ordinal");
+
   const blockKey = blocker(kind, context);
   const issue = validation?.errors[0];
   const blockText = blockKey
@@ -117,7 +168,11 @@ export function RunMenu({ prominent = true }: { prominent?: boolean }) {
     incomplete = "run.bad_nboot";
   else if (has("predict") && (!within(v.folds, 2, 100) || !within(v.reps, 1, 100)))
     incomplete = "run.bad_folds";
-  else if (has("seed") && !within(v.seed, 0, 2000000000)) incomplete = "run.bad_seed";
+  else if (
+    (has("seed") || (has("cbBootstrap") && (v.cbBootstrapCi || v.cbBollen))) &&
+    !within(v.seed, 0, 2000000000)
+  )
+    incomplete = "run.bad_seed";
   else if (has("algorithm") && !within(v.maxIter, 1, 100000)) incomplete = "run.bad_iterations";
 
   function settings(): Record<string, unknown> {
@@ -131,32 +186,10 @@ export function RunMenu({ prominent = true }: { prominent?: boolean }) {
     if (has("groups")) out.groups = groups;
     if (has("redundancy") && redTarget)
       out.pairs = [{ construct: redTarget.id, indicators: redTarget.indicators, global_item: redItem }];
-    if (has("compareModel") && other)
-      out.model2 = toModelSpec(other.constructs, other.paths, other.moderations ?? []);
+    if (has("compareModel") && other) out.model2 = variantModel(other);
     if (has("cb")) {
-      const ml = v.cbEstimator === "ML";
-      const robustEst = v.cbEstimator === "MLR" || v.cbEstimator === "MLM" || v.cbEstimator === "WLSMV";
-      const resample = has("cbBootstrap") && ml;
-      const mlLike = v.cbEstimator === "ML" || v.cbEstimator === "MLR";
-      const missing =
-        v.cbMissing === "fiml" && !mlLike
-          ? "listwise"
-          : v.cbMissing === "pairwise" &&
-              (v.cbEstimator === "ML" || v.cbEstimator === "MLR" || v.cbEstimator === "MLM")
-            ? "listwise"
-            : v.cbMissing;
-      Object.assign(out, {
-        estimator: v.cbEstimator,
-        ordered: v.cbEstimator === "WLSMV",
-        missing,
-        mimic: v.cbMimic,
-        std_lv: v.cbStdLv,
-        boot_ci_type: v.cbBootCiType,
-        se: robustEst ? "robust" : resample && v.cbBootstrapCi ? "bootstrap" : "standard",
-        bollen_stine: resample && v.cbBollen,
-        bootstrap: v.cbNboot,
-        seed: v.seed,
-      });
+      Object.assign(out, cbSettings(cbForm, has("cbBootstrap")));
+      if (has("partial")) out.group_partial = freed;
     }
     return out;
   }
@@ -370,19 +403,31 @@ export function RunMenu({ prominent = true }: { prominent?: boolean }) {
                       <option value="WLSMV">WLSMV (ordinal)</option>
                     </select>
                   </label>
+                  {canChooseOrdered(v.cbEstimator) && (
+                    <label className="check">
+                      <input
+                        type="checkbox"
+                        checked={v.cbOrdered}
+                        onChange={(e) => change("cbOrdered", e.target.checked)}
+                      />
+                      <span>{t("run.cb_ordered")}</span>
+                    </label>
+                  )}
+                  {suggestOrdinal && <p className="quiet">{t("run.cb_ordinal_hint")}</p>}
+                  {kind === "cb.run" && moderations.length > 0 && (
+                    <p className="quiet">{t("run.cb_interaction_hint")}</p>
+                  )}
                   <label className="setting">
                     <span>{t("run.missing")}</span>
                     <select
-                      value={v.cbMissing}
+                      value={effectiveMissing(v.cbEstimator, v.cbMissing)}
                       onChange={(e) => change("cbMissing", e.target.value as Settings["cbMissing"])}
                     >
-                      {(v.cbEstimator === "ML" || v.cbEstimator === "MLR") && (
-                        <option value="fiml">{t("run.missing_fiml")}</option>
-                      )}
-                      <option value="listwise">{t("run.missing_listwise")}</option>
-                      {v.cbEstimator !== "ML" && v.cbEstimator !== "MLR" && v.cbEstimator !== "MLM" && (
-                        <option value="pairwise">{t("run.missing_pairwise")}</option>
-                      )}
+                      {missingOptions(v.cbEstimator).map((option) => (
+                        <option key={option} value={option}>
+                          {t(`run.missing_${option}`)}
+                        </option>
+                      ))}
                     </select>
                   </label>
                   <label className="setting">
@@ -404,6 +449,51 @@ export function RunMenu({ prominent = true }: { prominent?: boolean }) {
                     />
                     <span>{t("run.cb_std_lv")}</span>
                   </label>
+                  <label className="setting">
+                    <span>{t("run.cb_information")}</span>
+                    <select
+                      value={v.cbInformation}
+                      onChange={(e) => change("cbInformation", e.target.value as Settings["cbInformation"])}
+                    >
+                      {(["default", "expected", "observed"] as const).map((option) => (
+                        <option key={option} value={option}>
+                          {t(`run.information_${option}`)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {has("partial") && freeable.length > 0 && (
+                    <details className="setting-more">
+                      <summary>{t("run.partial_heading", { count: freed.length })}</summary>
+                      <p className="quiet">{t("run.partial_hint")}</p>
+                      <ul className="level-list" aria-label={t("run.partial_list")}>
+                        {freeable.map((entry) => (
+                          <li key={entry}>
+                            <label className="check">
+                              <input
+                                type="checkbox"
+                                checked={freed.includes(entry)}
+                                onChange={(e) =>
+                                  change(
+                                    "cbPartial",
+                                    e.target.checked ? [...freed, entry] : freed.filter((x) => x !== entry),
+                                  )
+                                }
+                              />
+                              <span>
+                                {entry.endsWith(" ~ 1")
+                                  ? t("run.partial_intercept", { item: entry.slice(0, -4) })
+                                  : t("run.partial_loading", {
+                                      construct: entry.split(" =~ ")[0],
+                                      item: entry.split(" =~ ")[1],
+                                    })}
+                              </span>
+                            </label>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
                   {has("cbBootstrap") && v.cbEstimator === "ML" && (
                     <>
                       <label className="check">
@@ -519,7 +609,7 @@ export function RunMenu({ prominent = true }: { prominent?: boolean }) {
                 </details>
               )}
 
-              <button type="button" className="link-button" onClick={() => setV(DEFAULTS)}>
+              <button type="button" className="link-button" onClick={() => setEdited(null)}>
                 {t("run.reset_defaults")}
               </button>
             </div>

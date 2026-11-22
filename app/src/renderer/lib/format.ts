@@ -6,12 +6,6 @@ import type { Cell } from "../../shared/rpc-types";
 
 export const DEFAULT_DECIMALS = 3;
 
-let decimalSeparator: "." | "," = ".";
-
-export function setNumberLocale(locale: "en" | "id"): void {
-  decimalSeparator = locale === "id" ? "," : ".";
-}
-
 /** Number of decimals asked for by a catalog pattern such as "0.000" or "0". */
 export function decimalsOf(pattern: string | undefined, fallback = DEFAULT_DECIMALS): number {
   if (!pattern) return fallback;
@@ -24,7 +18,7 @@ export function formatNumber(value: number, decimals = DEFAULT_DECIMALS): string
   if (!Number.isFinite(value)) return "";
   const text = value.toFixed(decimals);
   const clean = Number(text) === 0 ? text.replace("-", "") : text;
-  return decimalSeparator === "," ? clean.replace(".", ",") : clean;
+  return clean;
 }
 
 /**
@@ -38,6 +32,11 @@ export function formatCell(value: Cell | undefined, pattern?: string, decimals?:
   const wanted = decimalsOf(pattern);
   if (wanted === 0) return String(value);
   return formatNumber(value, decimals ?? wanted);
+}
+
+/** A p value in the manuscript's APA style: "< 0.001" below that, as export/format.py. */
+export function formatApaP(value: number): string {
+  return value < 0.001 ? "< 0.001" : formatNumber(value);
 }
 
 /** Share as a percent label, up to 2 decimals without trailing zeros (0.025 -> "2.5%"). */

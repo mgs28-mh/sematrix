@@ -1,0 +1,65 @@
+{
+  "source": {
+    "title": "Hair, Hult, Ringle & Sarstedt (2022), A Primer on PLS-SEM, 3rd ed., case study PDFs published by SmartPLS (SmartPLS 4)",
+    "urls": [
+      "https://www.smartpls.com/primer-book-case-studies/primer_3e_chap5_case_new.pdf",
+      "https://www.smartpls.com/primer-book-case-studies/primer_3e_chap6_case_new.pdf"
+    ],
+    "retrieved": "2026-11-22",
+    "how": "Typed from the rendered pages. Corporate Reputation, n = 344, mean replacement.",
+    "printed_decimals": 3
+  },
+  "vif_inner": {
+    "where": "Chapter 6 case, p. 4, Exhibit A6.2",
+    "cells": [
+      ["ATTR", "COMP", 2.122],
+      ["ATTR", "LIKE", 2.122],
+      ["COMP", "CUSA", 1.686],
+      ["COMP", "CUSL", 1.716],
+      ["CSOR", "COMP", 2.083],
+      ["CSOR", "LIKE", 2.083],
+      ["CUSA", "CUSL", 1.412],
+      ["LIKE", "CUSA", 1.686],
+      ["LIKE", "CUSL", 1.954],
+      ["PERF", "COMP", 2.889],
+      ["PERF", "LIKE", 2.889],
+      ["QUAL", "COMP", 3.487],
+      ["QUAL", "LIKE", 3.487]
+    ]
+  },
+  "effects_total": {
+    "where": "Chapter 6 case, p. 4, Exhibit A6.3",
+    "cells": [
+      ["ATTR", "COMP", 0.086],
+      ["ATTR", "CUSA", 0.085],
+      ["ATTR", "CUSL", 0.101],
+      ["ATTR", "LIKE", 0.167],
+      ["COMP", "CUSA", 0.146],
+      ["COMP", "CUSL", 0.079],
+      ["CSOR", "COMP", 0.059],
+      ["CSOR", "CUSA", 0.086],
+      ["CSOR", "CUSL", 0.105],
+      ["CSOR", "LIKE", 0.178],
+      ["CUSA", "CUSL", 0.505],
+      ["LIKE", "CUSA", 0.436],
+      ["LIKE", "CUSL", 0.564],
+      ["PERF", "COMP", 0.295],
+      ["PERF", "CUSA", 0.094],
+      ["PERF", "CUSL", 0.089],
+      ["PERF", "LIKE", 0.117],
+      ["QUAL", "COMP", 0.43],
+      ["QUAL", "CUSA", 0.228],
+      ["QUAL", "CUSL", 0.248],
+      ["QUAL", "LIKE", 0.38]
+    ]
+  },
+  "redundancy": {
+    "where": "Chapter 5 case, p. 13, Exhibit A5.9; the paths again in the text of p. 14",
+    "cells": [
+      { "construct": "ATTR", "items": 3, "global_item": "attr_global", "path": 0.874, "r2": 0.764 },
+      { "construct": "CSOR", "items": 5, "global_item": "csor_global", "path": 0.857, "r2": 0.735 },
+      { "construct": "PERF", "items": 5, "global_item": "perf_global", "path": 0.811, "r2": 0.657 },
+      { "construct": "QUAL", "items": 8, "global_item": "qual_global", "path": 0.805, "r2": 0.648 }
+    ]
+  }
+}

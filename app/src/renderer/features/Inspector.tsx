@@ -8,6 +8,7 @@ import { formatNumber } from "../lib/format";
 import { interactionTerm } from "../lib/model";
 import { AddPathForm } from "./AddPathForm";
 import { HypothesesEditor } from "./HypothesesEditor";
+import { SyntaxButton } from "./SyntaxDialog";
 import { buildOverlay, isSignificant, pathKey } from "../lib/overlay";
 import { useCurrentResults } from "../hooks";
 import { useStore } from "../store";
@@ -288,7 +289,7 @@ function ErrorCovariances() {
     (c) => (c.a === first && c.b === second) || (c.a === second && c.b === first),
   );
   return (
-    <div className="rail-sub">
+    <div className="add-path covariances">
       <h3>{t("inspector.covariances")}</h3>
       {covariances.length > 0 && (
         <ul className="rows">
@@ -303,7 +304,7 @@ function ErrorCovariances() {
                 aria-label={`${t("inspector.remove")} ${cov.a} ${cov.b}`}
                 onClick={() => void removeCovariance(cov.a, cov.b)}
               >
-                ×
+                <IconX />
               </button>
             </li>
           ))}
@@ -354,6 +355,7 @@ function ModelSummary() {
       <section className="rail-block">
         <h2>{t("inspector.model")}</h2>
         <p className="quiet">{t("inspector.empty")}</p>
+        <SyntaxButton />
       </section>
     );
   }
@@ -380,6 +382,7 @@ function ModelSummary() {
       <p className="quiet">{t("inspector.paths_count", { count: paths.length })}</p>
       <AddPathForm />
       <ErrorCovariances />
+      <SyntaxButton />
       <HypothesesEditor />
       <button onClick={() => void clear()}>{t("inspector.clear")}</button>
     </section>

@@ -645,3 +645,241 @@ button.panel-tab {
     font-size: 7.5pt;
   }
 }
+
+/* The canvas toolbar is one row at every width: its labels give way to the space it has. */
+.canvas {
+  container-type: inline-size;
+}
+
+.canvas .toolbar {
+  flex-wrap: nowrap;
+}
+
+.canvas .toolbar > * {
+  flex-shrink: 0;
+}
+
+.canvas .toolbar > .grow {
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+@container (max-width: 980px) {
+  .toolbar .tight-label {
+    display: none;
+  }
+}
+
+@container (max-width: 740px) {
+  .toolbar .narrow-label,
+  .toolbar .show-results span,
+  .toolbar .sep,
+  .toolbar .export-pick svg {
+    display: none;
+  }
+
+  .canvas .toolbar {
+    gap: 3px;
+    padding-inline: 6px;
+  }
+}
+
+/* A 1000 px window with both panels open leaves about 480 px. */
+@container (max-width: 540px) {
+  .canvas .toolbar {
+    gap: 1px;
+    padding-inline: 4px;
+  }
+
+  .canvas .toolbar button {
+    padding-inline: 4px;
+  }
+
+  .canvas .toolbar .export-pick select {
+    width: 68px;
+  }
+}
+
+.react-flow__edge.covariance-edge .react-flow__edge-path {
+  fill: none;
+  stroke: var(--graphite);
+}
+
+/* Inspector: error covariances and the lavaan syntax door. */
+.covariances .inline-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+}
+
+.covariances .inline-form button {
+  grid-column: 1 / -1;
+}
+
+.syntax-open {
+  margin: 8px 0 12px;
+}
+
+textarea.syntax-input {
+  width: 100%;
+  min-height: 160px;
+  resize: vertical;
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+}
+
+/* Import preview. */
+.columns-scroll {
+  max-height: min(380px, calc(100vh - 330px));
+  overflow: auto;
+  border: 1px solid var(--rule);
+}
+
+.columns-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.columns-table th,
+.columns-table td {
+  padding: 3px 8px;
+  border-bottom: 1px solid var(--rule-soft);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.columns-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  border-bottom-color: var(--rule);
+}
+
+.columns-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.columns-table select {
+  max-width: 124px;
+}
+
+.columns-table td.columns-sample {
+  white-space: normal;
+  color: var(--graphite);
+}
+
+.profile-form {
+  max-height: min(440px, calc(100vh - 300px));
+  overflow: auto;
+  padding: 2px;
+}
+
+.profile-tools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 14px;
+}
+
+.glossary {
+  height: min(400px, calc(100vh - 280px));
+  margin: 0;
+  overflow: auto;
+}
+
+.glossary div {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--rule-soft);
+}
+
+.glossary dt {
+  font-weight: 600;
+}
+
+.glossary dd {
+  margin: 0;
+  color: var(--graphite);
+}
+
+/* The tour floats above the work without covering Hitung or the step tabs. */
+.tour {
+  position: fixed;
+  right: 16px;
+  bottom: 40px;
+  z-index: 20;
+  width: min(340px, calc(100vw - 32px));
+  padding: 12px 14px;
+  background: var(--paper);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-lift);
+}
+
+.tour h2 {
+  margin: 2px 0 4px;
+  font-size: var(--fs-lg);
+}
+
+.tour p {
+  margin: 0;
+}
+
+.tour-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 12px;
+}
+
+body[data-tour="data"] .topbar .doc > button:last-child,
+body[data-tour="model"] .canvas .toolbar,
+body[data-tour="run"] .topbar > button:last-child,
+body[data-tour="results"] .switch button:nth-child(3),
+body[data-tour="narrative"] .switch button:nth-child(4) {
+  outline: 2px solid var(--pen);
+  outline-offset: 2px;
+}
+
+.update-notice.in-dialog {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.update-actions {
+  display: inline-flex;
+  gap: 8px;
+}
+
+/* An interval in its cell: pen when it leaves zero out, graphite when it holds zero. */
+.ci-bar {
+  display: block;
+  margin: 2px 0 0 auto;
+}
+
+.ci-bar .ci-zero {
+  stroke: var(--rule-strong);
+  stroke-width: 1;
+}
+
+.ci-bar .ci-range {
+  stroke: var(--graphite);
+  stroke-width: 3;
+}
+
+.ci-bar.clear-of-zero .ci-range {
+  stroke: var(--pen);
+}
+
+table.report td:has(> .ci-bar) {
+  position: relative;
+}
+
+table.report td > .ci-bar {
+  position: absolute;
+  right: 16px;
+  bottom: 0;
+}

@@ -33,7 +33,7 @@ The analysis was conducted on n = {{ n }} respondents using PLS-SEM via the semi
 PLSc was also computed for this model; the text reports the PLS-SEM results, and the PLSc numbers are in the PLSc tables.
 {% endif %}
 {% if loadings_total %}
-Convergent validity assessment across {{ loadings_total }} indicators showed that {{ loadings_pass }} indicators achieved outer loadings ≥ {{ thr(th.loading_min) }} (Hair et al., 2022){% if loadings_low %}, while {{ loadings_low | length }} indicators fell below {{ thr(th.loading_min) }} ({{ loadings_low | join(', ') }}){% endif %}.
+Convergent validity assessment across {{ loadings_total }} indicators showed that {{ loadings_pass }} indicators achieved outer loadings ≥ {{ thr(th.loading_min) }} ({{ cite('Hair et al., 2022', 'loading_min') }}){% if loadings_low %}, while {{ loadings_low | length }} indicators fell below {{ thr(th.loading_min) }} ({{ loadings_low | join(', ') }}){% endif %}.
 {% endif %}
 {% if reliability %}
 Internal consistency reliability and convergent validity:
@@ -48,15 +48,15 @@ The formative constructs ({{ formative_constructs | join(', ') }}) are not asses
 {{ single_item_constructs | join(', ') }} {{ 'is' if single_item_constructs | length == 1 else 'are' }} measured with a single indicator, so reliability and AVE are not assessed (Hair et al., 2022).
 {% endif %}
 {% if htmt_max is not none %}
-Discriminant validity was assessed with the heterotrait-monotrait ratio (HTMT). The highest HTMT value is {{ num(htmt_max) }} ({{ "below the conservative threshold of " ~ thr(th.htmt_strict) if htmt_max < th.htmt_strict else ("below " ~ thr(th.htmt_liberal) if htmt_max < th.htmt_liberal else "above " ~ thr(th.htmt_liberal) ~ ", which requires attention") }}; Henseler et al., 2015).
+Discriminant validity was assessed with the heterotrait-monotrait ratio (HTMT). The highest HTMT value is {{ num(htmt_max) }} ({{ "below the conservative threshold of " ~ thr(th.htmt_strict) if htmt_max < th.htmt_strict else ("below " ~ thr(th.htmt_liberal) if htmt_max < th.htmt_liberal else "above " ~ thr(th.htmt_liberal) ~ ", which requires attention") }}; {{ cite('Henseler et al., 2015', 'htmt_strict', 'htmt_liberal') }}).
 {% endif %}
 
 {{ "3" if describe else "2" }}. Structural Model Evaluation (Inner Model)
 {% if vif_inner_max is not none %}
-The highest inner VIF is {{ num(vif_inner_max) }}{% if vif_inner_max < th.vif_ideal %}, below {{ thr(th.vif_ideal) }}: collinearity is not an issue{% elif vif_inner_max < th.vif_max %}, below {{ thr(th.vif_max) }}: collinearity is acceptable{% else %}, above {{ thr(th.vif_max) }}: collinearity must be addressed{% endif %} (Hair et al., 2022).
+The highest inner VIF is {{ num(vif_inner_max) }}{% if vif_inner_max < th.vif_ideal %}, below {{ thr(th.vif_ideal) }}: collinearity is not an issue{% elif vif_inner_max < th.vif_max %}, below {{ thr(th.vif_max) }}: collinearity is acceptable{% else %}, above {{ thr(th.vif_max) }}: collinearity must be addressed{% endif %} ({{ cite('Hair et al., 2022', 'vif_ideal', 'vif_max') }}).
 {% endif %}
 {% if srmr is not none %}
-Model fit was assessed with the SRMR; the estimated model has SRMR = {{ num(srmr) }}{% if srmr < th.srmr_max %}, below {{ thr(th.srmr_max) }}, indicating good fit{% else %}, above {{ thr(th.srmr_max) }}, so model fit needs attention{% endif %} (Henseler et al., 2016).
+Model fit was assessed with the SRMR; the estimated model has SRMR = {{ num(srmr) }}{% if srmr < th.srmr_max %}, below {{ thr(th.srmr_max) }}, indicating good fit{% else %}, above {{ thr(th.srmr_max) }}, so model fit needs attention{% endif %} ({{ cite('Henseler et al., 2016', 'srmr_max') }}).
 {% endif %}
 {% if r2_rows %}
 Coefficients of determination (R-square) of the endogenous constructs:

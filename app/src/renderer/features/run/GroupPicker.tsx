@@ -18,6 +18,10 @@ export function GroupPicker({ value, onChange }: { value: Groups; onChange: (nex
   const { t } = useTranslation();
   const dataset = useStore((s) => s.dataset);
   const [found, setFound] = useState<{ key: string; data: Levels | null } | null>(null);
+  const roles = useStore((s) => s.columnRoles);
+  // Columns marked "Kelompok" in the preview come first.
+  const rank = (name: string) => (roles[name]?.role === "group" ? 0 : 1);
+  const columns = [...(dataset?.columns ?? [])].sort((a, b) => rank(a.name) - rank(b.name));
   const id = dataset?.dataset_id;
   const key = `${id}:${value.variable}`;
 
@@ -48,7 +52,7 @@ export function GroupPicker({ value, onChange }: { value: Groups; onChange: (nex
         <span>{t("run.group_var")}</span>
         <select value={value.variable} onChange={(e) => onChange({ variable: e.target.value, levels: [] })}>
           <option value="">{t("run.choose_column")}</option>
-          {(dataset?.columns ?? []).map((column) => (
+          {columns.map((column) => (
             <option key={column.name} value={column.name}>
               {column.name}
             </option>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TransformOperation } from "../../shared/rpc-types";
+import { defaultKind } from "../lib/columns";
 import { useStore } from "../store";
 
 /** Scrollable checkbox list: every option visible and readable, unlike a native multi-select. */
@@ -65,7 +66,9 @@ export function TransformPanel() {
   if (!dataset) return null;
 
   const numeric = dataset.columns.filter((c) => c.type === "numeric").map((c) => c.name);
-  const chosenDemo = demographics ?? dataset.columns.filter((c) => c.type === "text").map((c) => c.name);
+  const chosenDemo =
+    demographics ??
+    dataset.columns.filter((c) => c.type === "text" && defaultKind(c) !== "id").map((c) => c.name);
   const add = (op: TransformOperation) => void setTransforms([...transforms, op]);
   const describe = (op: TransformOperation) =>
     op.op === "reverse"

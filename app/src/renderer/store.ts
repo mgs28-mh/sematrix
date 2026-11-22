@@ -2,6 +2,7 @@
 import { create } from "zustand";
 import type {
   AnalysisResult,
+  ColumnSetting,
   ConstructMode,
   ConstructSpec,
   DatasetInfo,
@@ -20,8 +21,13 @@ import type {
   ModerationSpec,
   ModelVariant,
   NarrativeSpan,
+  ProfileState,
+  RpcReply,
+  TeamProfile,
+  UpdateInfo,
 } from "../shared/rpc-types";
 import { type AlignMode, type Point, alignedLayout, autoLayout, nextFreePosition } from "./lib/layout";
+import { type ColumnRoles, indicatorNames, isIndicator } from "./lib/columns";
 import { currentResults } from "./lib/currency";
 import {
   autoGroup,
@@ -56,6 +62,7 @@ export type Question =
   | { kind: "discard_edit" }
   | { kind: "stale_export" }
   | { kind: "replace_model" }
+  | { kind: "replace_syntax" }
   | { kind: "clear_model" }
   | { kind: "replace_data"; file: string; reread: boolean; clearsModel: boolean; canSave: boolean };
 export type Choice = "save" | "proceed" | "cancel";
@@ -147,6 +154,16 @@ export interface State extends Draft {
   transforms: TransformOperation[];
   /** Categorical columns for the respondent profile; null = the text columns. */
   demographics: string[] | null;
+  /** Confirmed in the import preview; empty = not confirmed (W5.1). */
+  columnRoles: ColumnRoles;
+  columnsOpen: boolean;
+  /** The team profile in use, as the engine read it (W5.2). */
+  profile: ProfileState | null;
+  /** The step of the tour on screen; null = no tour. */
+  tour: number | null;
+  /** The start has looked for crash snapshots. */
+  startChecked: boolean;
+  updateDismissed: boolean;
   dataPath: string | null;
   missingMarkers: string;
   constructs: ConstructSpec[];
@@ -199,13 +216,7 @@ export interface State extends Draft {
   autosaveKey: string;
   /** Crash snapshots left by an earlier session, offered once at start. */
   recovery: RecoveryItem[];
-  updateInfo: {
-    available: boolean;
-    current_version: string;
-    latest_version?: string;
-    notes?: string;
-    installer?: string;
-  } | null;
+  updateInfo: UpdateInfo | null;
   view: View;
   /** What Results shows: the score card, two runs side by side, or the tables of one run. */
   resultsPage: ResultsPage;
@@ -213,6 +224,18 @@ export interface State extends Draft {
   notice: string | null;
 
   init: () => Promise<void>;
+  /** Import from a button: the column preview follows a new file. */
+  importAndReview: (path: string) => Promise<void>;
+  setColumnsOpen: (open: boolean) => void;
+  applyColumnRoles: (roles: Record<string, ColumnSetting>) => void;
+  /** The error is returned, so the dialog that asked can show it. */
+  saveProfile: (profile: TeamProfile) => Promise<RpcReply<ProfileState>>;
+  importProfile: (path: string) => Promise<RpcReply<ProfileState>>;
+  checkUpdate: () => Promise<void>;
+  installUpdate: () => Promise<void>;
+  setTour: (step: number | null) => void;
+  /** Replace the model by parsed lavaan syntax; resolves to the reason it did not. */
+  importSyntax: (syntax: string) => Promise<AppError | null>;
   setMissingMarkers: (value: string) => void;
   importData: (
     path: string,
@@ -320,6 +343,13 @@ export const useStore = create<State>((set, get) => {
     if (reply.ok) return reply.result;
     set({ error: toError(reply.error) });
     return null;
+  }
+
+  /** A changed profile changes every mark, so the marks are read again. */
+  function adoptProfile(state: ProfileState): void {
+    set({ profile: state, interpretations: {}, recommendations: {} });
+    const active = get().activeResultId;
+    if (active) void get().evaluateResult(active);
   }
 
   function ask(question: Question): Promise<Choice> {
@@ -494,6 +524,12 @@ export const useStore = create<State>((set, get) => {
     sourceDataset: null,
     transforms: [],
     demographics: null,
+    columnRoles: {},
+    columnsOpen: false,
+    profile: null,
+    tour: null,
+    startChecked: false,
+    updateDismissed: false,
     dataPath: null,
     missingMarkers: "-99",
     constructs: [],
@@ -548,21 +584,83 @@ export const useStore = create<State>((set, get) => {
       const reply = await window.semora.call<Hello>("engine.hello");
       if (reply.ok) {
         set({ engine: "ready", hello: reply.result });
-        const upd = await window.semora.call<{
-          available: boolean;
-          current_version: string;
-          latest_version?: string;
-          notes?: string;
-          installer?: string;
-        }>("app.check_update", {});
-        if (upd.ok) set({ updateInfo: upd.result });
+        const team = await window.semora.call<ProfileState>("profile.get", {});
+        if (team.ok) set({ profile: team.result });
+        // A release share can be slow, so the start does not wait for it.
+        void get().checkUpdate();
         const found = await window.semora.call<{ items: RecoveryItem[] }>("project.recovery_list", {});
         if (found.ok) set({ recovery: found.result.items });
+        set({ startChecked: true });
         autosaveTimer ??= setInterval(() => void get().autosave(), AUTOSAVE_MS);
       } else set({ engine: "failed", error: toError(reply.error) });
     },
 
     setMissingMarkers: (value) => set({ missingMarkers: value }),
+
+    checkUpdate: async () => {
+      const reply = await window.semora.call<UpdateInfo>("app.check_update", {});
+      if (reply.ok) set({ updateInfo: reply.result, updateDismissed: false });
+    },
+
+    saveProfile: async (profile) => {
+      const reply = await window.semora.call<ProfileState>("profile.save", { profile });
+      if (reply.ok) {
+        adoptProfile(reply.result);
+        void get().checkUpdate();
+      }
+      return reply;
+    },
+
+    importProfile: async (path) => {
+      const reply = await window.semora.call<ProfileState>("profile.import", { path });
+      if (reply.ok) {
+        adoptProfile(reply.result);
+        void get().checkUpdate();
+      }
+      return reply;
+    },
+
+    setTour: (step) => set({ tour: step }),
+
+    importAndReview: async (path) => {
+      const before = get().sourceDataset?.dataset_id;
+      await get().importData(path);
+      const after = get().sourceDataset?.dataset_id;
+      if (after && after !== before) set({ columnsOpen: true, view: "data" });
+    },
+
+    setColumnsOpen: (open) => set({ columnsOpen: open }),
+
+    applyColumnRoles: (roles) =>
+      set({
+        columnRoles: roles,
+        columnsOpen: false,
+        demographics: Object.entries(roles)
+          .filter(([, setting]) => setting.role === "demographic")
+          .map(([name]) => name),
+      }),
+
+    importSyntax: async (syntax) => {
+      const reply = await window.semora.call<{
+        constructs: ConstructSpec[];
+        paths: PathSpec[];
+        covariances?: CovarianceSpec[];
+      }>("model.from_lavaan", { syntax });
+      if (!reply.ok) return toError(reply.error);
+      const { constructs, paths, covariances = [] } = reply.result;
+      const numeric = new Set(
+        get()
+          .dataset?.columns.filter((column) => column.type === "numeric")
+          .map((column) => column.name),
+      );
+      const unknown = constructs.flatMap((c) => c.indicators).filter((name) => !numeric.has(name));
+      if (unknown.length > 0) return { code: "MODEL_SYNTAX_COLUMNS", message: unknown.join(", ") };
+      if (get().constructs.length > 0 && (await ask({ kind: "replace_syntax" })) === "cancel")
+        return { code: "CANCELLED", message: "" };
+      await applyModel(constructs, paths, true, [], get().hypotheses, covariances);
+      set((state) => ({ fitRequest: state.fitRequest + 1 }));
+      return null;
+    },
 
     importData: async (path, options) => {
       if (get().job) {
@@ -611,7 +709,8 @@ export const useStore = create<State>((set, get) => {
         dataset,
         sourceDataset: dataset,
         transforms: [],
-        demographics: null,
+        demographics: reread && Object.keys(state.columnRoles).length > 0 ? state.demographics : null,
+        columnRoles: reread ? state.columnRoles : {},
         dataPath: path,
         error: null,
         results: [],
@@ -684,7 +783,8 @@ export const useStore = create<State>((set, get) => {
       if (get().constructs.length > 0 && (await ask({ kind: "replace_model" })) === "cancel") return;
       remember();
       set({ layout: {} });
-      await applyModel(autoGroup(dataset.columns), [], false);
+      const roles = get().columnRoles;
+      await applyModel(autoGroup(dataset.columns.filter((c) => isIndicator(c, roles))), [], false);
       set((state) => ({ fitRequest: state.fitRequest + 1 }));
     },
 
@@ -941,7 +1041,9 @@ export const useStore = create<State>((set, get) => {
       const model = rawGroups ? { ...baseModel, groups: rawGroups } : baseModel;
       const describeScope = () => {
         // With a model, its indicators are described, not every numeric column (codes, ids).
-        const columns = [...new Set(constructs.flatMap((c) => c.indicators))];
+        const inModel = [...new Set(constructs.flatMap((c) => c.indicators))];
+        const columns =
+          inModel.length > 0 ? inModel : (indicatorNames(dataset.columns, get().columnRoles) ?? []);
         return { ...(columns.length > 0 ? { columns } : {}), ...(demographics ? { demographics } : {}) };
       };
       const params: Record<string, unknown> =

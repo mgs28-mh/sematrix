@@ -14,12 +14,15 @@ export interface Draft {
   narrativeApa: boolean;
   /** Ids of the results the draft was written from. */
   narrativeSources: string[];
+  /** The team thresholds the text was written with; empty = the built-in ones. */
+  narrativeProfile: string;
   /** The APA tables printed after the text, as the engine listed them. */
   narrativeTables: { result_id: string; table: string }[];
 }
 
 export function emptyDraft(): Draft {
   return {
+    narrativeProfile: "",
     narrativeTables: [],
     narrativeText: "",
     narrativeLang: "id",
@@ -39,6 +42,7 @@ export function draftOf(s: Draft): Draft {
     narrativeApa: s.narrativeApa,
     narrativeSources: s.narrativeSources,
     narrativeTables: s.narrativeTables,
+    narrativeProfile: s.narrativeProfile,
   };
 }
 
@@ -53,6 +57,7 @@ export function storedDraft(s: Draft): NarrativeResult | null {
     apa_strict: s.narrativeApa,
     source_ids: s.narrativeSources,
     ...(s.narrativeTables.length > 0 ? { tables: s.narrativeTables } : {}),
+    ...(s.narrativeProfile ? { profile_key: s.narrativeProfile } : {}),
   };
 }
 
@@ -67,12 +72,14 @@ export function loadedDraft(saved: NarrativeResult | null | undefined): Draft {
     narrativeApa: saved.apa_strict ?? true,
     narrativeSources: saved.source_ids ?? [],
     narrativeTables: saved.tables ?? [],
+    narrativeProfile: saved.profile_key ?? "",
   };
 }
 
-/** The draft no longer matches the results it would be written from now. */
-export function draftIsStale(s: Draft, currentIds: string[]): boolean {
+/** The draft no longer matches the results or thresholds it would be written with now. */
+export function draftIsStale(s: Draft & { profile?: { key: string } | null }, currentIds: string[]): boolean {
   if (!s.narrativeText) return false;
+  if (s.profile && s.profile.key !== s.narrativeProfile) return true;
   return [...s.narrativeSources].sort().join() !== [...currentIds].sort().join();
 }
 
@@ -117,6 +124,7 @@ export function narrativeActions(
         narrativeApa: apaStrict,
         narrativeSources: ids,
         narrativeTables: out.tables ?? [],
+        narrativeProfile: out.profile_key ?? "",
         ...(replacesEdit ? { narrativePrevious: before } : {}),
       });
     },

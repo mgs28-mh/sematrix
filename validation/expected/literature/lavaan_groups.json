@@ -1,0 +1,14 @@
+{
+  "source": {
+    "title": "lavaan tutorial, Multiple groups: measurement invariance, HolzingerSwineford1939 by school",
+    "url": "https://lavaan.ugent.be/tutorial/groups.html",
+    "software": "lavaan 0.7-3",
+    "retrieved": "2026-11-22",
+    "where": "printed output of lavTestLRT(fit1, fit2, fit3)"
+  },
+  "steps": [
+    { "step": "Configural", "df": 48, "chisq": 115.85 },
+    { "step": "Metric", "df": 54, "chisq": 124.04, "delta_chisq": 8.192, "delta_df": 6, "delta_p": 0.2244 },
+    { "step": "Scalar", "df": 60, "chisq": 164.1, "delta_chisq": 40.059, "delta_df": 6, "delta_p": 4.435e-7 }
+  ]
+}

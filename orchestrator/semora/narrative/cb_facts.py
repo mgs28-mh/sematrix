@@ -54,9 +54,13 @@ def cb_facts(
         )
 
     modes = construct_modes(result)
+    all_loadings = _rows(tables.get("cb_loadings"))
+    # The loadings of a latent interaction (product indicators) are not a measurement criterion.
+    own = [r for r in all_loadings if not modes or str(r["construct"]) in modes]
+    items = {str(r["indicator"]) for r in own} - set(modes)
     loadings = [
         r
-        for r in _rows(tables.get("cb_loadings"))
+        for r in own
         if _num(r.get("std_all")) and modes.get(str(r["construct"]), "reflective") == "reflective"
     ]
     reliability = _rows(tables.get("cb_reliability"))
@@ -76,11 +80,13 @@ def cb_facts(
     error_covariances = [
         r
         for r in _rows(tables.get("cb_covariances"))
-        if str(r.get("lhs")) not in modes and str(r.get("rhs")) not in modes
+        if str(r.get("lhs")) in items and str(r.get("rhs")) in items
     ]
     return {
         "n": result.get("n", "?"),
         "estimator": settings.get("estimator", "ML"),
+        "interaction": bool(result.get("moderation_methods")),
+        "orthogonal": "orthogonal" in (result.get("moderation_methods") or ()),
         "missing": (result.get("run_info") or {}).get("missing"),
         "lavaan_version": (result.get("r_packages") or {}).get("lavaan", "?"),
         "bootstrapped": settings.get("se") == "bootstrap",

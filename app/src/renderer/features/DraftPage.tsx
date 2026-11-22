@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { AnalysisResult, NarrativeSpan } from "../../shared/rpc-types";
 import { toDisplay } from "../lib/tables";
+import { useStore } from "../store";
 
 // The same lines the DOCX export turns into headings (export/docx_export.py).
 const HEADING =
@@ -106,11 +107,12 @@ export function DraftTables({
   language: "id" | "en";
 }) {
   const { t } = useTranslation();
+  const apa = useStore((s) => s.narrativeApa);
   const word = language === "en" ? "Table" : "Tabel";
   const found = list.flatMap((item) => {
     const result = results.find((r) => r.result_id === item.result_id);
     const table = result?.tables[item.table];
-    return result && table ? [{ item, table, display: toDisplay(table, result.settings) }] : [];
+    return result && table ? [{ item, table, display: toDisplay(table, result.settings, apa) }] : [];
   });
   if (found.length === 0) return null;
   return (
@@ -130,7 +132,7 @@ export function DraftTables({
                 <th scope="col" />
                 {display.headers.map((header, j) => (
                   <th scope="col" key={j}>
-                    {header}
+                    {language === "id" ? header.replace(/(\d)\.(\d+%)/, "$1,$2") : header}
                   </th>
                 ))}
               </tr>

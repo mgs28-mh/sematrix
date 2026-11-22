@@ -8,7 +8,8 @@ jebakan yang sudah ditemukan, dan backlog berurutan. Status per 2026-11-22.
 > riwayat: kata "lengkap" dan "selesai" di sana tidak berarti sesuai spesifikasi v1. §2-5 tetap berlaku.
 
 ## 1. Kondisi saat ini (riwayat)
-- **2026-11-22 (audit + perbaikan, v0.2.0; baca ini dulu, catatan di bawahnya adalah riwayat):** lihat ADR-044/045/046.
+- **Keadaan terbaru bukan di sini, melainkan di [20 §0](20-status-dan-workflow.md).** Semua butir di bawah adalah riwayat.
+- **2026-11-22 (audit + perbaikan, v0.2.0):** lihat ADR-044/045/046.
   Pelajaran: tes hijau tidak cukup. Uji selalu urutan **hitung, ubah, hitung lagi, simpan, buka, tutup**; nama tabel yang
   dibaca UI atau `recommend.py` wajib dicek ke katalog; cocokkan CB-SEM pada model struktural dengan konstruk satu indikator,
   bukan hanya CFA. `npm run smoke` memakai profil `.cache\userdata-smoke`. Belum diuji di Windows bersih.
@@ -106,7 +107,7 @@ mediasi (`result/mediation.py`), deskriptif (`rworker/R/describe.R`).
 8. **Tes**: unit Python (`orchestrator/tests`), validasi dengan R + literatur (`validation/`, marker `literature`),
    testthat (`rworker/tests/testthat`), vitest (`*.test.ts`). Tambahkan silang-cek ke fungsi paket R bila Anda mereplikasi
    definisinya (contoh: `test-mediation.R` vs `seminr::specific_effect_significance`).
-9. **Docs**: catat keputusan di `docs/15-decisions.md` (ADR baru, nomor berikutnya: ADR-047), centang `docs/12-roadmap.md`,
+9. **Docs**: catat keputusan di `docs/15-decisions.md` (ADR baru, nomor berikutnya: ADR-056), centang `docs/12-roadmap.md`,
    perbarui ringkasan status di CLAUDE.md.
 
 ## 4. Checklist sebelum menyatakan selesai
@@ -140,6 +141,10 @@ ulang seluruh repo. Format TS: `npx prettier --write src` (lebar 110). Laporkan 
 | Model kosong efek tidak langsung → crash `cbind` | matriks B × 0 untuk daftar kosong (`bca_replicates`) |
 | p NA pada item tunggal (distribusi konstan) | wajar; R memberi `t = NA`, tes memakai `t is None` sebagai penanda |
 | seminr mencetak "Generating the seminr model" | di loop berat bungkus dengan `utils::capture.output(suppressMessages(...))` |
+| Electron: kanvas tanpa edge, tes klik timeout | jendela tertutup jendela lain sehingga dithrottle; pakai switch di `app/scripts/smoke.mjs` |
+| `lavParseModelString` tampak menerima semuanya | `:=`, `==`, nilai tetap, dan start ada di atribut `constraints`/`modifiers`, bukan di baris |
+| lavaan multi-group: label grup tertukar | urutan grup = urutan muncul di data; selalu kirim `group.label` |
+| openpyxl: sel "=~" rusak | string berawalan "=" menjadi formula; tulis lewat `_append()` di `xlsx_export.py` |
 
 ## 6. Backlog lama (riwayat; antrean aktif di docs/20 §4)
 **A. Fitur PLS v1 yang tersisa**

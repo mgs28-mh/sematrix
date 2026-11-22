@@ -5,6 +5,7 @@ import type {
   DatasetColumn,
   HypothesisSpec,
   ModelSpec,
+  ModelVariant,
   ModerationSpec,
   PathSpec,
 } from "../../shared/rpc-types";
@@ -41,6 +42,13 @@ export function toModelSpec(
   covariances: CovarianceSpec[] = [],
 ): ModelSpec {
   return { version: 1, paradigm: "pls", constructs, paths, covariances, moderations, hypotheses };
+}
+
+/** Another variant as the model an analysis compares with: all of it, freed covariances too. */
+export function variantModel(
+  variant: Pick<ModelVariant, "constructs" | "paths" | "moderations" | "covariances">,
+): ModelSpec {
+  return toModelSpec(variant.constructs, variant.paths, variant.moderations, [], variant.covariances);
 }
 
 /** Mediation routes from -> m1 [-> ...] -> to with 1..4 mediators (graph walk, as the engine). */

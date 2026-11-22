@@ -8,35 +8,11 @@ from typing import Any
 
 import yaml
 
+from semora.profile import apply_thresholds
 from semora.result.catalog import load_catalog
 from semora.result.modes import construct_modes
 
 _RULES_DIR = Path(__file__).parent / "rules"
-
-
-def validate_profile_file(path: Path) -> list[str]:
-    """Validate a custom YAML rule profile against the installed table catalog (W5.2)."""
-    errors: list[str] = []
-    if not path.is_file():
-        return [f"Profile file not found: {path}"]
-    try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except Exception as exc:  # noqa: BLE001
-        return [f"YAML parse error: {exc}"]
-    if not isinstance(data, dict) or not isinstance(data.get("rules"), list):
-        return ["Profile must be a mapping with a `rules` list"]
-    catalog = load_catalog()
-    for idx, rule in enumerate(data["rules"]):
-        if not isinstance(rule, dict):
-            errors.append(f"Rule #{idx + 1} is not a mapping")
-            continue
-        for req in ("id", "table", "column", "levels"):
-            if req not in rule:
-                errors.append(f"Rule #{idx + 1} missing required field `{req}`")
-        tbl = rule.get("table")
-        if isinstance(tbl, str) and tbl not in catalog:
-            errors.append(f"Rule `{rule.get('id', idx + 1)}` references unknown table `{tbl}`")
-    return errors
 
 
 def load_profile(name: str = "hair2022") -> dict[str, Any]:
@@ -86,9 +62,14 @@ def _with_plsc(rules: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [*rules, *copies]
 
 
-def evaluate_result(result: dict[str, Any], profile_name: str = "hair2022") -> dict[str, Any]:
-    """Evaluate every matching cell/row of an AnalysisResult against structured YAML rules."""
-    profile = load_profile(profile_name)
+def evaluate_result(
+    result: dict[str, Any], profile_name: str = "hair2022", team: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """Evaluate every matching cell/row of an AnalysisResult against structured YAML rules.
+
+    `team`: the team profile whose thresholds replace the built-in ones (semora/profile.py).
+    """
+    profile = apply_thresholds(load_profile(profile_name), team)
     modes = construct_modes(result)
     tables: dict[str, Any] = result.get("tables", {})
     by_table: dict[str, list[dict[str, Any]]] = {}
@@ -170,7 +151,11 @@ def evaluate_result(result: dict[str, Any], profile_name: str = "hair2022") -> d
                 if any(k not in columns or row[columns.index(k)] != v for k, v in where.items()):
                     continue
                 if allowed_modes and construct_col is not None:
-                    mode = modes.get(str(row[construct_col]), "reflective")
+                    name = str(row[construct_col])
+                    # A latent interaction's product indicators are not a measurement criterion.
+                    if rule.get("own_constructs_only") and modes and name not in modes:
+                        continue
+                    mode = modes.get(name, "reflective")
                     if mode not in allowed_modes:
                         continue
                 cell = row[c_idx]

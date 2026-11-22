@@ -20,6 +20,7 @@ from jinja2 import Environment
 from semora.export.format import format_num, format_percent, format_pval, format_threshold
 from semora.interpret.engine import load_profile
 from semora.narrative.cb_facts import cb_facts
+from semora.profile import apply_thresholds, thresholds_key
 from semora.result.modes import construct_modes, reflective_only
 from semora.result.report_tables import report_tables
 from semora.result.selection import latest_per_kind, merged_tables
@@ -362,6 +363,7 @@ def generate_narrative(
     apa_strict: bool = False,
     decimal_sep: str | None = None,
     profile_name: str = "hair2022",
+    team: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build a structured Chapter IV / Results narrative from one or more AnalysisResults.
 
@@ -370,14 +372,35 @@ def generate_narrative(
     """
     if decimal_sep is None:
         decimal_sep = "." if language == "en" else ","
-    profile = load_profile(profile_name)
+    profile = apply_thresholds(load_profile(profile_name), team)
+    changed = set(profile.get("changed", ()))
     results = latest_per_kind(results)
     facts = _facts(results, profile, decimal_sep)
     cb_run = next((r for r in results if r.get("kind") == "cb.run"), None)
-    if cb_run:
-        rid = cb_run.get("result_id")
-        traced = {k: _traced_table(t, k, rid) for k, t in cb_run.get("tables", {}).items()}
-        facts["cb"] = cb_facts(cb_run, traced, profile, facts["th"])
+    cb_inv = next((r for r in results if r.get("kind") == "cb.invariance"), None)
+    cb_cmp = next((r for r in results if r.get("kind") == "cb.compare"), None)
+    if cb_run or cb_inv or cb_cmp:
+        if cb_run:
+            rid = cb_run.get("result_id")
+            traced = {k: _traced_table(t, k, rid) for k, t in cb_run.get("tables", {}).items()}
+            facts["cb"] = cb_facts(cb_run, traced, profile, facts["th"])
+        else:
+            facts["cb"] = None
+        if cb_inv:
+            inv_id = cb_inv.get("result_id")
+            inv_traced = {
+                k: _traced_table(t, k, inv_id) for k, t in cb_inv.get("tables", {}).items()
+            }
+            facts["cb_invariance"] = {
+                "steps": _table_rows(inv_traced.get("cb_invariance")),
+                "latent_means": _table_rows(inv_traced.get("cb_latent_means")),
+            }
+        if cb_cmp:
+            cmp_id = cb_cmp.get("result_id")
+            cmp_traced = {
+                k: _traced_table(t, k, cmp_id) for k, t in cb_cmp.get("tables", {}).items()
+            }
+            facts["cb_compare"] = _table_rows(cmp_traced.get("cb_lrt"))
         facts["cb_heading"] = (
             1
             + (1 if facts["describe"] else 0)
@@ -399,6 +422,10 @@ def generate_narrative(
         "num": lambda v: mark(v, format_num(v, 3, decimal_sep)),
         "num2": lambda v: mark(v, format_num(v, 2, decimal_sep)),
         "thr": lambda v: format_threshold(v, decimal_sep),
+        # A threshold the team changed is the team's, not the cited author's.
+        "cite": lambda reference, *keys: (
+            profile["team_name"] if changed.intersection(keys) else reference
+        ),
         "pct": lambda v: format_percent(v, 1, decimal_sep),
         "pval": lambda v: mark(v, format_pval(v, apa_strict=apa_strict, decimal_sep=decimal_sep)),
         # "p = 0,013" or "p < 0,001" (APA): never "p = < 0,001".
@@ -407,11 +434,17 @@ def generate_narrative(
         ),
     }
     raw = template.render(**context)
-    if cb_run:
+    if cb_run or cb_inv or cb_cmp:
         cb_tpl = (_TEMPLATES_DIR / f"cb_{tpl_name}").read_text(encoding="utf-8")
         raw = raw.rstrip() + "\n" + _ENV.from_string(cb_tpl).render(**context)
     text, spans = _unmark(raw, sources)
     tables = [
         {"result_id": str(rid), "table": name} for name, _table, rid in report_tables(results)
     ]
-    return {"language": language, "text": text, "spans": spans, "tables": tables}
+    return {
+        "language": language,
+        "text": text,
+        "spans": spans,
+        "tables": tables,
+        "profile_key": thresholds_key(team) if team else "",
+    }

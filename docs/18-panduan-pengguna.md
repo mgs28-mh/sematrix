@@ -8,9 +8,9 @@ Bila ada istilah yang asing, lihat **Glosarium** di akhir dokumen.
    memasang R atau Python sendiri karena keduanya sudah dibundel.
 2. Windows mungkin menampilkan peringatan **SmartScreen** ("Windows protected your PC"), karena installer belum ditandatangani
    secara digital. Pilih **More info → Run anyway**. Installer resmi hanya diambil dari folder bersama tim.
-3. Tanyakan versi terbaru ke pengelola SEMora, atau lihat folder bersama tim. Pemberitahuan otomatis di **Help > Tentang SEMora**
-   hanya muncul bila pengelola sudah mengatur variabel Windows `SEMORA_UPDATE_JSON` ke `latest.json` di folder bersama.
-   Pasang versi baru di atas versi lama; proyek Anda tidak terhapus.
+3. Isi **Folder pembaruan** di **File > Profil tim** dengan folder rilis tim. Bila ada versi baru, muncul pemberitahuan
+   dengan tombol **Buka installer**. SEMora mencocokkan SHA-256 dan menanyakan pekerjaan yang belum disimpan sebelum
+   membukanya. Pasang versi baru di atas versi lama; proyek Anda tidak terhapus.
 4. File `.semproj` bisa dibuka langsung dengan klik ganda di Explorer.
 
 ## 2. Alur kerja PLS-SEM (contoh: Corporate Reputation)
@@ -21,6 +21,8 @@ dari awal dengan `validation/datasets/corp_rep.csv`.
 ### 2.1 Data
 1. **Buka data** (CSV, TXT, XLSX, atau SAV; file .xls disimpan ulang dulu sebagai .xlsx). Untuk Excel, pilih **Sheet** dan **Baris header**. Label nilai SPSS ikut
    terbaca.
+   Setelah file dibuka muncul **Periksa kolom**: lima baris pertama, usulan tipe, dan peran tiap kolom (Indikator, Profil
+   responden, Kelompok, Abaikan). Betulkan yang keliru, lalu **Simpan peran kolom**. Dialog ini bisa dibuka lagi dari tab Data.
 2. Di tab **Data**, isi **Kode untuk jawaban kosong** bila data memakai kode seperti `-99`, lalu klik **Baca ulang**. Kolom dengan sel kosong ditandai di judulnya. Kartu ringkasan
    menunjukkan jumlah responden, kolom, dan sel kosong.
 3. Tab **Data** menyediakan:
@@ -58,6 +60,10 @@ Analisis yang belum bisa dijalankan diberi keterangan sebabnya.
 
 Bila model atau data berubah, hasil lama ditandai **usang**: angkanya hilang dari kanvas dan tidak dipakai Bab IV.
 Hitung ulang. Proyek dari SEMora 0.1.0 juga perlu dihitung ulang satu kali.
+
+**Hasil dari build 0.2.0 sebelum perbaikan ADR-055 yang jangan dipakai:** Redundancy analysis (semua), CB Invariance,
+CB Compare, serta CB-SEM dengan MLR, moderasi, atau konstruk orde dua. SEMora menandainya usang. Periksa juga laporan
+yang sudah telanjur ditulis dari hasil itu.
 
 | Pilihan | Untuk apa | Catatan |
 |---|---|---|
@@ -111,13 +117,27 @@ mana pun (teruji identik lintas 1–3 core).
   - **WLSMV (Ordinal)**: untuk item Likert yang diperlakukan sebagai ordinal (korelasi polikorik).
 - Missing value: FIML dipakai otomatis hanya bila ada data kosong. Pada data lengkap hasilnya sama dengan ML biasa (dan AMOS).
 - **Bollen-Stine** memberi p-value bootstrap untuk χ² (`pvalue_bollen_stine`). Butuh estimator ML dan data lengkap.
-- CB-SEM hanya untuk model reflektif tanpa moderasi dan tanpa higher-order.
+- CB-SEM hanya untuk model reflektif. Konstruk orde dua didukung.
+- **Moderasi** di CB-SEM memakai product indicator. Two-stage dan product indicator menjadi double-mean centering,
+  orthogonal menjadi residual centering. Moderasi tidak tersedia dengan estimator ordinal, invarians, dan perbandingan model.
+- **Masalah yang diketahui:** moderasi CB-SEM yang melibatkan konstruk satu indikator saat ini bisa gagal dengan pesan
+  "tidak teridentifikasi". Untuk sementara pakai PLS-SEM untuk model itu.
+- **Kovarians error** ditambah di panel Model atau lewat **Bebaskan kovarians** di tabel MI, dan digambar panah lengkung.
+  PLS tidak bisa memakainya, jadi buat varian model untuk versi CB-SEM.
+- **Sintaks lavaan** di panel Model menggambar model dari sintaks tempelan. Label, nilai tetap, constraint, dan `:=` ditolak.
+- **CB Compare (LRT)** hanya menerima dua varian dengan indikator sama dan salah satunya bersarang di yang lain.
+- **Invarians parsial:** di dialog CB Invariance, centang loading atau intersep yang dibebaskan.
 - GFI dan AGFI memakai rumus AMOS, dan kosong bila FIML atau WLSMV dipakai.
 - **Hasil CB-SEM dari SEMora 0.1.0 jangan dipakai**: CR, AVE, GFI, HTMT, SE MLR/WLSMV, dan invariance bisa salah.
   Hitung ulang di versi ini.
 - **CB Invariance** menguji invarians Configural → Metric → Scalar antar kelompok. Lihat ΔCFI (≤ 0,01 berarti invarian)
   dan uji Δχ².
 - Indeks modifikasi (MI) adalah petunjuk, bukan perintah. Ubah model hanya bila ada alasan teoretis.
+
+## 3a. Profil tim, tur, dan glosarium
+- **File > Profil tim** mengatur ambang, setting awal, seed, folder pembaruan, dan batas tunggu analisis. **Simpan dan
+  ekspor ZIP** untuk membagikannya, **Impor ZIP** untuk memakainya. Ambang yang diubah ditulis di Bab IV atas nama standar tim.
+- **Help > Ikuti tur** mengulang tur singkat. **Help > Glosarium** mencari istilah.
 
 ## 4. Menyimpan, autosave, dan bekerja bersama
 - **File > Proyek baru (Ctrl+N)** menutup proyek yang terbuka dan mulai dari kosong. Bila ada pekerjaan terbuka, SEMora

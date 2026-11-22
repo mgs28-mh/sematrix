@@ -7,6 +7,15 @@ from typing import Any
 
 from openpyxl import Workbook
 from openpyxl.styles import Font
+from openpyxl.worksheet.worksheet import Worksheet
+
+
+def _append(ws: Worksheet, values: list[Any]) -> None:
+    """Add a row. Text stays text: openpyxl would store lavaan's "=~" as a broken formula."""
+    ws.append(values)
+    for cell in ws[ws.max_row]:
+        if cell.data_type == "f":
+            cell.data_type = "s"
 
 
 def export_xlsx(path: Path, results: list[dict[str, Any]]) -> Path:
@@ -35,16 +44,16 @@ def export_xlsx(path: Path, results: list[dict[str, Any]]) -> Path:
 
             if tbl.get("kind") == "matrix":
                 headers = [""] + [str(c) for c in tbl.get("columns", [])]
-                ws.append(headers)
+                _append(ws, headers)
                 index = tbl.get("index", [])
                 for i, row in enumerate(tbl.get("data", [])):
                     label = index[i] if i < len(index) else str(i)
-                    ws.append([label, *row])
+                    _append(ws, [label, *row])
             else:
                 headers = [str(c) for c in tbl.get("columns", [])]
-                ws.append(headers)
+                _append(ws, headers)
                 for row in tbl.get("data", []):
-                    ws.append(list(row))
+                    _append(ws, list(row))
 
             for cell in ws[3]:
                 cell.font = Font(bold=True)

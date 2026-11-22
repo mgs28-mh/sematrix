@@ -231,12 +231,41 @@ def test_stdout_carried_only_protocol_lines(sidecar: Sidecar) -> None:
     assert sidecar.bad_lines == []
 
 
+def test_what_if_refits_through_the_real_engine(sidecar: Sidecar, dataset_id: str) -> None:
+    """The unit tests replace the refit, so nobody saw that its R worker was never started."""
+    weak = {"id": "QUAL", "indicators": [f"qual_{i}" for i in range(1, 9)], "mode": "reflective"}
+    model = {
+        "constructs": [weak, *REFLECTIVE],
+        "paths": [{"from": "QUAL", "to": "COMP"}, *CORE_PATHS],
+    }
+    job = sidecar.result("pls.run", {"dataset_id": dataset_id, "model": model})["job_id"]
+    method, params = sidecar.finished(job)
+    assert method == "job.done", params
+    advice = sidecar.result(
+        "interpret.recommend",
+        {"result_id": params["result_id"], "dataset_id": dataset_id, "model": model},
+    )
+    assert advice["what_if"]
+    assert advice["what_if"][0]["ave_after"] is not None
+
+
+def test_calculator_answers_while_a_bootstrap_runs(sidecar: Sidecar, dataset_id: str) -> None:
+    settings = {"nboot": 600, "first_chunk": 200, "max_chunks": 3}
+    job = sidecar.result(
+        "pls.bootstrap", {"dataset_id": dataset_id, "model": MODEL, "settings": settings}
+    )["job_id"]
+    assert sidecar.result("sample.cb_power", {"df": 100})["min_n"] == 132
+    method, params = sidecar.finished(job)
+    assert method == "job.done", params
+
+
 def test_data_describe_job(sidecar: Sidecar, dataset_id: str) -> None:
     job_id = sidecar.result("data.describe", {"dataset_id": dataset_id})["job_id"]
     method, params = sidecar.finished(job_id)
     assert method == "job.done", params
     result = sidecar.result("result.get", {"result_id": params["result_id"]})
     assert result["kind"] == "data.describe"
-    assert set(result["tables"]) == {"descriptives", "mardia", "missing_summary", "frequencies"}
+    expected = {name for name, d in load_catalog().items() if d.group == "Descriptives"}
+    assert set(result["tables"]) == expected
     names = [row[0] for row in result["tables"]["descriptives"]["data"]]
     assert "comp_1" in names and "cusa" in names

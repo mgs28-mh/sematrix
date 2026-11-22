@@ -293,6 +293,7 @@ rules:
 
   - id: cb.loading
     modes: [reflective]
+    own_constructs_only: true
     table: cb_loadings
     column: std_all
     label: Standardized loading (CB)

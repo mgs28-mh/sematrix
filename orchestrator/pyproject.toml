@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "semora"
-version = "0.2.0"
+version = "0.2.1"
 description = "Orchestrator for SEMora: PLS-SEM and CB-SEM via R packages"
 requires-python = ">=3.12"
 dependencies = [

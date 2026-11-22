@@ -1,5 +1,6 @@
 // Renders the model diagram as a publication-grade SVG (and 2x PNG) without external libraries.
-import type { ConstructSpec, PathSpec } from "../../shared/rpc-types";
+import type { ConstructSpec, CovarianceSpec, PathSpec } from "../../shared/rpc-types";
+import { arcPath, covarianceArcs, diagramBoxes, type LabelledLink, labelSpots } from "./diagram";
 import { formatNumber } from "./format";
 import { along, centre, outlinePoint } from "./geometry";
 import {
@@ -42,6 +43,7 @@ export function buildDiagramSvg(
   paths: PathSpec[],
   layout: Record<string, Point>,
   overlay: Overlay | null,
+  covariances: CovarianceSpec[] = [],
 ): string {
   if (constructs.length === 0) return "";
 
@@ -71,6 +73,40 @@ export function buildDiagramSvg(
       track(sp.x, sp.y, INDICATOR_W, INDICATOR_H);
     });
   }
+
+  const boxes = diagramBoxes(constructs, paths, layout);
+  const arcs = covarianceArcs(constructs, covariances, boxes);
+  for (const { arc } of arcs) track(arc.control.x, arc.control.y, 0, 0);
+  const links: LabelledLink[] = [];
+  for (const path of paths) {
+    const found = overlay?.paths.get(pathKey(path.from, path.to));
+    const from = constructBoxes.get(path.from);
+    const to = constructBoxes.get(path.to);
+    if (!found || !from || !to) continue;
+    const text =
+      found.p != null ? `${formatNumber(found.value)} (${formatNumber(found.p)})` : formatNumber(found.value);
+    const id = `path:${pathKey(path.from, path.to)}`;
+    links.push({ id, from, to, fromShape: "ellipse", toShape: "ellipse", text, at: 0.42 });
+  }
+  for (const construct of constructs) {
+    const formative = construct.mode === "formative";
+    for (const ind of construct.indicators) {
+      const value = overlay?.outer.get(ind);
+      const own = constructBoxes.get(construct.id);
+      const item = indicatorBoxes.get(ind);
+      if (value === undefined || !own || !item) continue;
+      links.push({
+        id: `outer:${ind}`,
+        from: formative ? item : own,
+        to: formative ? own : item,
+        fromShape: formative ? "rect" : "ellipse",
+        toShape: formative ? "ellipse" : "rect",
+        text: formatNumber(value),
+        at: 0.5,
+      });
+    }
+  }
+  const spots = labelSpots(links, boxes);
 
   const pad = 36;
   const vx = Math.floor(minX - pad);
@@ -104,7 +140,7 @@ export function buildDiagramSvg(
       `<line x1="${start.x.toFixed(1)}" y1="${start.y.toFixed(1)}" x2="${end.x.toFixed(1)}" y2="${end.y.toFixed(1)}" stroke="${PRINT.ink}" stroke-width="${weight.toFixed(2)}"${dashed ? ' stroke-dasharray="6 4"' : ""} marker-end="url(#arrow-path)"/>`,
     );
     if (found) {
-      const labelPt = along(start, end, 0.42);
+      const labelPt = along(start, end, spots.get(`path:${pathKey(path.from, path.to)}`) ?? 0.42);
       const txt =
         found.p != null
           ? `${formatNumber(found.value)} (${formatNumber(found.p)})`
@@ -133,7 +169,7 @@ export function buildDiagramSvg(
       );
       const val = overlay?.outer.get(ind);
       if (val !== undefined) {
-        const labelPt = along(start, end, 0.5);
+        const labelPt = along(start, end, spots.get(`outer:${ind}`) ?? 0.5);
         const txt = formatNumber(val);
         const boxW = txt.length * 6.5 + 6;
         parts.push(
@@ -144,18 +180,24 @@ export function buildDiagramSvg(
     }
   }
 
+  for (const { arc } of arcs) {
+    parts.push(
+      `<path d="${arcPath(arc)}" fill="none" stroke="${PRINT.graphite}" stroke-width="1" marker-start="url(#arrow-outer)" marker-end="url(#arrow-outer)"/>`,
+    );
+  }
+
   for (const construct of constructs) {
     const box = constructBoxes.get(construct.id);
     if (!box) continue;
     // As on screen: constructs in ink on paper; an empty one is dashed in stamp red.
-    const empty = construct.indicators.length === 0;
+    const empty = construct.indicators.length === 0 && !construct.higher_order;
     const fill = PRINT.paper;
     const stroke = empty ? PRINT.stamp : PRINT.ink;
     const cx = box.x + box.width / 2;
     const cy = box.y + box.height / 2;
     const r2 = overlay?.r2.get(construct.id);
     parts.push(
-      `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${(box.width / 2).toFixed(1)}" ry="${(box.height / 2).toFixed(1)}" fill="${fill}" stroke="${stroke}" stroke-width="1.6"${construct.indicators.length === 0 ? ' stroke-dasharray="5 3"' : ""}/>`,
+      `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${(box.width / 2).toFixed(1)}" ry="${(box.height / 2).toFixed(1)}" fill="${fill}" stroke="${stroke}" stroke-width="1.6"${empty ? ' stroke-dasharray="5 3"' : ""}/>`,
       `<text x="${cx.toFixed(1)}" y="${(r2 !== undefined ? cy - 3 : cy + 5).toFixed(1)}" text-anchor="middle" font-family="${FONT}" font-size="14" font-weight="700" fill="${PRINT.ink}">${esc(construct.id)}</text>`,
     );
     if (r2 !== undefined) {

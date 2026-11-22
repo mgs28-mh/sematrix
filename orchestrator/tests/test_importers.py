@@ -23,7 +23,7 @@ def test_comma_file_with_missing_markers(tmp_path: Path) -> None:
     assert dataset.meta["rows"] == 3
     assert dataset.meta["options"] == {"delimiter": ",", "decimal": ".", "missing_markers": ["-99"]}
     columns = {c["name"]: c for c in dataset.meta["columns"]}
-    assert columns["a"] == {"name": "a", "type": "numeric", "missing": 1}
+    assert columns["a"] == {"name": "a", "type": "numeric", "kind": "category", "missing": 1}
     assert columns["b"]["missing"] == 1 and columns["nama"]["type"] == "text"
     assert dataset.frame["b"].tolist()[:2] == [2.5, 3.5]
 

@@ -647,3 +647,61 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
      mendukung `SEMORA_JOB_TIMEOUT`, `update_check.py` memverifikasi SHA-256 installer, dan `scripts/generate-licenses.py`
      membangkitkan `docs/LICENSES-generated.txt`.
 - **Tes:** `testthat` (`cb_power`), `tests/test_version.py`, `store.test.ts` (K7), `npm run check`, snapshot `data.describe`/`pls.run`/`pls.predict`.
+
+## ADR-055: Review W4/W5, angka yang dikoreksi (Accepted, 2026-11-22)
+- **Konteks:** W4.1-W4.8 dan sebagian W5 dicentang setelah tes "jalan tanpa error". Review terhadap paket R langsung, angka
+  tercetak, dan klik di aplikasi menemukan angka salah, fitur yang tidak tersambung, dan engine yang bisa membeku.
+  **Mengoreksi ADR-037, 048, 049, 050, 051, 052, 053, dan 054.**
+- **Angka:**
+  1. Redundancy analysis = koefisien jalur konstruk -> item global (Chin, 1998; Hair et al., 2022). `doRedundancyAnalysis()`
+     cSEM mengukur hal lain (0,993, sedangkan SmartPLS mencetak 0,874).
+  2. MLR memakai `se = "robust.huber.white"`. `se = "robust"` oleh lavaan menjadi `robust.sem` pada data listwise.
+  3. Invariance mengirim `group.label`. Tanpa itu lavaan mengurutkan grup menurut kemunculan di data, sehingga label
+     `cb_latent_means` tertukar.
+  4. Second-order: CR/AVE dari CFA orde pertama. Pada langkah Scalar intersep dimensi dikunci 0 (Chen, Sousa & West, 2005).
+  5. Interaksi laten: residual product indicator yang berbagi item berkovarians (Little, Bovaird & Widaman, 2006). Metode
+     orthogonal mengunci kovarians interaksi dengan komponennya = 0. Suku interaksi tidak masuk rute mediasi. Estimator
+     ordinal, invariance, dan `cb.compare` menolak interaksi.
+  6. `cb.compare` memberi nama tiap model, menolak variabel berbeda, df sama, dan model tak bersarang (`semTools::net`).
+  7. `predict_lv` dulu selalu kosong. Sekarang prediksi komposit dirata-ratakan lintas repetisi (seminr hanya menyimpan
+     repetisi terakhir), untuk konstruk endogen, memakai fungsi internal `prediction_matrices` (versi dikunci).
+  8. Polikorik memakai `lavaan::lavCor` (skala sampai 11 kategori, maksimum 60 item). Mahalanobis hanya memuat p < 0,001.
+  9. Power memakai `semTools::findRMSEApower` (prinsip 1). Ukuran sampel dicari dengan biseksi di atas fungsi itu.
+- **Hasil lama:** Result mencatat `numbers_revision`. Hasil revisi 0 untuk redundancy, invariance, compare, dan `cb.run`
+  ber-MLR, berinteraksi, atau orde dua dianggap usang (`lib/currency.ts`). PLS lain dan CB-SEM ML biasa tetap berlaku.
+- **Engine:** panggilan R singkat (power, parser, what-if) memakai worker sendiri dan dijawab dari thread. Job memakai pool
+  `max(1, min(2, cpu/4))`. Timeout berasal dari env, lalu profil tim, lalu 30 menit.
+- **Sintaks lavaan:** R hanya menerima id aman (ADR-016). Yang tidak bisa digambar ditolak, termasuk isi atribut `modifiers`
+  dan `constraints` yang tidak muncul sebagai baris. Parser cadangan Python dihapus. Dialognya **mengimpor** sintaks menjadi
+  model kanvas. Mode sintaks penuh ADR-019 (sintaks sebagai sumber, badge) belum dibuat.
+- **Profil tim:** `team-profile.json` di `%APPDATA%\SEMora` (dev: `.cache\config`), dibagikan sebagai `team-profile.zip`.
+  Isinya ambang dari daftar tetap, setting awal, seed, folder pembaruan, dan timeout, divalidasi per field di `profile.py`.
+  Rule YAML bebas tidak diimpor, jadi `validate_profile_file` yang tidak pernah dipakai dihapus. Ambang yang diubah disitasi
+  atas nama profil, dan draf Bab IV mencatat `profile_key`.
+- **Pembaruan:** installer hanya dibuka bila namanya file `.exe` di folder rilis dan salinan lokalnya cocok SHA-256. Path tidak
+  pernah datang dari renderer.
+- **Layar dan ekspor:** layar tetap titik desimal (ADR-021), jadi `setNumberLocale` yang tidak dipakai dihapus. XLSX tidak
+  mengubah teks menjadi formula. Model Fit memakai nama AMOS dan df bulat.
+- **Koreksi 2026-11-22 (serah-terima):** butir 5 terlalu luas. Item milik konstruk satu indikator tidak punya error,
+  sehingga kovarians residualnya membuat model tidak teridentifikasi. Ini regresi yang belum diperbaiki (docs/20 K10, W6.1).
+- **Perlu ditinjau manusia (D6):** butir 4, 5, dan 7 memakai rujukan yang tidak dibaca langsung.
+- **Tes:** `validation/test_review_w4.py`, `validation/test_literature_extra.py`, `orchestrator/tests/test_jobs.py`,
+  `test_w5.py`, `test_export_review.py`, `app/src/renderer/lib/review.test.ts`.
+
+## ADR-056: Perbaikan pra-rilis W6.1–W6.5 (Accepted, 2026-11-22)
+- **Konteks:** Serah-terima menemukan regresi K10 (interaksi laten satu indikator gagal `CB_NOT_IDENTIFIED`), serta K11
+  (invariance/compare belum sampai Bab IV/DOCX/PDF), K12 (tooltip ambang mati), K13 (id aman di error R & moderasi
+  simetris `A×B`/`B×A`), dan K15 (folder `<tmp>\update` belum dibersihkan).
+- **Keputusan:**
+  1. `cb_prepare_moderations` (`rworker/R/cb_estimate.R`) hanya memberi kovarians residual antar product indicator bila
+     item yang dibagi berasal dari konstruk multi-indikator dan kedua product indicator bukan satu-satunya indikator faktor
+     interaksinya, sambil mempertahankan `~~ 0*` pada metode `orthogonal`.
+  2. `KEY_TABLES` (`report_tables.py`), `generate_narrative()` (`generator.py`), dan `cb_{id,en}.j2` kini menyertakan
+     `cb_invariance`, `cb_latent_means`, dan `cb_lrt` dengan pelacakan angka (`spans`).
+  3. `interpret.hints.*` (`i18n/{id,en}.json`) melepas angka ambang statis karena kolom/tooltip sudah menampilkan
+     `finding.threshold` dari profil aktif.
+  4. `_check_moderations` (`validate.py`) menolak pasangan simetris `A×B` bersama `B×A` pada DV yang sama; `analysis.py`
+     memetakan id aman pada `RWorkerError.message` lewat `unmap_safe_ids`.
+  5. `clean_tmp` (`paths.py`) ikut menghapus folder `<tmp>\update`.
+- **Tes:** `validation/test_review_w4.py::test_interaction_with_single_item_is_identified`, `tests/test_reporting.py`,
+  `tests/test_cb_syntax.py`, `tests/test_jobs.py`, `npm run check`, `testthat`.

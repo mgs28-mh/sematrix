@@ -17,7 +17,7 @@ def validate_pls(spec: ModelSpec) -> None:
     """Raise ModelError with a stable code for the first problem found."""
     if spec.covariances:
         raise ModelError(
-            "MODEL_UNSUPPORTED",
+            "MODEL_PLS_COVARIANCE",
             "PLS-SEM does not support error covariances; use CB-SEM for this model",
         )
     if not spec.constructs:
@@ -91,6 +91,7 @@ def validate_pls(spec: ModelSpec) -> None:
 def _check_moderations(spec: ModelSpec, known: set[str], paths: set[tuple[str, str]]) -> None:
     """A moderator acts on an existing path iv -> dv and is a construct other than iv and dv."""
     terms: set[str] = set()
+    unordered: set[tuple[str, str, str]] = set()
     for m in spec.moderations:
         if m.method not in MODERATION_METHODS:
             raise ModelError("MODEL_INVALID_MODERATION", f"{m.id}: unknown method {m.method}")
@@ -109,7 +110,14 @@ def _check_moderations(spec: ModelSpec, known: set[str], paths: set[tuple[str, s
             )
         if m.term in known or m.term in terms:
             raise ModelError("MODEL_INVALID_MODERATION", f"{m.id}: {m.term} already exists")
+        pair = (min(m.iv, m.moderator), max(m.iv, m.moderator), m.dv)
+        if pair in unordered:
+            raise ModelError(
+                "MODEL_INVALID_MODERATION",
+                f"{m.id}: duplicate interaction between {m.iv} and {m.moderator} on {m.dv}",
+            )
         terms.add(m.term)
+        unordered.add(pair)
 
 
 def _check_acyclic(spec: ModelSpec, paths: list[Path]) -> None:
@@ -265,7 +273,18 @@ def validate_cb(spec: ModelSpec) -> None:
                 "MODEL_DUPLICATE_COVARIANCE", f"covariance {cov.a} ~~ {cov.b} repeated"
             )
         seen_covs.add(pair)
-    _check_acyclic(spec, list(spec.paths))
+    # With the moderator -> dv effects that a moderation adds, without the interaction terms.
+    _check_acyclic(spec, [p for p in spec.structural_paths() if p.source in ids])
+
+
+def validate_cb_measurement(spec: ModelSpec) -> None:
+    """Invariance and nested comparison: a latent interaction would have to be left out there."""
+    validate_cb(spec)
+    if spec.moderations:
+        raise ModelError(
+            "MODEL_CB_MODERATION",
+            "invariance and model comparison do not support latent interactions",
+        )
 
 
 def validate_cvpat(spec: ModelSpec) -> None:

@@ -65,6 +65,8 @@ export interface AnalysisResult {
   /** UTC time of the run (absent before 2026-11-22). */
   created_at?: string;
   moderation_methods?: ("two_stage" | "product_indicator" | "orthogonal")[];
+  /** Raised when a fix changed numbers (ADR-055); absent = 0. */
+  numbers_revision?: number;
 }
 
 export interface Hello {
@@ -79,6 +81,8 @@ export interface DatasetColumn {
   name: string;
   type: "numeric" | "text";
   missing: number;
+  /** Suggested measurement level (absent in data saved before ADR-055). */
+  kind?: "numeric" | "ordinal" | "category" | "id";
 }
 
 /** Import options actually used; keys depend on the file type. */
@@ -219,6 +223,8 @@ export interface NarrativeResult {
     result_id: string;
     table: string;
   }[];
+  /** Which team thresholds the text was written with; empty = the built-in ones. */
+  profile_key?: string;
 }
 
 export interface FilePathResult {
@@ -256,6 +262,8 @@ export interface ProjectModel {
   result_variants?: Record<string, string>;
   /** Columns chosen for the respondent profile; absent = the text columns. */
   demographics?: string[];
+  /** Confirmed level and role per column; absent = not confirmed. */
+  column_roles?: Record<string, ColumnSetting>;
 }
 
 export interface ProjectOpenResult {
@@ -338,6 +346,40 @@ export interface ResultInputs {
   pairs?: Record<string, unknown>[];
   columns?: string[];
   demographics?: string[];
+}
+
+/** What the user confirmed for a column in the import preview (docs/06). */
+export interface ColumnSetting {
+  kind: "numeric" | "ordinal" | "category" | "id";
+  role: "indicator" | "demographic" | "group" | "ignore";
+}
+
+export interface TeamProfile {
+  format_version: number;
+  name: string;
+  thresholds: Record<string, number>;
+  defaults: Record<string, number | string>;
+  update_dir: string;
+  job_timeout_minutes: number | null;
+}
+
+export interface ProfileState {
+  profile: TeamProfile;
+  standard: Record<string, number>;
+  key: string;
+  error: string | null;
+}
+
+export interface UpdateInfo {
+  available: boolean;
+  installable: boolean;
+  current_version: string;
+  latest_version?: string;
+  notes?: string;
+  installer?: string;
+  installer_path?: string;
+  sha256_ok?: boolean | null;
+  problem?: "manifest_missing" | "manifest_unreadable";
 }
 
 export interface JobParams {
@@ -628,13 +670,7 @@ export interface RpcMethods {
     params: {
       manifest_path?: string;
     };
-    result: {
-      available: boolean;
-      current_version: string;
-      latest_version?: string;
-      notes?: string;
-      installer?: string;
-    };
+    result: UpdateInfo;
   };
   "result.r_code": {
     params: {
@@ -705,6 +741,32 @@ export interface RpcMethods {
       power?: number | null;
       min_n?: number | null;
     };
+  };
+  "app.prepare_update": {
+    params: Record<string, unknown>;
+    result: FilePathResult;
+  };
+  "profile.get": {
+    params: Record<string, unknown>;
+    result: ProfileState;
+  };
+  "profile.save": {
+    params: {
+      profile: Record<string, unknown>;
+    };
+    result: ProfileState;
+  };
+  "profile.import": {
+    params: {
+      path: string;
+    };
+    result: ProfileState;
+  };
+  "profile.export": {
+    params: {
+      path: string;
+    };
+    result: FilePathResult;
   };
 }
 

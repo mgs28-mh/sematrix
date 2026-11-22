@@ -2,13 +2,12 @@
 
 Sumber kebenaran tabel adalah file JSON di `orchestrator/semora/result/catalog/` (ADR-018), satu file per kelompok analisis
 (`pls_algorithm.json`, `pls_bootstrap.json`, `pls_predict.json`, `pls_plsc.json`, `pls_plsc_bootstrap.json`, `pls_mga.json`,
-`pls_redundancy.json`, `pls_cvpat.json`, `cb_sem.json`, `cb_invariance.json`, `data_describe.json`). Tabel bootstrap memakai
+`pls_redundancy.json`, `pls_cvpat.json`, `cb_sem.json`, `cb_invariance.json`, `cb_compare.json`, `data_describe.json`). Tabel bootstrap memakai
 kolom `original, mean, stdev, t, p, ci_lo, ci_hi`; `boot_htmt` berkunci `construct_a, construct_b`; `predict_mv` punya kolom
 `construct`.
 
 > **Catatan (K3):** Dokumen di bawah adalah rancangan awal. Tabel yang **belum ada** di katalog terpasang antara lain
-> `lv_scores`, `lv_descriptives`, `lv_covariances`, `indicator_correlations`, `predict_lv`, `cb_covariances`, dan
-> `cb_variances`. Beberapa tabel sudah ada dengan nama berbeda: `latent_correlations` (bukan `lv_correlations`),
+> `lv_scores` dan `cb_variances`. Beberapa tabel sudah ada dengan nama berbeda: `latent_correlations` (bukan `lv_correlations`),
 > `specific_indirect` (bukan `effects_indirect_specific`), `cb_paths` (bukan `cb_regression`), `cb_r2` (bukan `cb_r_squared`),
 > dan `cb_fit_measures` (bukan `cb_fit`). Bila berbeda, selalu rujuk `orchestrator/semora/result/catalog/*.json`.
 

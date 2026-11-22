@@ -47,6 +47,11 @@ const bridge: SemoraBridge = {
   restartEngine: () => ipcRenderer.invoke("engine:restart") as Promise<void>,
   openDataFile: () => ipcRenderer.invoke("dialog:open-data") as Promise<string | null>,
   openProjectFile: () => ipcRenderer.invoke("dialog:open-project") as Promise<string | null>,
+  openProfileFile: () => ipcRenderer.invoke("dialog:open-profile") as Promise<string | null>,
+  saveProfileFile: () => ipcRenderer.invoke("dialog:save-profile") as Promise<string | null>,
+  pickFolder: () => ipcRenderer.invoke("dialog:pick-folder") as Promise<string | null>,
+  installUpdate: () =>
+    ipcRenderer.invoke("update:install") as Promise<{ code: string; message: string } | null>,
   saveProjectFile: (defaultName?: string) =>
     ipcRenderer.invoke("dialog:save-project", defaultName) as Promise<string | null>,
   saveDocxFile: (defaultName?: string) =>

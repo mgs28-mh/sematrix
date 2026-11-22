@@ -1,3 +1,3 @@
 [
-  {"table": "cb_lrt", "title": "Nested model comparison (LRT)", "group": "CB-SEM Comparison", "kind": "list", "columns": ["model", "df", "aic", "bic", "chisq", "chisq_diff", "df_diff", "p"], "id_columns": [], "source": "lavaan", "source_fn": "lavaan::lavTestLRT()", "status": "r_only"}
+  {"table": "cb_lrt", "title": "Nested model comparison (LRT)", "group": "CB-SEM Comparison", "kind": "list", "columns": ["model", "df", "aic", "bic", "chisq", "chisq_diff", "df_diff", "p"], "id_columns": [], "source": "lavaan", "source_fn": "lavaan::lavTestLRT()", "status": "r_only", "status_note": "Nesting is tested with semTools::net. For MLR, MLM and WLSMV the chi-square column is the standard statistic; the difference is the scaled test (lavTestLRT)."}
 ]

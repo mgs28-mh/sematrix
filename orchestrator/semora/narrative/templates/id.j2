@@ -33,7 +33,7 @@ Analisis dilakukan terhadap n = {{ n }} responden menggunakan pendekatan PLS-SEM
 PLSc juga dihitung untuk model ini; naskah berikut memakai hasil PLS-SEM, sedangkan angka PLSc tersedia pada tabel PLSc.
 {% endif %}
 {% if loadings_total %}
-Berdasarkan uji validitas konvergen, terdapat {{ loadings_total }} indikator yang diuji. Sebanyak {{ loadings_pass }} indikator memiliki nilai outer loading ≥ {{ thr(th.loading_min) }} (Hair et al., 2022){% if loadings_low %}, sedangkan {{ loadings_low | length }} indikator memiliki loading di bawah {{ thr(th.loading_min) }} ({{ loadings_low | join(', ') }}){% endif %}.
+Berdasarkan uji validitas konvergen, terdapat {{ loadings_total }} indikator yang diuji. Sebanyak {{ loadings_pass }} indikator memiliki nilai outer loading ≥ {{ thr(th.loading_min) }} ({{ cite('Hair et al., 2022', 'loading_min') }}){% if loadings_low %}, sedangkan {{ loadings_low | length }} indikator memiliki loading di bawah {{ thr(th.loading_min) }} ({{ loadings_low | join(', ') }}){% endif %}.
 {% endif %}
 {% if reliability %}
 Pengujian reliabilitas dan validitas konstruk menunjukkan nilai Cronbach's alpha, rho_A, rho_C, dan Average Variance Extracted (AVE) sebagai berikut:
@@ -48,15 +48,15 @@ Konstruk formatif ({{ formative_constructs | join(', ') }}) tidak dievaluasi den
 Konstruk {{ single_item_constructs | join(', ') }} diukur dengan satu indikator, sehingga reliabilitas dan AVE tidak dievaluasi (Hair et al., 2022).
 {% endif %}
 {% if htmt_max is not none %}
-Validitas diskriminan diuji menggunakan rasio Heterotrait-Monotrait (HTMT). Nilai HTMT tertinggi antar konstruk tercatat sebesar {{ num(htmt_max) }} ({{ "memenuhi batas ketat < " ~ thr(th.htmt_strict) if htmt_max < th.htmt_strict else ("memenuhi batas < " ~ thr(th.htmt_liberal) if htmt_max < th.htmt_liberal else "melebihi batas " ~ thr(th.htmt_liberal) ~ " dan perlu perhatian") }}, Henseler et al., 2015).
+Validitas diskriminan diuji menggunakan rasio Heterotrait-Monotrait (HTMT). Nilai HTMT tertinggi antar konstruk tercatat sebesar {{ num(htmt_max) }} ({{ "memenuhi batas ketat < " ~ thr(th.htmt_strict) if htmt_max < th.htmt_strict else ("memenuhi batas < " ~ thr(th.htmt_liberal) if htmt_max < th.htmt_liberal else "melebihi batas " ~ thr(th.htmt_liberal) ~ " dan perlu perhatian") }}, {{ cite('Henseler et al., 2015', 'htmt_strict', 'htmt_liberal') }}).
 {% endif %}
 
 {{ "3" if describe else "2" }}. Evaluasi Model Struktural (Inner Model)
 {% if vif_inner_max is not none %}
-Pemeriksaan kolinearitas antar konstruk prediktor menunjukkan nilai VIF tertinggi sebesar {{ num(vif_inner_max) }}{% if vif_inner_max < th.vif_ideal %}, di bawah {{ thr(th.vif_ideal) }}, sehingga tidak terdapat masalah kolinearitas{% elif vif_inner_max < th.vif_max %}, di bawah batas {{ thr(th.vif_max) }}, sehingga kolinearitas masih dapat diterima{% else %}, melebihi batas {{ thr(th.vif_max) }}, sehingga terdapat indikasi kolinearitas yang perlu ditangani{% endif %} (Hair et al., 2022).
+Pemeriksaan kolinearitas antar konstruk prediktor menunjukkan nilai VIF tertinggi sebesar {{ num(vif_inner_max) }}{% if vif_inner_max < th.vif_ideal %}, di bawah {{ thr(th.vif_ideal) }}, sehingga tidak terdapat masalah kolinearitas{% elif vif_inner_max < th.vif_max %}, di bawah batas {{ thr(th.vif_max) }}, sehingga kolinearitas masih dapat diterima{% else %}, melebihi batas {{ thr(th.vif_max) }}, sehingga terdapat indikasi kolinearitas yang perlu ditangani{% endif %} ({{ cite('Hair et al., 2022', 'vif_ideal', 'vif_max') }}).
 {% endif %}
 {% if srmr is not none %}
-Kecocokan model diukur dengan SRMR; nilai SRMR model estimasi sebesar {{ num(srmr) }}{% if srmr < th.srmr_max %}, di bawah {{ thr(th.srmr_max) }}, sehingga model memiliki kecocokan yang baik{% else %}, di atas {{ thr(th.srmr_max) }}, sehingga kecocokan model perlu diperhatikan{% endif %} (Henseler et al., 2016).
+Kecocokan model diukur dengan SRMR; nilai SRMR model estimasi sebesar {{ num(srmr) }}{% if srmr < th.srmr_max %}, di bawah {{ thr(th.srmr_max) }}, sehingga model memiliki kecocokan yang baik{% else %}, di atas {{ thr(th.srmr_max) }}, sehingga kecocokan model perlu diperhatikan{% endif %} ({{ cite('Henseler et al., 2016', 'srmr_max') }}).
 {% endif %}
 {% if r2_rows %}
 Koefisien determinasi (R-square) untuk konstruk endogen adalah sebagai berikut:

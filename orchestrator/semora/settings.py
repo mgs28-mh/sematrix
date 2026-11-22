@@ -113,6 +113,10 @@ class CbSettings:
     group_partial: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
+        partial = self.group_partial
+        if not isinstance(partial, list | tuple) or not all(isinstance(p, str) for p in partial):
+            raise SemoraError("SETTING_INVALID", "group_partial must be a list of parameters")
+        object.__setattr__(self, "group_partial", tuple(partial))
         if self.estimator not in CB_ESTIMATORS:
             raise SemoraError("SETTING_INVALID", f"unknown CB estimator: {self.estimator}")
         if self.ordered and self.estimator not in ("WLSMV", "DWLS", "ULS"):
@@ -147,4 +151,5 @@ class CbSettings:
             object.__setattr__(self, "se", "robust")
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        # A Result's settings are scalars (AnalysisResult schema), so the list becomes one text.
+        return {**asdict(self), "group_partial": "; ".join(self.group_partial)}

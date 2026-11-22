@@ -11,13 +11,15 @@ from typing import Any
 import pandas as pd
 
 from semora.adapters import cb_lavaan, pls_csem, pls_seminr
+from semora.data.columns import suggest_kind
 from semora.data.jobdata import category_text, write_job_data
-from semora.errors import DataError, ModelError, SemoraError
+from semora.errors import DataError, ModelError, RWorkerError, SemoraError
 from semora.jobs.rworker_client import RWorker
 from semora.model.ids import IdMap
 from semora.model.spec import ModelSpec
 from semora.model.validate import (
     validate_cb,
+    validate_cb_measurement,
     validate_cvpat,
     validate_mga,
     validate_pls,
@@ -28,11 +30,24 @@ from semora.result.hypotheses import TABLE as HYPOTHESIS_TABLE
 from semora.result.hypotheses import hypothesis_table
 from semora.result.mediation import TABLE as MEDIATION_TABLE
 from semora.result.mediation import mediation_table
-from semora.result.normalize import build_result
+from semora.result.normalize import build_result, unmap_safe_ids
 from semora.settings import BootstrapSettings, CbSettings, PlsSettings, PredictSettings
 
 Progress = Callable[[dict[str, Any]], None]
 RequestBuilder = Callable[[IdMap, Path], dict[str, Any]]
+
+
+def _request_mapped(
+    worker: RWorker,
+    fn: str,
+    args: dict[str, Any],
+    idmap: IdMap,
+    on_progress: Progress | None = None,
+) -> dict[str, Any]:
+    try:
+        return worker.request(fn, args, on_progress=on_progress)
+    except RWorkerError as exc:
+        raise RWorkerError(exc.code, unmap_safe_ids(exc.message, idmap), exc.detail) from exc
 
 
 def _run(
@@ -55,7 +70,7 @@ def _run(
     try:
         data_path = job_dir / "data.parquet"
         write_job_data(data, idmap, data_path)
-        raw = worker.request(fn, build_request(idmap, data_path), on_progress=on_progress)
+        raw = _request_mapped(worker, fn, build_request(idmap, data_path), idmap, on_progress)
     finally:
         shutil.rmtree(job_dir, ignore_errors=True)
     return build_result(kind, raw, idmap, settings, worker.versions, seed=seed, spec=spec)
@@ -358,7 +373,7 @@ def run_cb_invariance(
     tmp_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Multi-group measurement invariance via lavaan (`cb.invariance`)."""
-    validate_cb(spec)
+    validate_cb_measurement(spec)
     if spec.groups is None or not spec.groups.variable or len(spec.groups.levels) < 2:
         raise ModelError(
             "MODEL_INVALID_GROUPS",
@@ -379,13 +394,11 @@ def run_cb_invariance(
             raise DataError("DATA_GROUP_TOO_SMALL", f"group '{lvl}' has fewer than 5 observations")
     cb = settings or CbSettings()
     job_dir = (tmp_dir or tmp_root()) / uuid.uuid4().hex[:8]
+    data_path = job_dir / "data.parquet"
+    request = cb_lavaan.cb_invariance_request(spec, idmap, cb, data_path)
     try:
-        data_path = job_dir / "data.parquet"
         write_job_data(filtered, idmap, data_path, text_columns={g_var: "g000"})
-        raw = worker.request(
-            cb_lavaan.FN_CB_INVARIANCE,
-            cb_lavaan.cb_invariance_request(spec, idmap, cb, data_path),
-        )
+        raw = _request_mapped(worker, cb_lavaan.FN_CB_INVARIANCE, request, idmap)
     finally:
         shutil.rmtree(job_dir, ignore_errors=True)
     return build_result("cb.invariance", raw, idmap, cb.to_dict(), worker.versions, spec=spec)
@@ -400,8 +413,8 @@ def run_cb_compare(
     tmp_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Compare two nested CB-SEM models via lavaan::lavTestLRT (`cb.compare`)."""
-    validate_cb(spec1)
-    validate_cb(spec2)
+    validate_cb_measurement(spec1)
+    validate_cb_measurement(spec2)
     idmap = IdMap.for_models(spec1, spec2)
     names = list(dict.fromkeys([*spec1.indicator_names(), *spec2.indicator_names()]))
     missing = [name for name in names if name not in data.columns]
@@ -412,9 +425,11 @@ def run_cb_compare(
     try:
         data_path = job_dir / "data.parquet"
         write_job_data(data, idmap, data_path)
-        raw = worker.request(
+        raw = _request_mapped(
+            worker,
             cb_lavaan.FN_CB_COMPARE,
             cb_lavaan.cb_compare_request(spec1, spec2, idmap, cb, data_path),
+            idmap,
         )
     finally:
         shutil.rmtree(job_dir, ignore_errors=True)
@@ -430,8 +445,18 @@ def numeric_columns(data: pd.DataFrame) -> list[str]:
 
 
 def text_columns(data: pd.DataFrame) -> list[str]:
-    """Columns that are not numeric: the default demographic variables."""
+    """Columns that are not numeric."""
     return [str(c) for c in data.columns if not pd.api.types.is_numeric_dtype(data[c])]
+
+
+def default_demographics(data: pd.DataFrame) -> list[str]:
+    """Non-numeric columns that look categorical (excluding IDs and free text)."""
+    return [
+        str(c)
+        for c in data.columns
+        if not pd.api.types.is_numeric_dtype(data[c])
+        and suggest_kind(str(c), data[c]) != "id"
+    ]
 
 
 def run_describe(
@@ -445,10 +470,11 @@ def run_describe(
     """Descriptives, normality and missing values (`data.describe`) on the raw data.
 
     No missing-value treatment is applied: each indicator is described on its available cases.
-    `demographics` (default: the text columns) get a frequency table ("Gambaran responden").
+    `demographics` (default: categorical text columns, excluding IDs/free text) get a frequency
+    table ("Gambaran responden").
     """
     names = columns if columns is not None else numeric_columns(data)
-    groups = demographics if demographics is not None else text_columns(data)
+    groups = demographics if demographics is not None else default_demographics(data)
     names = [n for n in names if n not in groups]
     if not names:
         raise DataError("DATA_NO_COLUMNS", "no numeric columns to describe")

@@ -23,6 +23,8 @@ describe("engineLaunch", () => {
     expect(launch.args).toEqual(["-m", "semora"]);
     expect(launch.env.SEMORA_TMP).toBe(path.join("D:\\repo", ".cache", "tmp"));
     expect(launch.env.SEMORA_LOG_DIR).toBe("L:\\logs");
+    expect(launch.env.SEMORA_WORK).toBe(path.join("D:\\repo", ".cache", "work"));
+    expect(launch.env.SEMORA_CONFIG).toBe(path.join("D:\\repo", ".cache", "config"));
     expect(launch.env.R_LIBS).toBeUndefined();
   });
 

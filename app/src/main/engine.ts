@@ -15,18 +15,24 @@ export interface EnginePaths {
   repoRoot: string;
   /** Electron's process.resourcesPath (installed app). */
   resourcesPath: string;
+  /** The smoke test gets autosave and profile folders of its own. */
+  smoke?: boolean;
   /** Folder for app.log and engine.log. */
   logDir: string;
 }
 
 export function engineLaunch(paths: EnginePaths, env: NodeJS.ProcessEnv = process.env): EngineLaunch {
   if (!paths.packaged) {
+    const own = paths.smoke ? "-smoke" : "";
     return {
       command: env.SEMORA_PYTHON ?? path.join(paths.repoRoot, ".venv", "Scripts", "python.exe"),
       args: ["-m", "semora"],
       cwd: paths.repoRoot,
       env: {
         SEMORA_TMP: path.join(paths.repoRoot, ".cache", "tmp"),
+        // Both default to drive C (%LOCALAPPDATA%, %APPDATA%), also without scripts/dev-env.ps1.
+        SEMORA_WORK: env.SEMORA_WORK ?? path.join(paths.repoRoot, ".cache", `work${own}`),
+        SEMORA_CONFIG: env.SEMORA_CONFIG ?? path.join(paths.repoRoot, ".cache", `config${own}`),
         SEMORA_LOG_DIR: paths.logDir,
       },
     };

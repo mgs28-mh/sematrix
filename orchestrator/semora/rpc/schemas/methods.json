@@ -927,28 +927,7 @@
         }
       },
       "result": {
-        "type": "object",
-        "required": [
-          "available",
-          "current_version"
-        ],
-        "properties": {
-          "available": {
-            "type": "boolean"
-          },
-          "current_version": {
-            "type": "string"
-          },
-          "latest_version": {
-            "type": "string"
-          },
-          "notes": {
-            "type": "string"
-          },
-          "installer": {
-            "type": "string"
-          }
-        }
+        "$ref": "UpdateInfo"
       }
     },
     "result.r_code": {
@@ -1201,6 +1180,70 @@
             ]
           }
         }
+      }
+    },
+    "app.prepare_update": {
+      "params": {
+        "type": "object"
+      },
+      "result": {
+        "$ref": "FilePathResult"
+      }
+    },
+    "profile.get": {
+      "params": {
+        "type": "object"
+      },
+      "result": {
+        "$ref": "ProfileState"
+      }
+    },
+    "profile.save": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "profile"
+        ]
+      },
+      "result": {
+        "$ref": "ProfileState"
+      }
+    },
+    "profile.import": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ]
+      },
+      "result": {
+        "$ref": "ProfileState"
+      }
+    },
+    "profile.export": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ]
+      },
+      "result": {
+        "$ref": "FilePathResult"
       }
     }
   },

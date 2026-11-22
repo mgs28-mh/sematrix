@@ -12,6 +12,7 @@ from typing import Any
 
 import pandas as pd
 
+from semora.data.columns import suggest_kind
 from semora.errors import DataError
 
 _SAMPLE_BYTES = 64 * 1024
@@ -98,11 +99,12 @@ def _build_dataset(path: Path, frame: pd.DataFrame, options: dict[str, Any]) -> 
 
 
 def describe_columns(frame: pd.DataFrame) -> list[dict[str, Any]]:
-    """Name, type (numeric/text) and missing count of every column."""
+    """Name, type (numeric/text), suggested level and missing count of every column."""
     return [
         {
             "name": str(name),
             "type": "numeric" if pd.api.types.is_numeric_dtype(frame[name]) else "text",
+            "kind": suggest_kind(str(name), frame[name]),
             "missing": int(frame[name].isna().sum()),
         }
         for name in frame.columns

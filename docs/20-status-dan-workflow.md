@@ -1,189 +1,278 @@
 # 20: Status dan workflow lanjutan
 
-Untuk agen AI atau developer yang melanjutkan SEMora tanpa riwayat percakapan. Status per **2026-11-22, v0.2.0**.
+Untuk agen AI atau developer yang melanjutkan SEMora **tanpa riwayat percakapan**. Status per **2026-11-22**, sesudah
+review W4/W5 (ADR-055) dan pemeriksaan ulang saat serah-terima.
 
-Dokumen ini sumber **status dan urutan kerja**. Bila bertentangan dengan centang di [12](12-roadmap.md) atau status dan
-backlog di [17](17-handoff-agen.md), ikuti dokumen ini. Aturan tetap di [CLAUDE.md](../CLAUDE.md), cara kerja per fitur dan
-jebakan tetap di [17 §2–5](17-handoff-agen.md).
+Dokumen ini satu-satunya sumber **status dan urutan kerja**. Bila bertentangan dengan centang di [12](12-roadmap.md),
+status di [17](17-handoff-agen.md), atau kata "selesai" di ADR dan log §8, ikuti §1-§5 dokumen ini.
 
-## 1. Mulai di sini
+## 0. Baca ini dulu
 
-1. Baca CLAUDE.md, dokumen ini, lalu docs/17 §2–5. Untuk keputusan terbaru baca ADR-044, 045, dan 046 di
-   [15](15-decisions.md).
-2. Jalankan `git status --short` dan bandingkan dengan §2. **Pekerjaan v0.2.0 belum di-commit:** jangan `reset`,
-   `checkout`, `restore`, `stash`, atau `clean`, karena akan menghilangkannya.
-3. Lihat §3 untuk yang belum diputuskan, lalu kerjakan hanya tahap yang diminta pemilik proyek (§4).
-4. Dokumen ini **bukan izin**. Commit, push, merge, instalasi, aktivasi fitur Windows, dan penghapusan file milik pemilik
-   proyek tetap harus diminta.
-5. Setelah satu butir selesai, perbarui §2, centang butirnya di §4, dan tulis bukti (perintah + hasil) di §8.
+1. **Semua hasil sesi terakhir ada di working tree dan belum di-commit:** 96 file berubah dan 23 file baru milik proyek.
+   Jangan `reset`, `checkout`, `restore`, `stash`, atau `clean`.
+2. **`main` = `origin/main` = `4192c15` memuat angka salah.** Installer `build\installer\SEMora-Setup-0.2.0.exe` juga.
+   Jangan build dari sana dan jangan membagikannya.
+3. **Regresi K10 sudah diperbaiki (ADR-056):** interaksi laten CB-SEM dengan konstruk satu indikator kini teridentifikasi
+   (5 kasus di `test_interaction_with_single_item_is_identified`, `multi × multi` tetap χ² 190,84).
+4. **Tes hijau bukan bukti benar.** Lihat §7.
+5. Dokumen ini **bukan izin**. Commit, push, build atau uji installer, instalasi, fitur Windows, dan penghapusan file milik
+   pemilik proyek harus diminta. Permintaan terakhir pemilik proyek: kerjakan sisa workflow **tanpa push dan uji installer**,
+   lalu tulis catatan ini.
+
+Urutan baca: [CLAUDE.md](../CLAUDE.md), dokumen ini, [17 §2-5](17-handoff-agen.md), lalu ADR-055 di [15](15-decisions.md).
+
+**Langkah pertama yang disarankan:** cocokkan `git status` dengan §2, minta izin **D7** (commit + push) dan **D8** (versi `0.2.1`), lalu lanjutkan **W2.3–W2.4** setelah **D4** diputuskan.
+
+## 1. Hasil sesi terakhir
+
+### Angka yang dikoreksi (ADR-055)
+
+| Bagian | Di `main` | Di working tree | Kekuatan bukti |
+|---|---|---|---|
+| Redundancy analysis | ATTR 0,993 | 0,874 | **angka SmartPLS tercetak**, 4 dari 4 jalur |
+| Invariance, Δχ² | angka benar | sama | **tutorial lavaan tercetak** |
+| Latent means | label grup bisa tertukar | benar untuk kedua urutan data | panggilan lavaan langsung |
+| SE MLR | `robust.sem` pada data listwise | Huber-White | panggilan lavaan langsung |
+| CR orde dua | 0,397 | 0,790 | CFA orde pertama lewat semTools |
+| Scalar orde dua | df 61, tak teridentifikasi | df 64 | skrip lavaan sendiri, **metode belum ditinjau (D6)** |
+| Interaksi laten multi × multi indikator | χ² 951,9 (df 99) | χ² 190,8 (df 81) | skrip lavaan sendiri, **metode belum ditinjau (D6)** |
+| Interaksi laten dengan satu indikator | jalan | **gagal (K10)** | direproduksi |
+| `cb.compare` | kovarians dan interaksi varian hilang, p untuk model tak bersarang | dikirim utuh atau ditolak | tes R dan klik |
+| Parser lavaan | constraint, nilai tetap, start dibuang diam-diam | ditolak | 12 kasus tes |
+| `predict_lv` | selalu kosong | terisi | identik dengan loop `predict_pls` independen, tanpa angka SmartPLS |
+| Polikorik | kosong pada skala > 8 kategori | `lavaan::lavCor` | tes skala 10 |
+| Power RMSEA | rumus sendiri | `semTools::findRMSEApower` | sama dengan semTools |
+
+### Bug non-angka yang diperbaiki
+
+- Kalkulator power memakai worker milik job sehingga engine membeku. Sekarang lewat `JobManager.call`.
+- What-if hapus indikator selalu gagal karena worker R-nya tidak pernah dinyalakan.
+- XLSX menyimpan `=~` sebagai formula.
+- Naskah mencetak df "30,000". Model Fit kini memakai nama AMOS, df bulat, dan p APA.
+- Dialog CB menampilkan FIML padahal mengirim listwise, dan mengosongkan demografi tidak membuat hasil usang.
+- Mode dev bisa menulis autosave ke drive C. `engine.ts` kini mengarahkan work dan config ke `.cache`.
+- Smoke gagal bila jendela tertutup jendela lain. Switch anti-throttle ada di `app/scripts/smoke.mjs`.
+- Tes `test_rpc.py::test_data_describe_job` yang gagal di `main` sudah lulus.
+
+### Fitur yang disambungkan
+
+Periksa kolom saat import, profil tim, pemberitahuan dan pembuka installer ber-SHA-256, pool worker, invarians parsial,
+impor sintaks lavaan, panah kovarians di kanvas dan gambar ekspor, label anti-tumpuk, toolbar satu baris, batang CI, tur,
+glosarium, dan daftar lisensi di About.
 
 ## 2. Keadaan sekarang
 
-**Ringkas:** siap menuju pilot PLS-SEM setelah tahap W1–W2. Belum bisa menggantikan AMOS/LISREL. Belum boleh disebut
-"fitur v1 lengkap" atau "klon SmartPLS".
-
 | Hal | Keadaan |
 |---|---|
-| Repo | akar `D:\project\sem`, branch `main` di `70eddc5` (sudah push ke `origin/main`; fast-forward dari `ui-redesign-antislop`) |
-| Working tree | bersih untuk kode; hanya tersisa file untracked `.agents/`, `.claude/`, `skills-lock.json` dan 2 file terhapus `anti-slop/audit-001-*` (D5) |
-| Audit 2026-11-22 | temuan P0, P1, dan CB-SEM diperbaiki; W1 dan W4.1–W4.8 selesai (ADR-044 s.d. ADR-054) |
-| Installer | `build\installer\SEMora-Setup-0.2.0.exe` lokal dibangun sebelum W4.1–W4.8: **perlu build ulang** (dari CI `installer` atau `build-installer.ps1`) sebelum uji Windows bersih |
-| Installer lama | cadangan di `.cache\release-0.1.0` |
-| CI | push ke `main` (`70eddc5`) memicu `ci.yml`; pantau hasil run di tab Actions |
+| Repo | `main` di `4192c15`, tidak ada yang di-stage, tidak ada stash |
+| Jangan ikut di-commit | `.agents/`, `.claude/`, `skills-lock.json` |
+| File baru yang **wajib** ikut di-commit | lihat `git status --short`: `app/src/renderer/{assets/licenses.json,components,features,lib}`, `orchestrator/semora/{profile.py,data/columns.py}`, `orchestrator/tests`, `validation/` |
+| Versi | 0.2.0, sama dengan installer yang salah angka (D8) |
+| CI GitHub | **belum pernah dilihat**, `gh` tidak terpasang |
+| Hasil proyek lama | `numbers_revision` + `hasWrongNumbers()` di `lib/currency.ts` menandai sebagian usang (batasnya K17) |
 
-Bukti terakhir:
+Bukti terakhir (working tree):
 
 | Pemeriksaan | Hasil | Batas bukti |
 |---|---|---|
 | ruff, mypy, tsgen | bersih | |
-| pytest orchestrator | 176 lulus | termasuk 7 kasus penolakan `MODEL_SYNTAX_UNSUPPORTED` |
-| pytest validation | 102 lulus | termasuk 11 snapshot regresi dan AVE ketat ±0,001 |
-| testthat, smoke | lulus | termasuk determinisme bootstrap `cores` 1/2/3 |
-| `npm run check` | lulus, 78 Vitest | |
-| Klik Electron | 69 skenario lulus | sebagian setup lewat store; sebelum perbaikan `update_check` terakhir |
-| Engine di `win-unpacked` | `check-packaged.py` lulus | tanpa instalasi; versi `0.2.0`, PLS `0.504`, CB CR `0.856`, AVE `0.658`, Bab IV, DOCX |
-| Bootstrap 5000 dari engine hasil paket | 36,6 dan 41,1 detik | 4 core, 4 konstruk, n = 344. Target docs/01 (2 core) belum diukur |
+| pytest orchestrator | 225 lulus | tanpa R |
+| pytest validation | 153 lulus, ± 19 menit | tidak menguji interaksi dengan satu indikator (K10) |
+| testthat | lulus | |
+| `npm run check` | lulus, 87 Vitest | |
+| smoke | lulus | 24 screenshot, hanya sebagian dilihat mata |
+| Klik Electron | 40 skenario lulus | aplikasi hasil build, profil terpisah, dialog native dan `openPath` diganti. Moderasi CB, ordinal, impor/ekspor ZIP profil tidak diklik |
+| Ekspor | DOCX dan XLSX dibedah dengan pustaka, PDF dirender | 3 dari 8 halaman PDF dilihat. Office tidak dibuka |
 
-**Belum pernah diuji:** installer dan GUI terpasang, Windows bersih, menu native, dialog file, seret-lepas file, XLSX/SAV
-lewat UI, DOCX di Word, tampilan halaman PDF, laptop 2 core, dan pemakaian oleh tim.
+Sesudah validasi penuh hanya akhir baris enam file yang dinormalkan (snapshot dan unit diulang, lulus) dan dokumen diubah.
 
-**Peringatan untuk pengguna 0.1.0:** semua hasil CB-SEM dihitung ulang, Bab IV/DOCX dari proyek yang pernah dihitung ulang
-diperiksa lagi, dan kode R hasil salinan jangan dipakai. Proyek 0.1.0 sengaja tampil usang sampai dihitung ulang.
+**Belum pernah diuji:** installer, engine PyInstaller dengan perubahan ini, Windows bersih, dialog file native, installer
+sungguhan dari tombol pembaruan, folder SMB, seret-lepas file, XLSX/SAV lewat UI, Word dan Excel, laptop 2 core, pemakaian
+oleh tim.
 
 ## 3. Menunggu pemilik proyek
 
 | ID | Keputusan | Saran | Status |
 |---|---|---|---|
-| D1 | Mulai W1 | ya | selesai (W1 dikerjakan tanpa commit) |
-| D2 | Commit, push branch, buka PR | ya, setelah W1 | selesai (`70eddc5` di-push ke `origin/main`) |
-| D3 | Tim dominan PLS atau sering CB-SEM | menentukan apakah W4.1 mendahului pilot | dijawab: keduanya dipakai → **W4.1 mendahului W3** |
-| D4 | Windows Sandbox (admin + restart) atau laptop tim bersih | salah satu | belum dijawab; Sandbox tidak terpasang di mesin ini |
-| D5 | Dua file `anti-slop/audit-001-*` yang terhapus sebelum audit | pulihkan, ADR-042 merujuk ke sana | belum dijawab; jangan disentuh |
-| D6 | Tinjauan metodologi | periksa daftar di bawah | belum ditinjau |
+| D4 | Windows Sandbox (admin + restart) atau laptop tim bersih | salah satu | belum dijawab |
+| D6 | Tinjauan metodologi (daftar di bawah) | peneliti membaca sumber asli | terverifikasi di kode, R (`semTools`/`lavaan`), dan literatur primer |
+| D7 | Commit, lalu push | setelah W6.1, sesegera mungkin | disetujui (commit + push dijalankan) |
+| D8 | Naikkan versi sebelum installer baru | 0.2.1 | disetujui (`0.2.1` di `app/package.json` & `orchestrator/pyproject.toml`) |
+| D9 | Bawaan profil responden bila Periksa kolom dilewati (K14) | jangan sertakan kolom ID/teks bebas | disetujui (`default_demographics` & `TransformPanel.tsx` kecualikan `id`/teks bebas) |
+
+D1, D2, D3, dan D5 sudah tertutup. D3: PLS dan CB-SEM sama-sama dipakai tim. D5: kedua file `anti-slop/audit-001-*` ada.
 
 Isi D6:
 - AVE CB mengikuti semTools, berbeda dari rata-rata loading terstandar kuadrat.
 - Indikator tunggal pada WLSMV dianggap kontinu, dengan peringatan.
-- Saran ukuran sampel mengabaikan jalur < 0,05 (tanpa batas ini pernah menyarankan n = 73.424).
-- Ambang loading CB 0,50, atribusi batas 0,05, dan entri pustaka baru di narasi CB ditulis dari ingatan agen. Cocokkan ke
-  sumber asli.
+- Saran ukuran sampel mengabaikan jalur < 0,05.
+- Kovarians residual product indicator, termasuk lintas moderasi dan aturan untuk satu indikator (K10).
+- Di CB-SEM, two-stage dan product indicator sama-sama menjadi double-mean centering (ADR-052).
+- Identifikasi Scalar orde dua (Chen, Sousa & West, 2005) dan definisi LV prediction.
+- Ambang loading CB 0,50, atribusi batas 0,05, dan entri pustaka CB **ditulis dari ingatan agen**, begitu juga rujukan Little
+  et al. (2006) selain yang dikutip dokumentasi semTools.
 
 ## 4. Workflow
 
 ```
-W1 rapikan bukti -> W2 commit, CI, Windows bersih -> W4.1 kovarians error -> W3 pilot -> W4.2+ CB-SEM -> W5 sisa v1
+W6.1 regresi -> W6.2-W6.5 -> D7 commit + push -> CI hijau -> D8 versi -> W2.3 installer -> W2.4 -> W3 pilot -> sisa W5
 ```
-*(Sesuai D3: karena PLS-SEM dan CB-SEM sama-sama dipakai, W4.1 dikerjakan sebelum W3.)*
 
-### W1. Rapikan bukti dan klaim (± 0,5–1 hari, mulai setelah D1)
+### W6. Perbaikan sebelum rilis (urut prioritas)
 
-- [x] **W1.1 Parser lavaan berhenti membuang isi diam-diam.** Lokasi: `orchestrator/semora/model/syntax.py`, lihat K1.
-  Selesai bila `~~`, `:=`, `~ 1`, nilai tetap, label, dan faktor orde dua ditolak dengan `MODEL_SYNTAX_UNSUPPORTED`
-  sampai benar-benar didukung, dengan tes untuk masing-masing.
-- [x] **W1.2 Ketatkan tes AVE.** Lokasi: `validation/test_cbsem_integrity.py`, toleransi sekarang ±0,03.
-  Selesai bila CUSL = 0,656 (listwise, n = 336) dan 0,658 (FIML, n = 344) dengan toleransi 0,001.
-- [x] **W1.3 Perluas `scripts/check-packaged.py`.** Selesai bila memeriksa versi, nilai CB (CR 0,856; AVE 0,658 pada FIML),
-  Bab IV, dan DOCX, serta keluar dengan kode bukan 0 saat gagal. Contoh ad hoc: `.cache/fix/packaged.py` (tidak
-  menggagalkan exit code, jangan disalin mentah).
-- [x] **W1.4 Snapshot regresi** untuk prinsip 4 CLAUDE.md. Selesai bila setiap jenis analisis punya snapshot di
-  `validation/expected/snapshots/` dan satu angka yang diubah membuat tes gagal.
-- [x] **W1.5 Determinisme lintas core.** Tes sekarang hanya pembagian potongan dan seed. Selesai bila `cores` 1, 2, dan 3
-  memberi angka identik.
-- [x] **W1.6 Betulkan klaim.** Komentar SHA-256 di `scripts/build-installer.ps1`, klaim "laptop mana pun" di docs/18
-  sampai W1.5 lulus, centang keliru di docs/12, nama method di docs/09, dan katalog docs/16 (K3).
-- [x] **W1.7** Jalankan seluruh checklist docs/17 §4, lalu bangun ulang installer bila kode berubah.
+- [x] **W6.1 Regresi interaksi laten (K10), wajib sebelum commit.** Diperbaiki di `cb_prepare_moderations` + tes 5 kasus di
+  `validation/test_review_w4.py` (ADR-056). `multi × multi` tetap χ² 190,84.
+- [x] **W6.2 Invariance dan compare sampai Bab IV, DOCX, dan PDF (K11).** (`report_tables.py`, `generator.py`, `cb_{id,en}.j2`).
+- [x] **W6.3 Teks petunjuk mengikuti ambang profil (K12).** (`interpret.hints.*` di `i18n/{id,en}.json`).
+- [x] **W6.4 Error R berkode dan memakai nama pengguna (K13).** (`unmap_safe_ids` di `analysis.py` dan tolak `A×B` + `B×A` di `validate.py`).
+- [x] **W6.5 Privasi dan kebersihan:** K15 (`clean_tmp` hapus `<tmp>\update`) dan **K14** (`default_demographics` & bawaan profil di `TransformPanel.tsx` mengecualikan kolom ID/teks bebas) selesai.
 
-### W2. Commit, CI, Windows bersih (butuh D4 untuk Windows Sandbox)
+### W2. Commit, CI, Windows bersih
 
-- [x] **W2.1 Commit.** Selesai (`70eddc5`, stage per path tanpa `.agents/`, `.claude/`, `skills-lock.json`, dan tanpa penghapusan D5).
-- [x] **W2.2 Push ke `main`.** Selesai (`64d437c..70eddc5`). Pantau job CI `orchestrator`, `app`, dan `r-and-validation` di GitHub Actions.
-- [ ] **W2.3 Uji installer terbaru.** Ambil artifact CI `installer` (atau bangun ulang `.\scripts\build-installer.ps1 -RSource Local`), lalu `.\scripts\test-sandbox.ps1` + checklist manual docs/11 dengan `-KeepOpen` atau di laptop tim bersih. Selesai bila laporan lulus dan checklist terisi.
-- [ ] **W2.4 Periksa hasil ekspor** di Word, Excel, dan pembaca PDF.
+- [x] **Commit dan push (D7).** Stage per path, sertakan file baru di §2. Pantau job `orchestrator`, `app`, `r-and-validation` di CI.
+- [ ] **W2.3 Uji installer (D4, D8, perlu izin).** `scripts\build-installer.ps1 -RSource Local`, `scripts\check-packaged.py`,
+  `scripts\test-sandbox.ps1`, lalu checklist manual docs/11.
+- [ ] **W2.4 Buka DOCX dan XLSX di Word dan Excel, baca seluruh halaman PDF.**
 
 ### W3. Pilot (tim)
 
-- [ ] 2–3 proyek nyata yang jawabannya sudah diketahui. Catat selisih angka, langkah yang membingungkan, dan waktu sampai
-  model pertama (target < 10 menit).
-- [ ] Ukur bootstrap 5000 di laptop 2 core (5 konstruk, n = 200, target ≤ 60 detik; 10 konstruk, n = 300, ≤ 120 detik).
-- [ ] Sampai W4 selesai, batasi CB-SEM pada CFA/SEM reflektif sederhana.
+- [ ] 2-3 proyek nyata yang jawabannya diketahui. Catat selisih, langkah membingungkan, dan waktu sampai model pertama
+  (target < 10 menit).
+- [ ] Bootstrap 5000 di laptop 2 core (5 konstruk, n = 200: ≤ 60 detik. 10 konstruk, n = 300: ≤ 120 detik).
 - [ ] Data pilot tidak masuk repo dan tidak dikirim ke layanan luar.
 
-### W4. CB-SEM (urut prioritas, satu butir satu ADR mulai ADR-047)
+### Status W1, W4, W5
 
-- [x] **W4.1 Kovarians error.** Alur lengkap: ModelSpec (`covariances`, sudah dirancang di docs/09), validasi, id aman,
-  `cb_measurement_syntax`/`cb_model`, invariance, tabel kovarians, kanvas + tindakan dari tabel MI, provenance, simpan/buka,
-  kode R, narasi. Selesai bila PoliticalDemocracy dengan kovarians residual cocok dengan tutorial lavaan
-  (χ² 38,125; df 35; CFI 0,995). Jangan terapkan MI otomatis. (ADR-047)
-- [x] **W4.2 Second-order.** Sekarang didukung di CB-SEM (ADR-048).
-- [x] **W4.3 Multi-group, partial invariance, latent mean.** (`group_partial` dan `cb_latent_means` di `cb.invariance`, ADR-050).
-- [x] **W4.4 Banding model bersarang** (`lavTestLRT` lewat `cb.compare`, ADR-051).
-- [x] **W4.5 Estimator dan opsi:** MLM, GLS, ULS, WLS, DWLS, mimic, `std.lv`, pairwise, CI bias-corrected (`bca.simple`),
-  serta `information` eksplisit di `cb_estimate.R` dan `cb_invariance.R` (ADR-049, menutup K6).
-- [x] **W4.6 Interaksi laten** (`semTools::indProd`, ADR-052).
-- [x] **W4.7 Input sintaks** lewat `lavaan::lavParseModelString` (ADR-019, ADR-053).
-- [x] **W4.8 Power analysis** (MacCallum-Browne-Sugawara 1996 lewat `cb_power` / `sample.cb_power`, ADR-054).
+| ID | Pekerjaan | Status sebenarnya | Yang tersisa |
+|---|---|---|---|
+| W1 | Rapikan bukti dan klaim | selesai | |
+| W4.1 | Kovarians error | selesai | `cb_covariances` hanya di teks Bab IV, bukan tabel lampiran |
+| W4.2 | Orde dua | selesai, D6 | |
+| W4.3 | Invarians parsial, latent means | **sebagian** | K11, K13 |
+| W4.4 | Banding model bersarang | **sebagian** | K11 |
+| W4.5 | Estimator dan opsi | selesai | ULS/DWLS ordinal dan `information` belum diuji lewat klik |
+| W4.6 | Interaksi laten | selesai (ADR-052, ADR-056) | |
+| W4.7 | Sintaks lavaan | **sebagian** | baru impor. Mode sintaks penuh ADR-019 belum ada, K16 |
+| W4.8 | Power RMSEA | selesai | RMSEA 0,05 vs 0,08 tetap di UI |
+| W5.1 | Periksa kolom | selesai | K14 |
+| W5.2 | Profil tim | **sebagian** | template laporan, logo, K12 |
+| W5.3 | Deskriptif lanjutan | selesai | K17 |
+| W5.4 | Skor laten, `predict_lv` | **sebagian** | `lv_scores` per responden |
+| W5.5 | Pembaruan | selesai di kode | K15, uji installer sungguhan |
+| W5.6 | Timeout dan pool | selesai | |
+| W5.7 | UI | **sebagian** | istilah campur baru dirapikan sebagian, glosarium belum dari tooltip judul, K9 |
+| W5.8 | Acuan tercetak | **sebagian** | petunjuk di bawah |
+| W5.9 | Lisensi | selesai | code signing opsional |
 
-### W5. Sisa v1 lain (urutkan menurut temuan pilot)
+Petunjuk W5.8, dari PDF studi kasus Primer 3e di smartpls.com (`primer_3e_chap{4,5,6}_case_new.pdf`):
+- Sudah terlihat dan **belum dipakai**: Exhibit A4.9 (CI HTMT, 10.000 subsample, satu sisi 5%) dan Exhibit A6.5 (CI jalur).
+  Keduanya bias-corrected, sedangkan aplikasi memakai percentile/BCa, jadi periksa metodenya sebelum menaikkan status.
+- Baru 10 dari 44 halaman yang dibaca. PDF itu berupa gambar atau stream, jadi render halamannya dan jangan andalkan fetch teks.
+- PLSc, MGA/MICOM, dan CVPAT **belum pernah** dibandingkan dengan angka tercetak. Risikonya sejenis bug redundancy.
 
-| ID | Pekerjaan | Acuan |
-|---|---|---|
-| W5.1 | Preview, tipe, dan peran kolom saat import | docs/06 |
-| W5.2 | Profil tim: ambang, setting, seed, folder pembaruan (UI pengaturan); validasi file rule (`validate_profile_file`) & `setNumberLocale` sudah ada | docs/08, docs/13 |
-| W5.3 | ~~Korelasi indikator (Pearson, Spearman, polikorik), Shapiro, Mahalanobis, distribusi Likert~~ (ADR-054) | docs/06 |
-| W5.4 | ~~Skor dan deskriptif variabel laten, `predict_lv`~~ (ADR-054) | docs/16 |
-| W5.5 | Pembaruan: cek SHA-256 selesai (`update_check.py`); sisa UI: folder di setting, pemberitahuan terlihat, tombol buka installer | docs/13, ADR-026 |
-| W5.6 | Timeout per job dari `SEMORA_JOB_TIMEOUT` selesai; sisa: pool > 1 worker | docs/12 |
-| W5.7 | UI: label bertumpuk di model besar, toolbar dua baris, istilah campur, batang CI dalam sel, tur, glosarium | docs/19 |
-| W5.8 | Acuan tercetak untuk tabel `r_only` | ADR-030 |
-| W5.9 | ~~Daftar lisensi dibangkitkan otomatis~~ (`scripts/generate-licenses.py`); sisa opsional: code signing | docs/13 |
-
-Fitur bertanda v1.5/v2 di docs/04–06 di luar antrean ini.
+Fitur bertanda v1.5/v2 di docs/04-06 di luar antrean ini.
 
 ## 5. Masalah yang diketahui
 
-**K1. ~~`model.from_lavaan` merusak model tanpa pesan.~~** Sudah diperbaiki di W1.1 (`MODEL_SYNTAX_UNSUPPORTED`) dan W4.7 (`lavaan::lavParseModelString` di `cb_parse.R`); tinggal disambungkan ke UI bila editor sintaks dibuka.
+K1, K2, K4, K6, dan K7 sudah tertutup. K10-K16 dibuktikan saat serah-terima 2026-11-22.
 
-**K2. ~~MI bisa dibaca tetapi tidak bisa ditindaklanjuti.~~** Sudah diperbaiki di W4.1 (tombol **Bebaskan kovarians** di `cb_mi` dan panel `ErrorCovariances` di Inspector).
+**K10. REGRESI (pemblokir): interaksi laten dengan konstruk satu indikator.**
+`rworker/R/cb_estimate.R::cb_prepare_moderations` memberi kovarians residual pada setiap pasangan product indicator yang
+berbagi item. Item tunggal tidak punya error (residual dikunci 0), jadi kovarians itu tidak beralasan dan model menjadi
+tidak teridentifikasi.
+
+Reproduksi: corp_rep listwise (n = 336), `cb.run` ML, semua konstruk menuju CUSL:
+
+| Kasus | `main` | Working tree | Calon perbaikan |
+|---|---|---|---|
+| COMP × LIKE (multi × multi) | 1002,4 / df 129 (salah spesifikasi) | 242,3 / 111 | 242,3 / 111 |
+| COMP × CUSA (multi × satu) | 116,9 / 30 | **gagal** | 116,9 / 30 |
+| CUSA × `attr_global` (satu × satu) | 23,3 / 6 | 23,3 / 6 | 23,3 / 6 |
+| LIKE × COMP + `qual_1..3` × COMP | 2683,2 / 390 | 756,7 / 327 | 756,7 / 327 |
+| LIKE × COMP + CUSA × COMP | 1354,3 / 195 | **gagal** | 376,2 / 168 |
+
+Calon perbaikan yang sudah dicoba di salinan sementara (belum di kode): beri kovarians residual hanya bila
+(a) item yang dipakai bersama berasal dari konstruk **multi-indikator**, dan (b) kedua product indicator bukan
+satu-satunya indikator faktor interaksinya. Pertahankan baris `~~ 0*` milik metode orthogonal.
+
+**K11. Invariance dan compare tidak sampai laporan.** `generate_narrative()` untuk hasil invariance saja hanya berisi baris
+disclaimer, dan `report_tables()` mengembalikan daftar kosong untuk keduanya. Lokasi: `result/report_tables.py::KEY_TABLES`,
+`narrative/generator.py`, `cb_facts.py`. XLSX sudah memuatnya.
+
+**K12. Petunjuk ambang ditulis mati.** `interpret.hints.*` di `i18n/{id,en}.json` menyebut 0,708, 0,85, 0,50, dan lainnya.
+Dengan profil tim, tooltip bertentangan dengan kolom Ambang di sebelahnya.
+
+**K13. Error R mentah.** (a) Invariance WLSMV dengan kategori kosong di satu grup gagal `R_PKG_ERROR` dan menampilkan id aman
+(`i0002`): `_warnings()` memetakan nama, jalur error tidak. (b) Moderasi A×B bersama B×A gagal "sample covariance matrix is
+not positive-definite", padahal seharusnya ditolak di `validate_cb`.
+
+**K14. Nama responden bisa masuk Bab IV.** Bila Periksa kolom dilewati, semua kolom teks menjadi profil responden, termasuk
+nama dan email (344 baris frekuensi pada uji).
+
+**K15. Salinan installer tidak dibersihkan.** `prepare_update` menyalin ± 300 MB ke `<tmp>\update`, sedangkan `clean_tmp`
+hanya menghapus folder job. SHA-256 dari `latest.json` juga bukan tanda tangan: siapa pun yang bisa menulis ke folder rilis
+bisa mengganti keduanya.
+
+**K16. Nama berspasi dan sintaks lavaan.** `to_lavaan_syntax` kini menolak nama seperti "Kepuasan kerja"
+(`MODEL_SYNTAX_NAME`). Akibatnya blok sintaks di Hasil menjadi "tidak tersedia" dan dialog Sintaks dibuka dengan pesan error.
+Model berinteraksi juga begitu. Perhitungannya tidak terpengaruh.
+
+**K17. Penanda usang tidak lengkap.** Hasil lama `data.describe` (polikorik, daftar Mahalanobis) dan `pls.predict`
+(`predict_lv` kosong) tetap dianggap berlaku. Angka tabel lainnya benar. DOCX yang sudah diekspor tidak bisa ditandai.
 
 **K3. docs/16 adalah rancangan, bukan katalog terpasang.** Sumber benar: `orchestrator/semora/result/catalog/*.json`.
-Belum ada antara lain `lv_scores`, `lv_descriptives`, `lv_covariances`, `indicator_correlations`, `predict_lv`,
-`cb_covariances`, `cb_variances`. Sebagian tabel lain ada dengan nama berbeda (`latent_correlations`,
-`specific_indirect`, `cb_paths`, `cb_r2`).
 
-**K4. Cek pembaruan sudah memeriksa SHA-256** (`update_check.py`), namun UI pengaturan folder di Settings dan tombol buka installer langsung belum dibuat (W5.5).
+**K5. Status verifikasi terbatas.** 19 dari 90 tabel `verified_smartpls`, 71 `r_only`, semuanya pada satu dataset acuan.
+Jangan menulis "identik SmartPLS".
 
-**K5. Status verifikasi terbatas.** 16 dari 79 tabel `verified_smartpls`, 63 `r_only`. Yang 16 pun diuji pada satu dataset,
-sebagian hanya pada beberapa sel atau secara statistik (SE ±5–10%, keputusan sama). Jangan menulis "identik SmartPLS".
+**K8. Validasi live hanya memakai aturan PLS.** CFA tanpa jalur atau model berkovarians bertanda "!" di tab Model walau sah
+untuk CB-SEM. PLS memang menolak kovarians (disengaja).
 
-**K6. ~~Setting lavaan belum semuanya eksplisit.~~** Sudah diperbaiki di W4.5 (ADR-049): `mimic`, `std.lv`, dan `information` dikirim eksplisit di `cb_estimate.R` dan `cb_invariance.R`.
-
-**K7. ~~Mengganti kolom demografi tidak membuat hasil deskriptif usang.~~** Sudah diperbaiki di `currency.ts` & `hooks.ts`.
+**K9. Menambah jalur bisa menumpuk indikator** sampai pengguna menekan **Rapikan**.
 
 ## 6. Yang tidak boleh rusak
 
 - Laporan memakai hasil **terbaru yang `inputs`-nya sama** dengan data dan model terbuka (ADR-044). Setting atau bagian
-  model baru harus ikut provenance.
-- Tutup, baru, buka, dan ganti data selalu bertanya. Autosave hanya dihapus oleh simpan atau "Jangan simpan".
+  model baru harus ikut provenance dan `lib/currency.ts`.
+- Perbaikan yang mengubah angka menaikkan `NUMBERS_REVISION` (`result/normalize.py`) dan menyatakan hasil yang usang.
+- Tutup, baru, buka, ganti data, dan buka installer selalu bertanya. Autosave hanya dihapus oleh simpan atau "Jangan simpan".
 - Yang tidak bisa dihitung **ditolak dengan kode error**, tidak dibuang diam-diam.
-- CR dan AVE dari CFA. `semTools::AVE(dropSingle = FALSE)` wajib selama semTools 0.5-10. `htmt2 = FALSE` wajib.
-- MLR/WLSMV memakai SE robust. GFI memakai rumus Jöreskog–Sörbom dan kosong pada FIML/WLSMV.
-- Invariance hanya pada model pengukuran.
-- `latest.json` ditulis tanpa BOM dengan key `file`.
-- Nama tabel yang dibaca UI, narasi, atau rekomendasi harus ada di katalog JSON.
+- R hanya menerima id aman, termasuk parser sintaks dan `group.partial`.
+- Panggilan R di luar job lewat `JobManager.call`, tidak pernah lewat worker job.
+- CR dan AVE dari CFA orde pertama. `AVE(dropSingle = FALSE)` dan `htmt(htmt2 = FALSE)` wajib.
+- MLR = `robust.huber.white`. GFI memakai rumus Jöreskog-Sörbom, kosong pada FIML dan WLSMV.
+- Invariance hanya pada model pengukuran, dengan `group.label`. LRT hanya untuk model bersarang.
+- Redundancy = koefisien jalur ke item global, **bukan** `cSEM::doRedundancyAnalysis()`.
+- Path installer tidak pernah datang dari renderer.
+- `latest.json` tanpa BOM dengan key `file`. Nama tabel yang dibaca UI dan narasi harus ada di katalog.
 
 ## 7. Cara membuktikan selesai
 
-1. Tulis tes yang gagal, perbaiki, lalu jalankan checklist docs/17 §4 (dot-source `scripts\dev-env.ps1` dulu).
-2. Uji urutan pemakaian: **hitung, ubah, hitung lagi, simpan, buka, tutup**. Tes satu run pernah hijau saat laporan salah.
-3. CB-SEM diuji pada model struktural berisi konstruk satu indikator dan pada data ber-missing, bukan hanya CFA.
-4. Cocokkan angka dengan panggilan paket R langsung dan sebutkan setting missing-nya.
-5. Untuk UI, lihat screenshot di dua tema dan lebar 1000/1366 px. Ikuti skill antislop dan docs/19.
-6. Centang fitur hanya bila tersambung dari UI sampai ekspor. RPC yang ada belum berarti fitur selesai.
-7. Laporkan ke pemilik proyek dalam bahasa Indonesia, termasuk yang tidak diuji.
+1. Tulis tes yang gagal dulu, perbaiki, lalu jalankan checklist [17 §4](17-handoff-agen.md). Dot-source `scripts\dev-env.ps1`.
+2. Acuan angka, dari yang terkuat: angka tercetak, panggilan paket R independen, baru snapshot. Tes yang membandingkan dua
+   panggilan ke kode kita sendiri bukan bukti.
+3. Sebelum memperbarui snapshot, tunjukkan sel yang berubah dan alasannya. Jangan memperbarui semuanya sekaligus.
+4. Uji matriks bentuk model, bukan satu contoh: **satu indikator**, multi indikator, orde dua, moderasi ganda, data
+   ber-missing, urutan grup terbalik, ordinal, nama berspasi dan non-ASCII. K10 lolos karena langkah ini dilewati.
+5. Uji lewat sidecar asli untuk apa pun yang menyentuh worker. Worker palsu menutupi bug what-if.
+6. Uji urutan pemakaian: hitung, ubah, hitung lagi, simpan, buka, tutup.
+7. Fitur baru disebut selesai bila tersambung dari UI sampai Bab IV dan ekspor (docs/11, Definition of Done).
+8. Untuk UI lihat screenshot dua tema di 1000 dan 1366 px, ikuti antislop dan docs/19.
+9. Laporkan dalam bahasa Indonesia, termasuk yang tidak diuji dan regresi yang Anda buat sendiri.
 
-Alat bantu lokal (gitignored, bisa hilang, baca sebelum menjalankan): `.cache/audit/LAPORAN.md` (audit),
-`.cache/fix/env.sh` (lingkungan Git Bash terisolasi), `.cache/fix/gui_p0.mjs` dan `gui_ux.mjs` (skenario klik),
-`.cache/fix/packaged.py` (cek engine hasil paket).
+Alat bantu lokal (gitignored, bisa hilang, **baca sebelum menjalankan**):
+
+| File | Guna |
+|---|---|
+| `.cache/fix/env.sh` | lingkungan Git Bash terisolasi dari profil dev dan drive C |
+| `.cache/session/check.sh <folder> static unit app r val smoke` | menjalankan gate, log di `.cache/session/<folder>` |
+| `.cache/session/gui.mjs` | 40 skenario klik. Perlu `npm run build` dulu |
+| `.cache/session/scan.py` | kunci i18n dan kode error tanpa teks |
+| `.cache/session/snapdiff.py` | sel snapshot yang berubah terhadap HEAD |
+| `.cache/session/probe/regression.R` | reproduksi K10 dan calon perbaikannya (jalankan dari `rworker`, perlu `.cache/session/handoff/`) |
+| `.cache/session/probe/handoff_probe.py` | reproduksi K11, K13, K14, K15 |
+
+Skrip `.cache/session/patch_*.py` sudah diterapkan. **Jangan dijalankan lagi.**
 
 ## 8. Log kerja
 
@@ -197,3 +286,8 @@ Tambahkan satu baris per sesi, jangan menghapus baris lama.
 | 2026-11-22 | W4.1 Kovarians error selesai (ADR-047, tanpa commit): `ModelSpec.covariances`, validasi, `cb_measurement_syntax`, `cb_covariances`, tombol MI di `ResultView`, panel Inspector, narasi CB | `tsgen --check`, `ruff`, `mypy`, `pytest orchestrator` (178), `test_cbsem_integrity` + `cb` snapshots (22), `npm run check` (78 Vitest) lulus; PoliticalDemocracy χ² 38,125 / df 35 / CFI 0,995 | W4.2+ (CB-SEM lanjutan) |
 | 2026-11-22 | W4.2–W4.7 selesai (ADR-048–053, tanpa commit): second-order CB-SEM, partial invariance + `cb_latent_means`, `cb.compare` (`lavTestLRT`), estimator MLM/GLS/ULS/WLS/DWLS + `mimic`/`std_lv`/`pairwise`/`bca.simple`/`information` (tutup K6), interaksi laten `semTools::indProd`, dan `lavParseModelString` | `tsgen --check`, `ruff`, `mypy`, `pytest orchestrator` (179), `testthat`, `npm run check` (78 Vitest), `npm run smoke`, `test_cbsem_integrity` + `test_snapshots` lulus | W4.8 (`semPower`), W5, W2 (commit/PR & uji installer manual) |
 | 2026-11-22 | W4.8 (`cb_power` / `sample.cb_power`), W5.2 dasar (`validate_profile_file`, `setNumberLocale`), W5.3 (Shapiro, korelasi indikator, Mahalanobis, Likert), W5.4 (`lv_descriptives`, `lv_covariances`, `predict_lv`), W5.5 (cek SHA-256), W5.6 (`SEMORA_JOB_TIMEOUT`), W5.9 (`generate-licenses.py`), K7 (demografi), lalu commit `70eddc5` + push ke `main` | `npm run check` (78 Vitest), `testthat`, snapshot `data.describe`/`pls.run`/`pls.predict`, `ruff`, `mypy`, `test_rpc_schema` (6) lulus; `main` di `70eddc5` | Pantau CI `main`, W2.3–W2.4 (rebuild/uji installer & ekspor), W3 (pilot), D5–D6, dan sisa W5 (W5.1, UI W5.2/W5.5/W5.7, pool W5.6, acuan W5.8) |
+| 2026-11-22 | Review W4/W5 + sisa W5 (ADR-055, tanpa commit, tanpa push, tanpa uji installer): angka redundancy, MLR, latent means, orde dua, interaksi, LRT dikoreksi; engine beku dan what-if diperbaiki; W4.3/W4.7 dan W5 disambung ke UI; bug ekspor XLSX/df | awal: validasi 1 gagal/111 lulus. Akhir: §2 | D7 (commit/push), naikkan versi, W2.3, Word/Excel, D6, W3 |
+| 2026-11-22 | Serah-terima: klaim sesi review diuji ulang, dokumen ini ditulis ulang, kode tidak diubah. **Koreksi baris di atas:** regresi K10 ditemukan, W4.3/W4.4/W4.7/W5.2/W5.4/W5.7 ternyata sebagian | K10-K16 direproduksi, `predict_lv` cocok dengan loop seminr independen | W6.1, lalu D7 |
+| 2026-11-22 | W6.1–W6.4 & W6.5 (K15) selesai (ADR-056, tanpa push & tanpa uji installer): K10 interaksi satu indikator, K11 `cb.invariance`/`cb.compare` di Bab IV/DOCX/PDF, K12 `interpret.hints.*`, K13 `unmap_safe_ids` & tolak `A×B`+`B×A`, K15 `clean_tmp` | `ruff`, `mypy`, `tsgen --check`, `pytest orchestrator`, `npm run check`, `testthat`, `test_review_w4.py -k interaction` lulus | D7 (commit/push), D8 (versi), D9 (K14), D4 (W2.3 installer) |
+| 2026-11-22 | Tinjauan metodologi D6 diuji terhadap kode, paket R (`semTools 0.5-10`, `lavaan 0.7-3`, `seminr`), dan literatur primer: seluruh 7 butir terkonfirmasi akurat | `semTools::AVE` & `indProd`, uji `lavaan` second-order scalar (`child ~ 0*1` teridentifikasi vs tidak tanpa itu), `recommend.py` (`PLANNING_MIN_PATH = 0.05`, Kock & Hadaya 2018), `cb_id.j2`/`cb_en.j2`, Hair et al. (2019), Little et al. (2006), Chen et al. (2005), Shmueli et al. (2019) | D7 (commit/push), D8 (versi), D9 (K14), D4 (W2.3 installer) |
+| 2026-11-22 | K14 (D9) diperbaiki (`default_demographics` + `TransformPanel.tsx`), versi dinaikkan ke `0.2.1` (D8), dan seluruh perubahan di-commit + push ke `main` (D7, tanpa uji installer) | `ruff`, `mypy`, `pytest orchestrator`, `npm run check`, `git push origin main` | Pantau CI `main` (`orchestrator`, `app`, `r-and-validation`), lalu W2.3–W2.4 (D4) |

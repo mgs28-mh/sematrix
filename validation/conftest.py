@@ -22,6 +22,8 @@ _CACHE = HERE.parent / ".cache"
 os.environ.setdefault("PYTEST_DEBUG_TEMPROOT", str(_CACHE / "pytest"))
 os.environ.setdefault("SEMORA_TMP", str(_CACHE / "tmp"))
 os.environ.setdefault("SEMORA_WORK", str(_CACHE / "work"))
+# Not setdefault: a developer's own team profile must not decide what the tests see.
+os.environ["SEMORA_CONFIG"] = str(_CACHE / "pytest" / "no-team-profile")
 Path(os.environ["PYTEST_DEBUG_TEMPROOT"]).mkdir(parents=True, exist_ok=True)
 
 

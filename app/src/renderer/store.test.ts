@@ -163,6 +163,7 @@ beforeEach(async () => {
       };
     },
     "session.restore": () => ({ dataset_ids: ["d1"] }),
+    "profile.get": () => ({ profile: {}, standard: {}, key: "", error: null }),
   };
   for (const kind of ["pls.run", "pls.bootstrap", "data.describe"]) {
     engine.reply[kind] = (params) => {

@@ -1,7 +1,7 @@
 // Electron main process: window, IPC bridge to the sidecar, file dialog.
 import { existsSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { BrowserWindow, Menu, app, dialog, ipcMain, nativeTheme, session } from "electron";
+import { BrowserWindow, Menu, app, dialog, ipcMain, nativeTheme, session, shell } from "electron";
 import { engineLaunch } from "./engine";
 import { RotatingLog } from "./log";
 import { CloseGuard } from "./closeGuard";
@@ -26,7 +26,7 @@ const logDir = app.isPackaged
   : path.join(devCache, "logs");
 const mainLog = new RotatingLog(logDir);
 const sidecar = new Sidecar(
-  engineLaunch({ packaged: app.isPackaged, repoRoot, resourcesPath: process.resourcesPath, logDir }),
+  engineLaunch({ packaged: app.isPackaged, smoke, repoRoot, resourcesPath: process.resourcesPath, logDir }),
   (level, message) => mainLog.write(level, message),
 );
 mainLog.write("info", `SEMora ${app.getVersion()} starting (packaged: ${app.isPackaged})`);
@@ -65,7 +65,7 @@ function createWindow(): BrowserWindow {
   if (devUrl) {
     void win.loadURL(devUrl);
   } else {
-    void win.loadFile(path.join(app.getAppPath(), "dist", "index.html"));
+    void win.loadFile(path.join(app.getAppPath(), "dist", "index.html"), smoke ? { search: "smoke=1" } : {});
   }
   return win;
 }
@@ -149,6 +149,28 @@ function registerIpc(): void {
     const picked = await dialog.showSaveDialog(window, { defaultPath: defaultName, filters });
     return picked.canceled ? null : (picked.filePath ?? null);
   }
+  const profileFilter = [{ name: "SEMora Team Profile", extensions: ["zip"] }];
+  ipcMain.handle("dialog:open-profile", async () => {
+    if (!window) return null;
+    const picked = await dialog.showOpenDialog(window, { properties: ["openFile"], filters: profileFilter });
+    return picked.canceled ? null : (picked.filePaths[0] ?? null);
+  });
+  ipcMain.handle("dialog:save-profile", () => pickSavePath("team-profile.zip", profileFilter));
+  ipcMain.handle("dialog:pick-folder", async () => {
+    if (!window) return null;
+    const picked = await dialog.showOpenDialog(window, { properties: ["openDirectory"] });
+    return picked.canceled ? null : (picked.filePaths[0] ?? null);
+  });
+  // The path to start never comes from the renderer: the engine hands over a copy it has hashed.
+  ipcMain.handle("update:install", async () => {
+    const reply = await sidecar.call("app.prepare_update");
+    if (!reply.ok) return { code: reply.error.dataCode ?? "unknown", message: "" };
+    const file = (reply.result as { path: string }).path;
+    const failure = await shell.openPath(file);
+    if (!failure) return null;
+    mainLog.write("error", `update: ${failure}`);
+    return { code: "UPDATE_START_FAILED", message: failure };
+  });
   ipcMain.handle("dialog:save-project", (_event, defaultName?: string) =>
     pickSavePath(defaultName || "project.semproj", [{ name: "SEMora Project", extensions: ["semproj"] }]),
   );
@@ -228,6 +250,7 @@ async function captureViews(win: BrowserWindow, outDir: string): Promise<void> {
   const sizes: [number, number][] = [
     [1600, 900],
     [1366, 768],
+    [1000, 700],
   ];
   for (const theme of ["light", "dark"] as const) {
     // The app keeps its own theme (View > Theme, saved in localStorage), so switch that one; the
@@ -309,6 +332,9 @@ const DEFAULT_MENU_STATE: MenuState = {
     zoom_out: "Zoom out",
     fullscreen: "Full screen",
     sample_size: "Sample size calculator…",
+    team_profile: "Team profile…",
+    glossary: "Glossary…",
+    tour: "Take the tour",
     diagnostics: "Diagnostic package…",
     about: "About SEMora",
   },
@@ -435,6 +461,7 @@ function buildAppMenu(state: MenuState): Menu {
         },
         { type: "separator" },
         { label: l.open_data, enabled: ready, click: send("open-data") },
+        { label: l.team_profile, enabled: ready, click: send("team-profile") },
         { type: "separator" },
         { role: "quit", label: l.quit },
       ],
@@ -469,6 +496,9 @@ function buildAppMenu(state: MenuState): Menu {
     {
       label: "Help",
       submenu: [
+        { label: l.tour, click: send("tour") },
+        { label: l.glossary, click: send("glossary") },
+        { type: "separator" },
         { label: l.sample_size, enabled: ready, click: send("sample-size") },
         { label: l.diagnostics, enabled: ready, click: send("diagnostics") },
         { type: "separator" },

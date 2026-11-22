@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "../store";
 
+/** The runs the engine writes a script for (export/r_code.py SUPPORTED). */
+const SCRIPTED = new Set(["pls.run", "pls.bootstrap", "pls.predict"]);
+
 export function RCode({ resultId }: { resultId: string }) {
   const { t } = useTranslation();
   const ready = useStore((s) => s.engine === "ready");
@@ -35,6 +38,7 @@ export function RCode({ resultId }: { resultId: string }) {
   }, [open, ready, resultId, isCb, model]);
 
   const shown = code?.id === resultId ? code : null;
+  if (!result || (!isCb && !SCRIPTED.has(result.kind))) return null;
   return (
     <details className="r-code-box" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>{t(isCb ? "results.lavaan_syntax" : "results.r_code")}</summary>

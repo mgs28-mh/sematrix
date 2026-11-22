@@ -2,6 +2,7 @@
 import { type DragEvent, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { IconGrip, IconSearch, IconX } from "../components/Icons";
+import { isIndicator } from "../lib/columns";
 import { usedIndicators } from "../lib/model";
 import { useStore } from "../store";
 import { DRAG_TYPE } from "./Canvas";
@@ -19,10 +20,11 @@ export function IndicatorTray() {
   const [filter, setFilter] = useState<"free" | "all">("free");
   const [rawPicked, setPicked] = useState<string[]>([]);
 
+  const roles = useStore((s) => s.columnRoles);
   const free = useMemo(() => {
     const used = usedIndicators(constructs);
-    return (dataset?.columns ?? []).filter((c) => c.type === "numeric" && !used.has(c.name));
-  }, [dataset, constructs]);
+    return (dataset?.columns ?? []).filter((c) => isIndicator(c, roles) && !used.has(c.name));
+  }, [dataset, constructs, roles]);
 
   const owner = useMemo(() => {
     const map = new Map<string, string>();

@@ -1,8 +1,13 @@
 {% set H = cb_heading %}
+{% if cb %}
 
 {{ H }}. Evaluasi Model CB-SEM (Kecocokan Model)
 Analisis CB-SEM dilakukan terhadap n = {{ cb.n }} responden dengan estimator {{ cb.estimator }} menggunakan paket lavaan versi {{ cb.lavaan_version }} pada R versi {{ r_version }}.{% if cb.missing == "fiml" %} Data kosong ditangani dengan full information maximum likelihood (FIML).{% endif %}
 
+{% if cb.interaction %}
+Interaksi laten dimodelkan dengan product indicators ({{ "residual centering; Little et al., 2006" if cb.orthogonal else "double-mean centering; Lin et al., 2010" }}).
+
+{% endif %}
 {% if cb.fit.chisq is not none %}
 Uji chi-square menghasilkan χ² = {{ num(cb.fit.chisq) }} dengan df = {{ cb.df }}{% if cb.fit.pvalue is not none %} ({{ p(cb.fit.pvalue) }}){% endif %}.{% if cb.fit.pvalue_bollen_stine is not none %} Uji bootstrap Bollen-Stine menghasilkan {{ p(cb.fit.pvalue_bollen_stine) }}.{% endif %}
 
@@ -13,7 +18,7 @@ Uji chi-square menghasilkan χ² = {{ num(cb.fit.chisq) }} dengan df = {{ cb.df 
 
 {{ H + 1 }}. Model Pengukuran CB-SEM
 {% if cb.loadings %}
-Standardized loading setiap indikator (batas ≥ {{ thr(cb.loading_min) }}; Hair et al., 2019):
+Standardized loading setiap indikator (batas ≥ {{ thr(cb.loading_min) }}; {{ cite('Hair et al., 2019', 'cb_loading_min') }}):
 {% for l in cb.loadings %}
 - {{ l.indicator }} ({{ l.construct }}): {{ num(l.std_all) }}{% if l.std_all < cb.loading_min %}, di bawah batas{% endif %}.
 {% endfor %}
@@ -25,7 +30,7 @@ Reliabilitas komposit (omega) dan AVE dihitung dari model pengukuran (CFA):
 {% endfor %}
 {% endif %}
 {% if cb.htmt_max is not none %}
-Nilai HTMT tertinggi sebesar {{ num(cb.htmt_max) }} ({{ "memenuhi batas < " ~ thr(th.htmt_strict) if cb.htmt_max < th.htmt_strict else ("memenuhi batas < " ~ thr(th.htmt_liberal) if cb.htmt_max < th.htmt_liberal else "melebihi batas " ~ thr(th.htmt_liberal)) }}; Henseler et al., 2015).
+Nilai HTMT tertinggi sebesar {{ num(cb.htmt_max) }} ({{ "memenuhi batas < " ~ thr(th.htmt_strict) if cb.htmt_max < th.htmt_strict else ("memenuhi batas < " ~ thr(th.htmt_liberal) if cb.htmt_max < th.htmt_liberal else "melebihi batas " ~ thr(th.htmt_liberal)) }}; {{ cite('Henseler et al., 2015', 'htmt_strict', 'htmt_liberal') }}).
 {% endif %}
 {% if cb.error_covariances %}
 Kovarians residual indikator yang dibebaskan dalam model pengukuran:
@@ -58,6 +63,33 @@ Daftar Pustaka Metode CB-SEM
 - Rosseel, Y. (2012). lavaan: An R package for structural equation modeling. Journal of Statistical Software, 48(2), 1-36.
 - Hu, L., & Bentler, P. M. (1999). Cutoff criteria for fit indexes in covariance structure analysis: Conventional criteria versus new alternatives. Structural Equation Modeling, 6(1), 1-55.
 - Hair, J. F., Black, W. C., Babin, B. J., & Anderson, R. E. (2019). Multivariate Data Analysis (8th ed.). Cengage.
+{% if cb.interaction %}
+{% if not cb.orthogonal %}
+- Lin, G.-C., Wen, Z., Marsh, H. W., & Lin, H.-S. (2010). Structural equation models of latent interactions: Clarification of orthogonalizing and double-mean-centering strategies. Structural Equation Modeling, 17(3), 374-391.
+{% endif %}
+- Little, T. D., Bovaird, J. A., & Widaman, K. F. (2006). On the merits of orthogonalizing powered and product terms: Implications for modeling interactions among latent variables. Structural Equation Modeling, 13(4), 497-519.
+{% endif %}
 {% if cb.indirect %}
 - Preacher, K. J., & Hayes, A. F. (2008). Asymptotic and resampling strategies for assessing and comparing indirect effects in multiple mediator models. Behavior Research Methods, 40(3), 879-891.
+{% endif %}
+{% endif %}
+{% if cb_invariance %}
+
+Uji Invarians Pengukuran Multi-Grup (CB-SEM):
+{% for s in cb_invariance.steps %}
+- {{ s.step }}: χ² = {{ num(s.chisq) }} (df = {{ s.df }}), CFI = {{ num(s.cfi) }}{% if s.delta_cfi is not none %}, ΔCFI = {{ num(s.delta_cfi) }}, Δχ² = {{ num(s.delta_chisq) }} (df = {{ s.delta_df }}, {{ p(s.delta_p) }}){% endif %}.
+{% endfor %}
+{% if cb_invariance.latent_means %}
+Perbandingan rata-rata laten (langkah Scalar):
+{% for m in cb_invariance.latent_means %}
+- Grup {{ m.group }}, {{ m.construct }}: estimasi = {{ num(m.est) }}{% if m.p is not none %}, {{ p(m.p) }}{% endif %}.
+{% endfor %}
+{% endif %}
+{% endif %}
+{% if cb_compare %}
+
+Perbandingan Model CB-SEM Bersarang (LRT):
+{% for r in cb_compare %}
+- {{ r.model }}: χ² = {{ num(r.chisq) }} (df = {{ r.df }}){% if r.chisq_diff is not none %}, Δχ² = {{ num(r.chisq_diff) }} (Δdf = {{ r.df_diff }}, {{ p(r.p) }}){% endif %}.
+{% endfor %}
 {% endif %}

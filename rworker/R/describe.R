@@ -12,7 +12,12 @@
 #'                                          needs n >= 8, else NA. Its warning for p < 7.37e-10
 #'                                          ("cannot be computed more accurately") is muffled
 #' Multivariate normality: Mardia's skewness and kurtosis, psych::mardia on complete cases.
+#' Outliers: Mahalanobis D2 with chi-square p < 0.001 (df = number of indicators), at most 20.
+#' Polychoric: lavaan::lavCor (docs/06), the estimator WLSMV uses, on pairwise cases. Skipped with
+#' a warning above DESCRIBE_MAX_POLYCHORIC items (the time grows with their square).
 #' `args$demographics`: safe ids of categorical columns, counted in the frequencies table.
+DESCRIBE_MAX_POLYCHORIC <- 60L
+
 data_describe <- function(args) {
   all <- read_data(args$data_path)
   groups <- intersect(unlist(args$demographics), names(all))
@@ -51,13 +56,15 @@ data_describe <- function(args) {
     if (sum(complete) > ncol(df) + 2) {
       d2 <- tryCatch(
         stats::mahalanobis(comp_df, colMeans(comp_df), stats::cov(comp_df)),
-        error = function(e) numeric(0)
+        error = function(e) {
+          warning("[DESCRIBE_MAHALANOBIS_FAILED] ", conditionMessage(e))
+          numeric(0)
+        }
       )
       if (length(d2) == nrow(comp_df)) {
         pvals <- stats::pchisq(d2, df = ncol(comp_df), lower.tail = FALSE)
         ord <- order(d2, decreasing = TRUE)
         top <- utils::head(ord[pvals[ord] < 0.001], 20)
-        if (length(top) == 0) top <- utils::head(ord, 5)
         row_ids <- which(complete)[top]
         mahalanobis_rows <- lapply(seq_along(top), function(idx) {
           k <- top[idx]
@@ -79,15 +86,25 @@ data_describe <- function(args) {
   }
   likert_cols <- names(df)[vapply(df, function(x) {
     obs <- x[!is.na(x)]
-    length(obs) > 0 && all(obs == floor(obs)) && length(unique(obs)) <= 10 && min(obs) >= 0 && max(obs) <= 10
+    length(obs) > 0 && all(obs == floor(obs)) && min(obs) >= 0 && max(obs) <= 10
   }, logical(1))]
-  cor_polychoric <- if (length(likert_cols) >= 2) {
-    tryCatch(
-      suppressWarnings(psych::polychoric(df[, likert_cols, drop = FALSE])$rho),
-      error = function(e) matrix(numeric(0), 0, 0)
+  varying <- Filter(function(col) length(unique(stats::na.omit(df[[col]]))) >= 2, likert_cols)
+  cor_polychoric <- matrix(numeric(0), 0, 0)
+  if (length(varying) > DESCRIBE_MAX_POLYCHORIC) {
+    warning(sprintf(
+      "[DESCRIBE_POLYCHORIC_SKIPPED] polychoric correlations need at most %d items, got %d",
+      DESCRIBE_MAX_POLYCHORIC, length(varying)
+    ))
+  } else if (length(varying) >= 2) {
+    cor_polychoric <- tryCatch(
+      unclass(as.matrix(
+        lavaan::lavCor(df[, varying, drop = FALSE], ordered = varying, missing = "pairwise")
+      )),
+      error = function(e) {
+        warning("[DESCRIBE_POLYCHORIC_FAILED] ", conditionMessage(e))
+        matrix(numeric(0), 0, 0)
+      }
     )
-  } else {
-    matrix(numeric(0), 0, 0)
   }
   likert_rows <- list()
   for (col in likert_cols) {

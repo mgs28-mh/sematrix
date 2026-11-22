@@ -12,6 +12,11 @@ from semora.model.ids import IdMap
 from semora.model.spec import ModelSpec
 from semora.result.catalog import check_table
 
+# Raised whenever a fix changes numbers without a change of inputs. lib/currency.ts says which
+# analyses need which revision to count as current; results without the field are revision 0.
+#   1: ADR-055 (redundancy, MLR SE, latent means, second-order, latent interaction, LRT)
+NUMBERS_REVISION = 1
+
 
 def _name(idmap: IdMap, safe_id: Any, table: str) -> str:
     try:
@@ -64,17 +69,19 @@ def _warning(message: str) -> dict[str, Any]:
 _SAFE_ID = re.compile(r"\b(?:c\d{3}|i\d{4}|g\d{2})\b")
 
 
-def _warnings(messages: list[Any], idmap: IdMap) -> list[dict[str, Any]]:
-    """Each warning once, with the user's names instead of the safe ids (ADR-016)."""
+def unmap_safe_ids(text: str, idmap: IdMap) -> str:
+    """Replace safe ids (`c001`, `i0001`, `g01`) in a message with the user's names."""
     known = {
         safe: name
         for mapping in (idmap.indicators, idmap.constructs, idmap.groups)
         for name, safe in mapping.items()
     }
-    readable = dict.fromkeys(
-        _SAFE_ID.sub(lambda m: known.get(m.group(0), m.group(0)), str(message))
-        for message in messages
-    )
+    return _SAFE_ID.sub(lambda m: known.get(m.group(0), m.group(0)), text)
+
+
+def _warnings(messages: list[Any], idmap: IdMap) -> list[dict[str, Any]]:
+    """Each warning once, with the user's names instead of the safe ids (ADR-016)."""
+    readable = dict.fromkeys(unmap_safe_ids(str(message), idmap) for message in messages)
     return [_warning(message) for message in readable]
 
 
@@ -98,6 +105,7 @@ def build_result(
         "result_id": f"r_{uuid.uuid4().hex}",
         "kind": kind,
         "app_version": __version__,
+        "numbers_revision": NUMBERS_REVISION,
         "r_version": versions.get("r"),
         "r_packages": versions.get("packages", {}),
         "settings": settings,

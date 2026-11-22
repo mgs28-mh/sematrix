@@ -1,28 +1,39 @@
-"""Two-way translation between ModelSpec and lavaan syntax (ADR-019)."""
+"""Two-way translation between ModelSpec and lavaan syntax (ADR-019, ADR-053, ADR-055)."""
 
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from semora.errors import ModelError
-from semora.model.spec import Construct, ModelSpec, Path
+from semora.errors import ModelError, RWorkerError
+from semora.model.spec import Construct, Covariance, HigherOrder, ModelSpec, Path
+from semora.model.validate import validate_cb
 
 if TYPE_CHECKING:
     from semora.jobs.rworker_client import RWorker
 
-_LINE_RE = re.compile(r"^(?P<lhs>[A-Za-z_][A-Za-z0-9_.]*)\s*(?P<op>=~|~)\s*(?P<rhs>.+)$")
-_IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_.]*$")
+_NAME = re.compile(r"[^\W\d][\w.]*")
+_TOKEN = re.compile(r"(?<![\w.])[^\W\d][\w.]*")
+_COMMENT = re.compile(r"[#!][^\n]*")
+_SAFE = re.compile(r"\bv\d{4,}\b")
+_BLOCK_WORDS = ("group", "level", "block")
 
 
 def to_lavaan_syntax(spec: ModelSpec) -> str:
-    """Render a ModelSpec into human-readable lavaan syntax."""
+    """Render a ModelSpec into lavaan syntax. What cannot be written faithfully is refused."""
+    if spec.moderations:
+        raise ModelError(
+            "MODEL_SYNTAX_UNSUPPORTED",
+            "a latent interaction needs product indicators, which lavaan syntax cannot create",
+        )
+    for name in [*(c.id for c in spec.constructs), *spec.indicator_names()]:
+        if not _NAME.fullmatch(name):
+            raise ModelError("MODEL_SYNTAX_NAME", f"lavaan syntax cannot hold this name: {name}")
     lines: list[str] = []
     for c in spec.constructs:
-        if c.higher_order is not None:
-            lines.append(f"{c.id} =~ {' + '.join(c.higher_order.children)}")
-        else:
-            lines.append(f"{c.id} =~ {' + '.join(c.indicators)}")
+        members = c.higher_order.children if c.higher_order is not None else c.indicators
+        lines.append(f"{c.id} =~ {' + '.join(members)}")
     by_to: dict[str, list[str]] = {}
     for p in spec.paths:
         by_to.setdefault(p.target, []).append(p.source)
@@ -33,65 +44,59 @@ def to_lavaan_syntax(spec: ModelSpec) -> str:
     return "\n".join(lines)
 
 
-def from_lavaan_syntax(text: str) -> ModelSpec:
-    """Parse safe subset of lavaan syntax (`=~`, `~`) into a ModelSpec (paradigm='cb')."""
-    constructs_map: dict[str, list[str]] = {}
-    paths: list[Path] = []
-    for raw_line in text.replace(";", "\n").splitlines():
-        line = raw_line.split("#", 1)[0].strip()
-        if not line:
-            continue
-        if "~~" in line or ":=" in line:
-            raise ModelError("MODEL_SYNTAX_UNSUPPORTED", f"Unsupported lavaan operator in: {line}")
-        m = _LINE_RE.match(line)
-        if not m:
-            raise ModelError("MODEL_SYNTAX_INVALID", f"Unrecognized lavaan line: {line}")
-        lhs, op, rhs = m.group("lhs"), m.group("op"), m.group("rhs")
-        terms: list[str] = []
-        for part in rhs.split("+"):
-            item = part.strip()
-            if not item:
-                continue
-            if "*" in item:
-                raise ModelError(
-                    "MODEL_SYNTAX_UNSUPPORTED",
-                    f"Fixed values and parameter labels are not supported: {item}",
-                )
-            if item in ("0", "1") or item[0].isdigit():
-                raise ModelError(
-                    "MODEL_SYNTAX_UNSUPPORTED",
-                    f"Intercepts and numeric terms are not supported: {item}",
-                )
-            if not _IDENT_RE.match(item):
-                raise ModelError("MODEL_SYNTAX_INVALID", f"Invalid lavaan term: {item}")
-            terms.append(item)
-        if op == "=~":
-            constructs_map.setdefault(lhs, []).extend(terms)
-        elif op == "~":
-            for src in terms:
-                paths.append(Path(source=src, target=lhs))
+def hide_names(text: str) -> tuple[str, dict[str, str]]:
+    """The syntax under safe ids (ADR-016) and the way back: safe id -> name.
 
-    path_nodes = {p.source for p in paths} | {p.target for p in paths}
-    for cid, inds in constructs_map.items():
-        for ind in inds:
-            if ind in constructs_map or ind in path_nodes:
-                raise ModelError(
-                    "MODEL_SYNTAX_UNSUPPORTED",
-                    f"Second-order factors are not supported ({cid} =~ {ind})",
-                )
+    Comments are dropped. Left as they are: `NA`, function names such as start( and the words of
+    a block header (`group: 1`), which are lavaan's own.
+    """
+    code = _COMMENT.sub("", text.replace("\r\n", "\n"))
+    safe: dict[str, str] = {}
 
-    constructs = tuple(
-        Construct(
-            id=cid,
-            indicators=tuple(dict.fromkeys(inds)),
-            mode="single_item" if len(inds) == 1 else "reflective",
-        )
-        for cid, inds in constructs_map.items()
-    )
-    return ModelSpec(constructs=constructs, paths=tuple(paths), paradigm="cb")
+    def hide(match: re.Match[str]) -> str:
+        token = match.group()
+        rest = code[match.end() :].lstrip(" \t")
+        if token == "NA" or rest.startswith("("):
+            return token
+        if token in _BLOCK_WORDS and rest.startswith(":") and not rest.startswith(":="):
+            return token
+        return safe.setdefault(token, f"v{len(safe) + 1:04d}")
+
+    hidden = _TOKEN.sub(hide, code)
+    return hidden, {sid: name for name, sid in safe.items()}
 
 
 def parse_lavaan_via_r(worker: RWorker, text: str) -> ModelSpec:
-    """Parse lavaan syntax using `lavaan::lavParseModelString` in R (ADR-019, W4.7)."""
-    raw = worker.request("cb_parse_syntax", {"syntax": text})
-    return ModelSpec.from_dict(raw["meta"]["model"])
+    """Parse lavaan syntax with `lavaan::lavParseModelString`; R sees safe ids only."""
+    if not text.strip():
+        raise ModelError("MODEL_SYNTAX_INVALID", "lavaan syntax is empty")
+    hidden, names = hide_names(text)
+    try:
+        raw = worker.request("cb_parse_syntax", {"syntax": hidden})
+    except RWorkerError as exc:
+        if not exc.code.startswith("MODEL_"):
+            raise
+        message = _SAFE.sub(lambda m: names.get(m.group(), m.group()), exc.message)
+        raise ModelError(exc.code, message) from exc
+    parsed = ModelSpec.from_dict(raw["meta"]["model"])
+
+    def name(safe_id: str) -> str:
+        return names[safe_id]
+
+    def construct(c: Construct) -> Construct:
+        higher = c.higher_order
+        return replace(
+            c,
+            id=name(c.id),
+            indicators=tuple(map(name, c.indicators)),
+            higher_order=HigherOrder(tuple(map(name, higher.children))) if higher else None,
+        )
+
+    spec = replace(
+        parsed,
+        constructs=tuple(map(construct, parsed.constructs)),
+        paths=tuple(Path(name(p.source), name(p.target)) for p in parsed.paths),
+        covariances=tuple(Covariance(name(v.a), name(v.b)) for v in parsed.covariances),
+    )
+    validate_cb(spec)
+    return spec

@@ -31,7 +31,7 @@ sem/
 │     ├─ analysis.py                 # titik masuk analisis (run_pls, ...) untuk RPC dan tes validasi
 │     ├─ errors.py  paths.py         # error berkode stabil; lokasi Rscript, rworker, tmp
 │     ├─ rpc/{server.py, dispatcher.py, schemas/}
-│     ├─ jobs/{queue.py, rpool.py, rworker_client.py}
+│     ├─ jobs/{queue.py, rworker_client.py}
 │     ├─ data/{importers.py, cache.py, transforms.py, jobdata.py}   # jobdata.py: Parquet per job ber-id aman
 │     ├─ model/{spec.py, validate.py, syntax_lavaan.py, syntax_seminr.py,
 │     │         ids.py}              # ids.py: pemetaan nama kolom/konstruk ↔ id aman (ADR-016)

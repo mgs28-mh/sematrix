@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppDialog } from "../components/AppDialog";
+import { useCurrentResults } from "../hooks";
+import { formatPercent } from "../lib/format";
 import { useStore } from "../store";
 
 interface MinN {
@@ -20,13 +22,17 @@ export function SampleSizeDialog({ open, onClose }: { open: boolean; onClose: ()
   const ready = useStore((s) => s.engine === "ready");
   const [text, setText] = useState("0.2");
   const [answer, setAnswer] = useState<{ path: number; min: MinN } | null>(null);
-  const [dfText, setDfText] = useState("35");
-  const [cbPower, setCbPower] = useState<{ df: number; res: CbPower } | null>(null);
+  const [typedDf, setTypedDf] = useState<string | null>(null);
+  const [cbPower, setCbPower] = useState<{ df: number; res: CbPower | null } | null>(null);
+  // The df of the CB-SEM run on screen; there is no sensible default without one.
+  const fit = useCurrentResults().find((r) => r.kind === "cb.run")?.tables.cb_fit_measures;
+  const fittedDf = fit?.kind === "list" ? fit.data.find((row) => row[0] === "df")?.[1] : undefined;
+  const dfText = typedDf ?? (typeof fittedDf === "number" ? String(fittedDf) : "");
   // A decimal comma is how Indonesian users type it.
   const path = Number(text.replace(",", "."));
   const valid = text.trim() !== "" && Math.abs(path) > 0 && Math.abs(path) < 1;
   const dfVal = Number.parseInt(dfText, 10);
-  const dfValid = Number.isInteger(dfVal) && dfVal >= 1;
+  const dfValid = Number.isInteger(dfVal) && dfVal >= 1 && dfVal <= 10000;
 
   useEffect(() => {
     if (!open || !ready || !valid) return;
@@ -45,7 +51,7 @@ export function SampleSizeDialog({ open, onClose }: { open: boolean; onClose: ()
     void window.semora
       .call<CbPower>("sample.cb_power", { df: dfVal, ...(n !== undefined ? { n } : {}) })
       .then((reply) => {
-        if (!cancelled && reply.ok) setCbPower({ df: dfVal, res: reply.result });
+        if (!cancelled) setCbPower({ df: dfVal, res: reply.ok ? reply.result : null });
       });
     return () => {
       cancelled = true;
@@ -95,8 +101,15 @@ export function SampleSizeDialog({ open, onClose }: { open: boolean; onClose: ()
       <h3>{t("sample.cb_title")}</h3>
       <label className="setting">
         <span>{t("sample.cb_df")}</span>
-        <input type="number" min={1} value={dfText} onChange={(e) => setDfText(e.target.value)} />
+        <input type="number" min={1} value={dfText} onChange={(e) => setTypedDf(e.target.value)} />
       </label>
+      {!dfValid && <p className="quiet">{t("sample.cb_need_df")}</p>}
+      {dfValid && cbPower?.df !== dfVal && (
+        <p className="quiet" role="status">
+          {t("sample.cb_loading")}
+        </p>
+      )}
+      {dfValid && cbPower?.df === dfVal && !cbPower.res && <p className="problem">{t("sample.cb_failed")}</p>}
       {shownCb && (
         <dl className="facts sample-answer" role="status">
           {shownCb.min_n !== null && (
@@ -108,7 +121,7 @@ export function SampleSizeDialog({ open, onClose }: { open: boolean; onClose: ()
           {shownCb.power !== null && (
             <div className="fact-row">
               <dt>{t("sample.cb_power")}</dt>
-              <dd>{(shownCb.power * 100).toFixed(1)}%</dd>
+              <dd>{formatPercent(Math.round(shownCb.power * 1000) / 1000)}</dd>
             </div>
           )}
         </dl>

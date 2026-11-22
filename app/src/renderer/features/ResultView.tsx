@@ -6,7 +6,8 @@ import { useTranslation } from "react-i18next";
 import type { AnalysisResult, Cell, InterpretFinding } from "../../shared/rpc-types";
 import { IconCheck, IconCopy, IconDownload } from "../components/Icons";
 import { BootstrapIntervalChart, SimpleSlopeChart } from "../components/ResultCharts";
-import { chartFor } from "../lib/charts";
+import { IntervalBar } from "../components/IntervalBar";
+import { chartFor, intervalScale } from "../lib/charts";
 import { formatNumber } from "../lib/format";
 import { isCurrent } from "../lib/currency";
 import { KIND_NAME } from "../lib/kinds";
@@ -120,12 +121,21 @@ function RunFacts({ result }: { result: AnalysisResult }) {
               <dd>{result.cells_replaced}</dd>
             </>
           ) : null}
-          <dt>{t("results.iterations")}</dt>
-          <dd>{result.iterations}</dd>
-          <dt>{t("results.converged")}</dt>
-          <dd className={result.converged ? "" : "problem"}>
-            {result.converged ? t("results.yes") : t("results.no")}
-          </dd>
+          {result.iterations != null && (
+            <>
+              <dt>{t("results.iterations")}</dt>
+              <dd>{result.iterations}</dd>
+            </>
+          )}
+          {/* Descriptives estimate nothing: "did not converge" would be a false alarm. */}
+          {result.converged != null && (
+            <>
+              <dt>{t("results.converged")}</dt>
+              <dd className={result.converged ? "" : "problem"}>
+                {result.converged ? t("results.yes") : t("results.no")}
+              </dd>
+            </>
+          )}
           {info.nboot !== undefined && (
             <>
               <dt>{t("results.subsamples")}</dt>
@@ -281,6 +291,8 @@ export function ResultView() {
   const addCovariance = useStore((s) => s.addCovariance);
   const moderations = useStore((s) => s.moderations);
   const exportXlsx = useStore((s) => s.exportXlsx);
+  const columnRoles = useStore((s) => s.columnRoles);
+  const activeVariant = useStore((s) => s.activeVariant);
   const select = useStore((s) => s.selectResult);
   const setView = useStore((s) => s.setView);
   const result = results.find((r) => r.result_id === activeId) ?? null;
@@ -336,11 +348,23 @@ export function ResultView() {
     );
   }
 
-  const open = { dataset, constructs, paths, covariances, moderations, hypotheses, demographics };
+  const open = {
+    dataset,
+    constructs,
+    paths,
+    covariances,
+    moderations,
+    hypotheses,
+    demographics,
+    columnRoles,
+    variants,
+    activeVariant,
+  };
   const stale = !isCurrent(result, open);
   const table = tableName ? result.tables[tableName] : undefined;
   const display = table ? toDisplay(table, result.settings) : null;
   const chart = table && tableName ? chartFor(tableName, table.columns) : null;
+  const intervals = table?.kind === "list" ? intervalScale(table) : null;
   const isMiTable = tableName === "cb_mi" && table?.kind === "list";
   const pColIndex = display ? display.headers.indexOf("P values") : -1;
   const alpha = typeof result.settings.alpha === "number" ? result.settings.alpha : 0.05;
@@ -557,6 +581,9 @@ export function ResultView() {
                               aria-current={isTraced ? "true" : undefined}
                             >
                               <span>{cell}</span>
+                              {intervals && j + keyOffset === intervals.column && (
+                                <IntervalBar interval={intervals.rows[i] ?? null} />
+                              )}
                               {mark && finding && (
                                 <span
                                   className={`eval-mark ${mark.tone}`}

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import queue
 import subprocess
@@ -14,9 +15,24 @@ from pathlib import Path
 from typing import IO, Any
 
 from semora.errors import RWorkerError
+from semora.profile import configured_timeout
 
 MARK = "@@SEMORA@@ "
 log = logging.getLogger("semora.rworker")
+
+
+DEFAULT_JOB_TIMEOUT = 1800.0  # seconds of silence (docs/02)
+
+
+def job_timeout() -> float:
+    """SEMORA_JOB_TIMEOUT in seconds, else the team profile's, else 30 minutes."""
+    try:
+        seconds = float(os.environ.get("SEMORA_JOB_TIMEOUT", ""))
+    except ValueError:
+        seconds = 0.0
+    if math.isfinite(seconds) and seconds > 0:
+        return seconds
+    return configured_timeout() or DEFAULT_JOB_TIMEOUT
 
 
 def rworker_command(rscript: Path) -> list[str]:
@@ -80,11 +96,7 @@ class RWorker:
         `timeout` is the longest silence allowed; every progress message restarts it.
         """
         if timeout is None:
-            raw_timeout = os.environ.get("SEMORA_JOB_TIMEOUT", "")
-            try:
-                timeout = float(raw_timeout) if raw_timeout else 1800.0
-            except ValueError:
-                timeout = 1800.0
+            timeout = job_timeout()
         proc = self._require_proc()
         self._next_id += 1
         request_id = self._next_id

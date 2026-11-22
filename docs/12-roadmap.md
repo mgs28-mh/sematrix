@@ -73,7 +73,7 @@ Estimasi untuk 1–2 developer: **± 4,5–5 bulan sampai v1.0**, dengan rilis i
 - Waktu di laptop 2 core (model Corporate Reputation lengkap, 8 konstruk, 31 indikator): bootstrap 5000 ± 120–190 detik,
   PLSpredict ± 43 detik. Bootstrap model ini **di atas** target 120 detik; menambah core tidak membantu PLSpredict
 - [x] BCa (`boot::boot.ci` di atas resample seminr, ADR-033), tabel `boot_*_bca`; perbaikan `boot_htmt` yang sebelumnya kosong
-- [ ] CVPAT vs IA/LM ditunda ke v1.5 (tidak ada di seminr/cSEM, ADR-033); `predict_lv`; bootstrap "Complete" = v1.5 (ADR-030)
+- [ ] CVPAT vs IA/LM ditunda ke v1.5 (tidak ada di seminr/cSEM, ADR-033); ~~`predict_lv`~~ (selesai, ADR-055); bootstrap "Complete" = v1.5 (ADR-030)
 - [x] Rumus one-tailed (p = setengah two-tailed, CI alpha / 1 - alpha) teruji di testthat; [ ] belum ada acuan SmartPLS
   tercetak untuk one-tailed
 - [x] Server JSON-RPC (`python -m semora`): `engine.hello`, `engine.shutdown`, `data.import` (CSV/TXT), `model.validate`,

@@ -40,19 +40,31 @@ from semora.interpret.recommend import Z_TWO_TAILED, generate_recommendations, m
 from semora.jobs.queue import JobFn, JobManager
 from semora.jobs.rworker_client import RWorker
 from semora.model.spec import ModelSpec
-from semora.model.syntax import from_lavaan_syntax, parse_lavaan_via_r, to_lavaan_syntax
+from semora.model.syntax import parse_lavaan_via_r, to_lavaan_syntax
 from semora.model.validate import validate_pls
 from semora.narrative.generator import generate_narrative
 from semora.paths import rscript_path, rworker_dir
+from semora.profile import (
+    export_team_profile,
+    import_team_profile,
+    load_team_profile,
+    save_team_profile,
+    standard_thresholds,
+    thresholds_key,
+)
 from semora.project import open_project, release_lock, save_project
 from semora.result.compare import compare_results
 from semora.result.provenance import job_inputs, stamp
 from semora.settings import BootstrapSettings, CbSettings, PlsSettings, PredictSettings
-from semora.update_check import check_shared_update
+from semora.update_check import check_shared_update, prepare_update
 
 log = logging.getLogger("semora.rpc")
 MAX_GROUP_LEVELS = 30  # more distinct values are an id or a measure, not groups
 _NO_REPLY = object()  # a JSON-RPC notification gets no reply
+# These wait for R or for a file share, so they answer from a thread: cancel must get through.
+_SLOW_METHODS = frozenset(
+    {"sample.cb_power", "model.from_lavaan", "app.check_update", "app.prepare_update"}
+)
 
 PROTOCOL_VERSION = 1
 CAPABILITIES = [
@@ -177,6 +189,11 @@ class Server:
             "project.recovery_discard": self._project_recovery_discard,
             "diagnostics.export": self._diagnostics_export,
             "app.check_update": self._app_check_update,
+            "app.prepare_update": self._app_prepare_update,
+            "profile.get": self._profile_get,
+            "profile.save": self._profile_save,
+            "profile.import": self._profile_import,
+            "profile.export": self._profile_export,
         }
 
     # ---- transport -------------------------------------------------------------------------
@@ -200,7 +217,8 @@ class Server:
             if handler is None:
                 raise RpcError(METHOD_NOT_FOUND, f"Method not found: {method}")
             reply_id = request_id if "id" in request else _NO_REPLY
-            if method == "interpret.recommend" and "dataset_id" in params:
+            what_if = method == "interpret.recommend" and "dataset_id" in params
+            if what_if or method in _SLOW_METHODS:
                 # What-if refits the model several times; other requests must not wait for it.
                 threading.Thread(
                     target=self._answer, args=(handler, params, reply_id), daemon=True
@@ -380,7 +398,7 @@ class Server:
             "alpha": float(params.get("alpha", 0.05)),
             "target_power": float(params.get("target_power", 0.80)),
         }
-        res = self._jobs.ensure_worker().request("cb_power", args)
+        res = self._jobs.call(lambda worker: worker.request("cb_power", args))
         return dict(res.get("meta") or {})
 
     def _data_describe(self, params: dict[str, Any]) -> dict[str, str]:
@@ -574,12 +592,7 @@ class Server:
 
     def _model_from_lavaan(self, params: dict[str, Any]) -> dict[str, Any]:
         syntax = self._param(params, "syntax", str)
-        worker = getattr(self._jobs, "_worker", None)
-        spec = (
-            parse_lavaan_via_r(worker, syntax)
-            if worker is not None
-            else from_lavaan_syntax(syntax)
-        )
+        spec = self._jobs.call(lambda worker: parse_lavaan_via_r(worker, syntax))
         return {
             "version": spec.version,
             "paradigm": spec.paradigm,
@@ -660,7 +673,7 @@ class Server:
             result = self._results.get(result_id)
         if result is None:
             raise SemoraError("RESULT_NOT_FOUND", f"unknown result: {result_id}")
-        return evaluate_result(result, profile_name=profile)
+        return evaluate_result(result, profile_name=profile, team=load_team_profile()[0])
 
     def _interpret_recommend(self, params: dict[str, Any]) -> dict[str, Any]:
         result_id = self._param(params, "result_id", str)
@@ -668,25 +681,28 @@ class Server:
             result = self._results.get(result_id)
         if result is None:
             raise SemoraError("RESULT_NOT_FOUND", f"unknown result: {result_id}")
-        htmt_threshold = float(params.get("htmt_threshold", 0.85))
+        limits = {**standard_thresholds(), **load_team_profile()[0]["thresholds"]}
+        htmt_threshold = float(params.get("htmt_threshold", limits["htmt_strict"]))
+        loading_threshold = limits["loading_min"]
         dataset_id = params.get("dataset_id")
         raw_model = params.get("model")
         if isinstance(dataset_id, str) and isinstance(raw_model, dict):
             dataset = self._dataset({"dataset_id": dataset_id})
             spec = ModelSpec.from_dict(raw_model)
-            worker = RWorker(rscript_path(), rworker_dir())
-            try:
-                return generate_recommendations(
+            return self._jobs.call(
+                lambda worker: generate_recommendations(
                     result,
                     worker=worker,
                     data=dataset.frame,
                     spec=spec,
                     tmp_dir=self._tmp_dir,
+                    loading_threshold=loading_threshold,
                     htmt_threshold=htmt_threshold,
                 )
-            finally:
-                worker.close()
-        return generate_recommendations(result, htmt_threshold=htmt_threshold)
+            )
+        return generate_recommendations(
+            result, loading_threshold=loading_threshold, htmt_threshold=htmt_threshold
+        )
 
     def _narrative_generate(self, params: dict[str, Any]) -> dict[str, Any]:
         result_ids = self._param(params, "result_ids", list)
@@ -704,6 +720,7 @@ class Server:
             language=language,
             apa_strict=apa_strict,
             decimal_sep=decimal_sep,
+            team=load_team_profile()[0],
         )
 
     def _export_docx(self, params: dict[str, Any]) -> dict[str, str]:
@@ -855,3 +872,30 @@ class Server:
         raw = params.get("manifest_path")
         path = Path(raw) if isinstance(raw, str) and raw.strip() else None
         return check_shared_update(__version__, path)
+
+    def _app_prepare_update(self, params: dict[str, Any]) -> dict[str, str]:
+        # No path parameter: only the configured release folder can supply what gets started.
+        return prepare_update(__version__)
+
+    def _profile_state(self) -> dict[str, Any]:
+        profile, error = load_team_profile()
+        return {
+            "profile": profile,
+            "standard": standard_thresholds(),
+            "key": thresholds_key(profile),
+            "error": error,
+        }
+
+    def _profile_get(self, params: dict[str, Any]) -> dict[str, Any]:
+        return self._profile_state()
+
+    def _profile_save(self, params: dict[str, Any]) -> dict[str, Any]:
+        save_team_profile(self._param(params, "profile", dict))
+        return self._profile_state()
+
+    def _profile_import(self, params: dict[str, Any]) -> dict[str, Any]:
+        import_team_profile(Path(self._param(params, "path", str)))
+        return self._profile_state()
+
+    def _profile_export(self, params: dict[str, Any]) -> dict[str, str]:
+        return {"path": str(export_team_profile(Path(self._param(params, "path", str))))}

@@ -19,8 +19,7 @@ export function StartView() {
   const starting = useStore((s) => s.engine === "starting");
   const openProject = useStore((s) => s.openProject);
   const openExample = useStore((s) => s.openExample);
-  const importData = useStore((s) => s.importData);
-  const setView = useStore((s) => s.setView);
+  const importAndReview = useStore((s) => s.importAndReview);
   const [recent] = useState(readRecent);
   const [example, setExample] = useState<string | null>(null);
 
@@ -31,8 +30,7 @@ export function StartView() {
   async function pickData() {
     const path = await window.semora.openDataFile();
     if (!path) return;
-    await importData(path);
-    if (useStore.getState().dataset) setView("data");
+    await importAndReview(path);
   }
 
   async function pickProject() {

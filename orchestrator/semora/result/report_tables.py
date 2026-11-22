@@ -31,6 +31,9 @@ KEY_TABLES: list[tuple[str, ...]] = [
     ("cb_paths",),
     ("cb_defined",),
     ("cb_r2",),
+    ("cb_invariance",),
+    ("cb_latent_means",),
+    ("cb_lrt",),
 ]
 
 

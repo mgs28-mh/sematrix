@@ -39,6 +39,9 @@ export type MenuCommand =
   | "save-project-as"
   | "open-data"
   | "sample-size"
+  | "team-profile"
+  | "glossary"
+  | "tour"
   | "diagnostics"
   | "about"
   | "theme-light"
@@ -74,6 +77,9 @@ export type MenuLabel =
   | "zoom_out"
   | "fullscreen"
   | "sample_size"
+  | "team_profile"
+  | "glossary"
+  | "tour"
   | "diagnostics"
   | "about";
 
@@ -117,6 +123,11 @@ export interface SemoraBridge {
   restartEngine(): Promise<void>;
   openDataFile(): Promise<string | null>;
   openProjectFile(): Promise<string | null>;
+  openProfileFile(): Promise<string | null>;
+  saveProfileFile(): Promise<string | null>;
+  pickFolder(): Promise<string | null>;
+  /** Starts the team's installer after the engine checked it; resolves to why it could not. */
+  installUpdate(): Promise<{ code: string; message: string } | null>;
   saveProjectFile(defaultName?: string): Promise<string | null>;
   saveDocxFile(defaultName?: string): Promise<string | null>;
   saveXlsxFile(defaultName?: string): Promise<string | null>;

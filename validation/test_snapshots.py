@@ -17,6 +17,7 @@ import pytest
 from conftest import CORE_PATHS, REFLECTIVE
 
 from semora.analysis import (
+    run_cb_compare,
     run_cb_invariance,
     run_cb_sem,
     run_describe,
@@ -167,6 +168,15 @@ def _run_case(
             }
         )
         return run_cb_invariance(worker, corp_rep, grouped, CbSettings(), tmp_dir=tmp_path)
+    if kind == "cb.compare":
+        freed = ModelSpec.from_dict(
+            {
+                "constructs": REFLECTIVE,
+                "paths": CORE_PATHS,
+                "covariances": [{"a": "comp_1", "b": "comp_2"}],
+            }
+        )
+        return run_cb_compare(worker, corp_rep, simple_model, freed, tmp_dir=tmp_path)
     if kind == "data.describe":
         return run_describe(
             worker,
@@ -188,6 +198,7 @@ ANALYSIS_KINDS = [
     "pls.cvpat",
     "cb.run",
     "cb.invariance",
+    "cb.compare",
     "data.describe",
 ]
 

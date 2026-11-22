@@ -4,7 +4,7 @@ Desain visual dibuat sendiri (tidak meniru tampilan atau merek SmartPLS/LISREL).
 mengikuti SmartPLS 4 (PLS) dan AMOS (CB) supaya tim tidak perlu belajar ulang (ADR-012). Bahasa default Indonesia (`id`), dengan opsi **Bahasa Inggris (`en`)** penuh untuk seluruh antarmuka, interpretasi, dan narasi hasil.
 
 ## Status implementasi (2026-11-22)
-Keadaan UI yang terpasang ada di ADR-042, ADR-043, ADR-046, dan [19-ui-ux-redesign](19-ui-ux-redesign.md). Rancangan di bawah adalah tujuan awal. Belum ada: kovarians dan mode sintaks CB, preview saat import, profil tim, tur, glosarium di dalam aplikasi.
+Keadaan UI yang terpasang ada di ADR-042, ADR-043, ADR-046, ADR-055, dan [19-ui-ux-redesign](19-ui-ux-redesign.md). Rancangan di bawah adalah tujuan awal. Belum ada: mode sintaks CB penuh (baru impor), template laporan tim, glosarium dari tooltip judul tabel.
 
 ## Layout utama
 ```

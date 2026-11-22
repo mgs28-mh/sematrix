@@ -15,12 +15,15 @@ cb_invariance <- function(args) {
 
   partial_opt <- if (length(settings$group_partial) > 0) unlist(settings$group_partial) else character(0)
 
+  group_levels <- unlist(args$model$groups$levels)
   ordered <- cb_ordered(args$model, settings)
-  fit_step <- function(eq, partial = character(0)) {
+  fit_step <- function(eq, partial = character(0), extra = character(0)) {
     fit <- lavaan::cfa(
-      model = syn,
+      model = paste(c(syn, extra), collapse = "\n"),
       data = df,
       group = g_var,
+      # Without it the groups are numbered in the order they appear in the data.
+      group.label = group_levels,
       group.equal = eq,
       group.partial = partial,
       estimator = est,
@@ -30,16 +33,22 @@ cb_invariance <- function(args) {
       information = info_opt,
       ordered = ordered
     )
-    if (!isTRUE(lavaan::lavInspect(fit, "converged"))) {
-      stop_code("CB_NOT_CONVERGED", "a step of the invariance test did not converge")
-    }
+    cb_check_fit(fit)
     fit
   }
 
   f_conf <- fit_step(character(0))
   f_metr <- fit_step(c("loadings"), partial_opt)
   # Ordinal indicators have thresholds instead of intercepts (lavaan tutorial, ordered groups).
-  f_scal <- fit_step(c("loadings", if (isTRUE(settings$ordered)) "thresholds" else "intercepts"), partial_opt)
+  # With equal intercepts lavaan frees every latent mean after the first group. For a second-order
+  # factor and its dimensions together that is not identified, so the intercepts of the dimensions
+  # are held at 0 and the difference is carried by the second-order mean (Chen, Sousa & West, 2005).
+  children <- unlist(lapply(args$model$constructs, function(con) con$higher_order$children))
+  f_scal <- fit_step(
+    c("loadings", if (isTRUE(settings$ordered)) "thresholds" else "intercepts"),
+    partial_opt,
+    vapply(children, function(child) paste0(child, " ~ 0*1"), character(1))
+  )
 
   steps <- list(
     list(name = "Configural", fit = f_conf, prev = NULL),
@@ -78,15 +87,14 @@ cb_invariance <- function(args) {
     )
   }
 
-  group_levels <- unlist(args$model$groups$levels)
+  fitted_groups <- lavaan::lavInspect(f_scal, "group.label")
   construct_ids <- vapply(args$model$constructs, function(con) con$id, character(1))
   pe_scal <- lavaan::parameterEstimates(f_scal)
   lm_part <- pe_scal[pe_scal$op == "~1" & pe_scal$lhs %in% construct_ids, , drop = FALSE]
   lm_rows <- lapply(seq_len(nrow(lm_part)), function(i) {
     r <- lm_part[i, ]
     g_idx <- as.integer(r$group)
-    g_label <- if (!is.na(g_idx) && g_idx >= 1L && g_idx <= length(group_levels)) group_levels[g_idx] else as.character(r$group)
-    list(g_label, r$lhs, r$est, r$se, r$z, r$pvalue)
+    list(fitted_groups[g_idx], r$lhs, r$est, r$se, r$z, r$pvalue)
   })
 
   list(

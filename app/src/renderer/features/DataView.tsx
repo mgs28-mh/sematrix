@@ -25,6 +25,7 @@ export function DataView() {
     setOffsetState({ datasetId: dataset?.dataset_id ?? null, offset: next });
   const markers = useStore((s) => s.missingMarkers);
   const setMarkers = useStore((s) => s.setMissingMarkers);
+  const reviewColumns = useStore((s) => s.setColumnsOpen);
   const [loaded, setLoaded] = useState<{ key: string; page: DataPreviewResult | null } | null>(null);
   const pageKey = `${dataset?.dataset_id}:${offset}`;
   const loading = loaded?.key !== pageKey;
@@ -144,6 +145,9 @@ export function DataView() {
             </span>
           </label>
         </div>
+        <button disabled={busy} onClick={() => reviewColumns(true)}>
+          {t("columns.open")}
+        </button>
         <button className="primary-soft" disabled={busy} onClick={() => void describe()}>
           {t("data.describe")}
         </button>

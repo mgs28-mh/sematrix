@@ -21,6 +21,7 @@ export function projectContent(s: State): Record<string, unknown> {
       hypotheses: s.hypotheses,
       layout: s.layout,
       ...(s.demographics ? { demographics: s.demographics } : {}),
+      ...(Object.keys(s.columnRoles).length > 0 ? { column_roles: s.columnRoles } : {}),
       // One unnamed model: the file stays exactly as before variants existed.
       ...(s.variants.length > 1
         ? {
@@ -50,6 +51,8 @@ export function blankDocument(): Partial<State> {
     sourceDataset: null,
     transforms: [],
     demographics: null,
+    columnRoles: {},
+    columnsOpen: false,
     dataPath: null,
     constructs: [],
     paths: [],
@@ -100,6 +103,7 @@ type DocumentActions = Pick<
   | "recover"
   | "discardRecovery"
   | "restartEngine"
+  | "installUpdate"
 >;
 
 export function documentActions(
@@ -169,6 +173,7 @@ export function documentActions(
       sourceDataset: loaded.source_dataset ?? loaded.dataset,
       transforms: loaded.transforms ?? [],
       demographics: loaded.model.demographics ?? null,
+      columnRoles: loaded.model.column_roles ?? {},
       constructs,
       paths,
       covariances,
@@ -202,6 +207,21 @@ export function documentActions(
 
   return {
     isDirty: () => hasUnsavedChanges(get()),
+
+    // The installer replaces the running app, so it counts as closing: the work is asked about.
+    installUpdate: async () => {
+      if (busy()) return;
+      const key = get().autosaveKey;
+      const how = await leave();
+      if (!how) return;
+      const failed = await window.semora.installUpdate();
+      if (failed) {
+        set({ error: failed });
+        return;
+      }
+      if (how === "discard") await dropSnapshot(key);
+      window.semora.confirmClose();
+    },
 
     requestClose: async () => {
       if (get().job) {

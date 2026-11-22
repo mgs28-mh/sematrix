@@ -188,7 +188,7 @@
     "plsc_bootstrap_desc": "t values, p values, and confidence intervals for PLSc estimates.",
     "mga_desc": "MICOM measurement invariance (Steps 2 & 3) and multi-group path comparison.",
     "group_var": "Group variable",
-    "group_levels": "Levels (comma-separated)",
+    "group_levels": "List of groups",
     "redundancy_desc": "Convergent validity of a formative construct against a global item.",
     "formative_construct": "Formative construct",
     "global_item": "Global item",
@@ -246,7 +246,7 @@
     "tails": "Test type",
     "two_tailed": "Two-tailed",
     "one_tailed": "One-tailed",
-    "one_tailed_hint": "Use one-tailed only when the direction was hypothesized before seeing the results.",
+    "one_tailed_hint": "Use one-tailed only when the direction was stated before seeing the results.",
     "alpha": "Significance level (alpha)",
     "predict_heading": "Cross-validation",
     "folds": "Folds",
@@ -256,7 +256,7 @@
     "missing_fiml": "FIML (keeps every respondent)",
     "missing_listwise": "Listwise (drops incomplete respondents)",
     "missing_pairwise": "Pairwise (pairwise deletion)",
-    "cb_mimic": "Mimic (package convention)",
+    "cb_mimic": "Computing convention (mimic)",
     "cb_std_lv": "Standardize latent variances (std.lv = 1)",
     "missing_mean": "Mean replacement",
     "missing_casewise": "Casewise deletion",
@@ -267,7 +267,22 @@
     "max_iter": "Maximum iterations",
     "stop": "Stop criterion",
     "seed_hint": "The same seed gives the same random numbers on every computer.",
-    "reset_defaults": "Restore default settings"
+    "reset_defaults": "Restore default settings",
+    "ci_method": "Interval method",
+    "ci_percentile": "Percentile",
+    "ci_bca": "Bias-corrected (bca.simple)",
+    "cb_information": "Information matrix",
+    "information_default": "Estimator default",
+    "information_expected": "Expected",
+    "information_observed": "Observed",
+    "cb_ordered": "Treat indicators as ordinal",
+    "cb_ordinal_hint": "All indicators of the model are marked ordinal. Consider WLSMV.",
+    "cb_interaction_hint": "In CB-SEM, two-stage and product indicator both become double-mean centering. Orthogonal uses residual centering.",
+    "partial_heading": "Partial invariance ({{count}} freed)",
+    "partial_hint": "Free only with a theoretical reason. Loadings apply at Metric and Scalar, intercepts at Scalar.",
+    "partial_list": "Parameters that can be freed",
+    "partial_loading": "Loading of {{item}} on {{construct}}",
+    "partial_intercept": "Intercept of {{item}}"
   },
   "results": {
     "none_title": "No results yet",
@@ -291,7 +306,7 @@
     "rec_small_sample": "n = {{n}} is below the minimum {{req}} for the smallest path {{path}} (paths below 0.05 ignored) (inverse square root, Kock & Hadaya 2018: 80% power, 5% one-tailed; two-tailed needs {{req2}}).",
     "rec_htmt": "HTMT {{a}}–{{b}} = {{val}}: highest cross-loading on {{ind}} ({{cross}}).",
     "rec_what_if_row": "Without {{ind}} ({{con}}): AVE {{ave0}} → {{ave1}}, rho_c {{rho0}} → {{rho1}}.",
-    "rec_what_if_btn": "Simulate dropping indicators (< 0.708)",
+    "rec_what_if_btn": "Simulate removing items",
     "r_code": "R Code (seminr, read-only)",
     "iterations": "Iterations",
     "converged": "Converged",
@@ -327,7 +342,12 @@
       "bollen_stine": "Bollen-Stine",
       "ordered": "Ordinal indicators",
       "columns": "Columns",
-      "demographics": "Demographic columns"
+      "demographics": "Demographic columns",
+      "mimic": "Convention (mimic)",
+      "std_lv": "Latent variance = 1",
+      "boot_ci_type": "Interval method",
+      "information": "Information matrix",
+      "group_partial": "Freed parameters"
     },
     "setting_value": {
       "path": "Path",
@@ -343,7 +363,12 @@
       "fiml": "FIML",
       "listwise": "Listwise",
       "standard": "Standard",
-      "robust": "Robust"
+      "robust": "Robust",
+      "pairwise": "Pairwise",
+      "perc": "Percentile",
+      "default": "Default",
+      "expected": "Expected",
+      "observed": "Observed"
     },
     "info_toggle": "Show or hide run details",
     "checks_title": "Criteria checks for this table",
@@ -444,14 +469,49 @@
     "DATA_XLS_UNSUPPORTED": "The old .xls format is not supported. Save as .xlsx and open that file.",
     "MODEL_INVALID_HOC": "The higher-order construct is not valid: it needs two or more dimensions without paths of their own.",
     "MODEL_CB_FORMATIVE": "CB-SEM in SEMora fits reflective constructs only. Use PLS-SEM for formative models.",
-    "MODEL_CB_MODERATION": "CB-SEM in SEMora does not support moderation. Use PLS-SEM for this model.",
-    "MODEL_CB_HOC": "CB-SEM in SEMora does not support higher-order constructs.",
+    "MODEL_CB_MODERATION": "CB-SEM invariance and model comparison do not support moderation.",
     "CB_BOLLEN_MISSING": "Bollen-Stine needs complete data. Choose listwise deletion for missing data.",
     "CB_BOOTSTRAP_NEEDS_ML": "Bootstrap and Bollen-Stine are available with the ML estimator only.",
     "CB_NOT_CONVERGED": "CB-SEM did not converge. Simplify the model or check the data.",
     "CB_NOT_IDENTIFIED": "The CB-SEM model is not identified, so its numbers cannot be used.",
     "CB_NO_ORDINAL_ITEMS": "Ordinal WLSMV needs a construct with two or more indicators.",
-    "PDF_FAILED": "The PDF could not be written. Close the file if it is open and try again."
+    "PDF_FAILED": "The PDF could not be written. Close the file if it is open and try again.",
+    "CB_COMPARE_SAME_DF": "Both models have the same df, so the chi-square difference test does not apply.",
+    "CB_COMPARE_VARIABLES": "Both models must use the same indicators.",
+    "CB_NOT_NESTED": "The models are not nested, so the chi-square difference test is invalid. Compare the AIC or BIC of each run instead.",
+    "CB_NESTING_UNKNOWN": "Nesting could not be confirmed, so the test was not run.",
+    "CB_MODERATION_ORDINAL": "A latent interaction needs a continuous-data estimator, such as ML or MLR.",
+    "CB_PARTIAL_INVALID": "A partial invariance parameter is not in this model.",
+    "CB_PARTIAL_MARKER": "The first loading is fixed to 1. Turn on std.lv to free it.",
+    "DATA_COLUMN_EMPTY": "An indicator has no values at all.",
+    "DATA_NO_COLUMNS": "There are no numeric columns to describe.",
+    "DATA_TRANSFORM_INVALID": "The data transformation is not valid.",
+    "MODEL_DUPLICATE_CONSTRUCT": "A construct name is used twice.",
+    "MODEL_DUPLICATE_COVARIANCE": "The same covariance appears twice.",
+    "MODEL_INVALID_COVARIANCE": "A covariance must link two different indicators of the model.",
+    "MODEL_INVALID_HYPOTHESIS": "A hypothesis does not match the model.",
+    "MODEL_INVALID_MODE": "A construct has an unknown measurement mode.",
+    "MODEL_INVALID_MODERATION": "A moderation does not match the model's paths.",
+    "MODEL_MALFORMED": "The model structure is incomplete.",
+    "MODEL_PLS_COVARIANCE": "Error covariances are for CB-SEM only. For PLS, remove them or use another model variant.",
+    "MODEL_SYNTAX_COLUMNS": "These numeric columns are not in the data:",
+    "MODEL_SYNTAX_NAME": "Names with spaces or special signs cannot be written in lavaan syntax:",
+    "MODEL_SYNTAX_UNSUPPORTED": "This syntax holds something a drawn model cannot.",
+    "MODEL_UNKNOWN_CONSTRUCT": "The model refers to a construct that does not exist.",
+    "PROFILE_INVALID": "The team profile is not valid:",
+    "PROJECT_AUTOSAVE_KEY_INVALID": "The autosave could not be identified.",
+    "RESULT_SHAPE": "R returned an unexpected shape. Send a diagnostic package.",
+    "RESULT_TABLE_NOT_FOUND": "That table is not in this result.",
+    "RESULT_UNKNOWN_ID": "R returned an unknown name. Send a diagnostic package.",
+    "RESULT_UNKNOWN_TABLE": "R returned an unknown table. Send a diagnostic package.",
+    "R_CODE_UNAVAILABLE": "R code is not available for this run.",
+    "R_NOT_FOUND": "R was not found. Reinstall SEMora.",
+    "R_WORKER_DIED": "The R process stopped. Run it again.",
+    "R_WORKER_PROTOCOL": "The R process failed to start. Send a diagnostic package.",
+    "R_WORKER_TIMEOUT": "The analysis passed the timeout. Raise it in File > Team profile.",
+    "UPDATE_NOT_INSTALLABLE": "There is no newer installer that can be verified.",
+    "UPDATE_SHA_MISMATCH": "The installer does not match the SHA-256 in latest.json, so it was not opened.",
+    "UPDATE_START_FAILED": "The installer could not be opened."
   },
   "diagnostics": {
     "open": "Diagnostic package",
@@ -509,8 +569,8 @@
     "button": "About",
     "r_version": "R version",
     "update_available": "New version available: {{version}}",
-    "citations": "R Package Citations",
-    "licenses": "Third-Party Licenses",
+    "citations": "R package citations",
+    "licenses": "Third-party licenses",
     "close": "Close"
   },
   "charts": {
@@ -522,21 +582,21 @@
   },
   "interpret": {
     "hints": {
-      "loading_acceptable": "Adequate indicator loading (>= 0.708).",
-      "consider_removal_if_improves_ave_cr": "Loading 0.40–0.708; consider removal only if it improves AVE/CR.",
-      "loading_too_low": "Loading too low (< 0.40); consider removing this indicator.",
-      "reliability_redundant": "Reliability > 0.95; indicates potential indicator redundancy.",
-      "reliability_good": "Good internal consistency reliability (0.70–0.95).",
-      "reliability_exploratory": "Acceptable for exploratory research (0.60–0.70).",
-      "reliability_low": "Low internal consistency reliability (< 0.60).",
-      "ave_acceptable": "Adequate convergent validity (AVE >= 0.50).",
-      "ave_low": "Insufficient convergent validity (AVE < 0.50).",
-      "htmt_strict_pass": "Discriminant validity established (HTMT < 0.85).",
-      "htmt_liberal_pass": "Meets liberal threshold for conceptually similar constructs (< 0.90).",
-      "htmt_discriminant_issue": "Discriminant validity issue (HTMT >= 0.90).",
-      "vif_ideal": "No collinearity issues (VIF < 3.0).",
-      "vif_moderate": "Moderate collinearity (3.0 <= VIF < 5.0).",
-      "vif_collinearity": "Critical collinearity (VIF >= 5.0).",
+      "loading_acceptable": "Adequate indicator loading.",
+      "consider_removal_if_improves_ave_cr": "Loading below ideal cut-off; consider removal only if it improves AVE/CR.",
+      "loading_too_low": "Loading too low; consider removing this indicator.",
+      "reliability_redundant": "Reliability above upper bound; indicates potential indicator redundancy.",
+      "reliability_good": "Good internal consistency reliability.",
+      "reliability_exploratory": "Acceptable for exploratory research.",
+      "reliability_low": "Low internal consistency reliability.",
+      "ave_acceptable": "Adequate convergent validity.",
+      "ave_low": "Insufficient convergent validity.",
+      "htmt_strict_pass": "Discriminant validity established (strict cut-off).",
+      "htmt_liberal_pass": "Meets liberal threshold for conceptually similar constructs.",
+      "htmt_discriminant_issue": "Discriminant validity issue.",
+      "vif_ideal": "No collinearity issues.",
+      "vif_moderate": "Moderate collinearity.",
+      "vif_collinearity": "Critical collinearity.",
       "r2_moderate_substantial": "Moderate to substantial explanatory power.",
       "r2_weak": "Weak explanatory power (0.25–0.50).",
       "r2_very_weak": "Very weak explanatory power (< 0.25).",
@@ -589,7 +649,10 @@
     "diagram_zoom_out": "Zoom out",
     "diagram_fit": "Fit to window",
     "app_zoom": "Interface size",
-    "sample_size": "Sample size calculator…"
+    "sample_size": "Sample size calculator…",
+    "team_profile": "Team profile…",
+    "glossary": "Glossary…",
+    "tour": "Take the tour"
   },
   "variants": {
     "heading": "Model variants",
@@ -648,13 +711,22 @@
       "body": "All constructs, paths, moderations and hypotheses of this variant are removed. Ctrl+Z undoes it.",
       "cancel": "Cancel",
       "proceed": "Clear"
+    },
+    "replace_syntax": {
+      "title": "Replace the model with this syntax?",
+      "body": "The current constructs, paths and moderations are replaced. Ctrl+Z undoes it.",
+      "cancel": "Cancel",
+      "proceed": "Replace the model"
     }
   },
   "warnings": {
     "ENGINE_MISMATCH": "cSEM and seminr differ for this model; check before reporting model fit and HTMT2.",
     "CB_SINGLE_ITEM_CONTINUOUS": "Single-indicator constructs were treated as continuous so the ordinal model is identified.",
     "CB_IMPROPER": "Improper solution (negative variance or correlation above 1). Do not report these numbers before fixing the model.",
-    "CB_RELIABILITY_FAILED": "CR or AVE could not be computed from the measurement model."
+    "CB_RELIABILITY_FAILED": "CR or AVE could not be computed from the measurement model.",
+    "DESCRIBE_MAHALANOBIS_FAILED": "Mahalanobis outliers could not be computed, usually because of duplicate or constant indicators.",
+    "DESCRIBE_POLYCHORIC_FAILED": "Polychoric correlations could not be computed for these data.",
+    "DESCRIBE_POLYCHORIC_SKIPPED": "Polychoric correlations were skipped for more than 60 items. Describe the model's indicators only."
   },
   "start": {
     "title": "Start from your questionnaire data",
@@ -754,13 +826,299 @@
     "body": "How many respondents are needed to detect the smallest path you expect?",
     "min_path": "Smallest path coefficient",
     "invalid": "Enter a number between 0 and 1, for example 0.2.",
-    "one_tailed": "Minimum, 5% one-tailed",
-    "two_tailed": "Minimum, 5% two-tailed",
+    "one_tailed": "Minimum, one-tailed 5%",
+    "two_tailed": "Minimum, two-tailed 5%",
     "your_n": "Data now open",
     "method": "Inverse square root method (Kock & Hadaya, 2018), 80% power. For PLS-SEM only.",
     "cb_title": "CB-SEM power (RMSEA 0.05 vs 0.08)",
     "cb_df": "Model degrees of freedom (df)",
-    "cb_min_n": "Minimum n (power 0.80)",
-    "cb_power": "Power at current dataset n"
+    "cb_min_n": "Minimum n (80% power)",
+    "cb_power": "Power with the open data",
+    "cb_need_df": "Enter the model df, 1 to 10000. It fills in once CB-SEM has been run.",
+    "cb_loading": "Computing power…",
+    "cb_failed": "Power could not be computed. Try again when the engine is ready."
+  },
+  "columns": {
+    "open": "Review columns",
+    "title": "Review the columns of {{file}}",
+    "body": "The types and roles below are suggested from the values. Correct what is wrong, then save. Roles decide the indicator list, the respondent profile and the group choices.",
+    "table": "Column list",
+    "column": "Column",
+    "kind": "Type",
+    "role": "Role",
+    "missing": "Missing",
+    "sample": "First five rows",
+    "summary": "{{indicators}} indicators, {{profile}} profile, {{ignored}} ignored",
+    "later": "Later",
+    "confirm": "Save column roles",
+    "kinds": {
+      "numeric": "Numeric",
+      "ordinal": "Ordinal (Likert)",
+      "category": "Category",
+      "id": "ID or free text"
+    },
+    "roles": {
+      "indicator": "Indicator",
+      "demographic": "Respondent profile",
+      "group": "Group",
+      "ignore": "Ignore"
+    }
+  },
+  "profile": {
+    "title": "Team profile",
+    "body": "This profile applies to this computer. Share it with the team as team-profile.zip.",
+    "name": "Name of the standard",
+    "thresholds_pls": "PLS-SEM thresholds",
+    "thresholds_cb": "CB-SEM thresholds",
+    "thresholds_hint": "Empty follows the literature. A changed threshold is cited in Chapter IV as the team's standard, not the author's.",
+    "threshold": {
+      "loading_min": "Minimum outer loading",
+      "rel_min": "Minimum reliability",
+      "rel_max": "Reliability, redundancy limit",
+      "ave_min": "Minimum AVE",
+      "htmt_strict": "HTMT, strict limit",
+      "htmt_liberal": "HTMT, liberal limit",
+      "vif_ideal": "Ideal VIF",
+      "vif_max": "Maximum VIF",
+      "srmr_max": "Maximum SRMR",
+      "cb_loading_min": "Minimum standardized loading",
+      "cfi_good": "Good CFI and TLI",
+      "cfi_acceptable": "Acceptable CFI and TLI",
+      "rmsea_good": "Good RMSEA",
+      "rmsea_acceptable": "Acceptable RMSEA",
+      "cb_srmr_max": "Maximum CB SRMR"
+    },
+    "defaults": "Default settings and seed",
+    "defaults_hint": "Pre-fills the Calculate dialog. Empty means SEMora's built-in value.",
+    "default": {
+      "nboot": "Bootstrap subsamples",
+      "seed": "Seed",
+      "folds": "PLSpredict folds",
+      "reps": "PLSpredict repetitions",
+      "max_iter": "Maximum iterations",
+      "cb_nboot": "CB-SEM bootstrap subsamples",
+      "ci": "Confidence interval",
+      "tails": "Test type",
+      "alpha": "Significance level",
+      "weighting": "Weighting scheme",
+      "missing": "Missing data",
+      "stop": "Stop criterion"
+    },
+    "choice": {
+      "ci_percentile": "Percentile",
+      "ci_bca": "BCa",
+      "tails_2": "Two-tailed",
+      "tails_1": "One-tailed",
+      "weighting_path": "Path",
+      "weighting_factor": "Factor",
+      "missing_mean_replacement": "Mean replacement",
+      "missing_casewise": "Casewise deletion",
+      "plain": "{{value}}"
+    },
+    "builtin": "Built-in",
+    "timeout": "Analysis timeout (minutes)",
+    "update_dir": "Update folder",
+    "choose_folder": "Choose folder",
+    "update_hint": "The shared folder with latest.json and the installer. Checked when the app starts, without internet.",
+    "import": "Import ZIP",
+    "export": "Save and export ZIP",
+    "exported": "Team profile exported.",
+    "reset": "Clear thresholds and settings",
+    "save": "Save profile"
+  },
+  "syntax": {
+    "open": "lavaan syntax",
+    "title": "lavaan syntax",
+    "body": "Paste syntax to draw a CB-SEM model. Indicator names must match the data columns.",
+    "placeholder": "F =~ x1 + x2 + x3",
+    "limits": "Supported: =~, ~ between constructs, ~~ between indicators, and second-order factors. Labels, fixed values, constraints, intercepts and := are refused, not dropped.",
+    "apply": "Draw the model",
+    "reading": "Reading the syntax…"
+  },
+  "tour": {
+    "count": "Step {{step}} of {{total}}",
+    "skip": "Skip the tour",
+    "back": "Back",
+    "next": "Next",
+    "done": "Done",
+    "data": {
+      "title": "Open data",
+      "body": "Open CSV, XLSX or SAV. Review each column's type and role before drawing the model."
+    },
+    "model": {
+      "title": "Draw the model",
+      "body": "Group indicators into constructs, then draw paths from cause to effect."
+    },
+    "run": {
+      "title": "Calculate",
+      "body": "Choose PLS-SEM or CB-SEM under Calculate. Older results are marked outdated when data or model change."
+    },
+    "results": {
+      "title": "Read the results",
+      "body": "The model summary shows the criteria to check. Click a number to open its table."
+    },
+    "narrative": {
+      "title": "Write Chapter IV",
+      "body": "Draft from the current results, proofread, then export. Terms are under Help > Glossary."
+    }
+  },
+  "update": {
+    "install": "Open installer",
+    "checking": "Checking the installer…",
+    "later": "Later",
+    "not_verifiable": "Its installer cannot be verified. Ask the maintainer to check latest.json.",
+    "manifest_missing": "The update folder is unreachable or has no latest.json.",
+    "manifest_unreadable": "latest.json in the update folder cannot be read."
+  },
+  "glossary": {
+    "title": "Glossary",
+    "search": "Search terms",
+    "none": "No term matches \"{{query}}\". Try another word.",
+    "items": {
+      "construct": {
+        "term": "Construct (latent variable)",
+        "meaning": "A concept that is not measured directly, represented by indicators."
+      },
+      "indicator": {
+        "term": "Indicator (item)",
+        "meaning": "A question or data column that measures a construct."
+      },
+      "mode": {
+        "term": "Reflective and formative",
+        "meaning": "Reflective indicators are caused by the construct. Formative indicators form it."
+      },
+      "role": {
+        "term": "Exogenous and endogenous",
+        "meaning": "Exogenous constructs are not explained by others. Endogenous ones have incoming arrows."
+      },
+      "loading": {
+        "term": "Outer loadings, Regression Weights",
+        "meaning": "How a reflective indicator relates to its construct. AMOS calls the standardized form Standardized Regression Weights."
+      },
+      "weight": {
+        "term": "Outer weights",
+        "meaning": "The weight of a formative indicator on its construct."
+      },
+      "reliability": {
+        "term": "Cronbach's alpha, rho_A, rho_c (CR)",
+        "meaning": "Internal consistency reliability."
+      },
+      "ave": {
+        "term": "AVE",
+        "meaning": "Average variance extracted, a measure of convergent validity."
+      },
+      "htmt": {
+        "term": "HTMT",
+        "meaning": "Heterotrait-monotrait ratio, a measure of discriminant validity."
+      },
+      "fornell": {
+        "term": "Fornell-Larcker",
+        "meaning": "The square root of a construct's AVE against its correlations with other constructs."
+      },
+      "vif": {
+        "term": "VIF",
+        "meaning": "Variance inflation factor, a measure of collinearity."
+      },
+      "path": {
+        "term": "Path coefficients",
+        "meaning": "Strength and direction of an effect between constructs."
+      },
+      "r2": {
+        "term": "R-square, Squared Multiple Correlations",
+        "meaning": "The share of variance explained. AMOS calls it Squared Multiple Correlations."
+      },
+      "f2": {
+        "term": "f-square",
+        "meaning": "The effect size of one predictor on R-square."
+      },
+      "q2": {
+        "term": "Q²predict",
+        "meaning": "Out-of-sample predictive power. Above 0 is better than the mean."
+      },
+      "bootstrap": {
+        "term": "Bootstrapping",
+        "meaning": "Resampling to obtain t, p and confidence intervals."
+      },
+      "interval": {
+        "term": "Percentile and BCa",
+        "meaning": "Bootstrap interval types. BCa corrects bias and skewness."
+      },
+      "mediation": {
+        "term": "Mediation (specific indirect effect)",
+        "meaning": "The effect of X on Y through M."
+      },
+      "moderation": {
+        "term": "Moderation (interaction)",
+        "meaning": "The effect of X on Y depends on a third variable."
+      },
+      "hoc": {
+        "term": "HOC and second-order factor",
+        "meaning": "A construct measured by other constructs as its dimensions."
+      },
+      "plsc": {
+        "term": "PLSc",
+        "meaning": "Consistent PLS, which corrects correlations of reflective constructs."
+      },
+      "mga": {
+        "term": "MGA and MICOM",
+        "meaning": "Path comparison between groups, and the composite invariance test before it."
+      },
+      "cvpat": {
+        "term": "CVPAT",
+        "meaning": "Tests whether one model predicts better than another."
+      },
+      "srmr": {
+        "term": "SRMR",
+        "meaning": "The average gap between data and model correlations. Smaller fits better."
+      },
+      "cfi": {
+        "term": "CFI and TLI",
+        "meaning": "Fit compared with a model without relations. Closer to 1 is better."
+      },
+      "rmsea": {
+        "term": "RMSEA and PCLOSE",
+        "meaning": "Approximation error per df, and the test that it is no more than 0.05."
+      },
+      "gfi": {
+        "term": "GFI, AGFI, CMIN/DF",
+        "meaning": "AMOS-style fit indices. CMIN/DF is chi-square divided by df."
+      },
+      "fiml": {
+        "term": "FIML",
+        "meaning": "Uses all available data without dropping respondents."
+      },
+      "mi": {
+        "term": "MI (modification index)",
+        "meaning": "The expected chi-square drop when one parameter is freed. Follow it only with theory."
+      },
+      "covariance": {
+        "term": "Error covariance",
+        "meaning": "Two indicators share variance outside their constructs. Drawn as a curved double arrow."
+      },
+      "invariance": {
+        "term": "Measurement invariance",
+        "meaning": "Configural, Metric, then Scalar: is measurement the same across groups."
+      },
+      "latent_mean": {
+        "term": "Latent means",
+        "meaning": "Each group's construct mean relative to the first group."
+      },
+      "lrt": {
+        "term": "Nested model test (LRT)",
+        "meaning": "The chi-square difference of two models. Valid only when one is nested in the other."
+      },
+      "power": {
+        "term": "Power",
+        "meaning": "The chance that a test finds an effect that exists."
+      },
+      "seed": {
+        "term": "Seed",
+        "meaning": "The random starting number. The same seed gives the same result."
+      },
+      "status": {
+        "term": "Verification status",
+        "meaning": "Validated means it matched printed SmartPLS numbers on reference data. R package means no such comparison yet."
+      }
+    }
   }
 }

@@ -53,6 +53,7 @@ import {
 } from "../components/Icons";
 import { buildDiagramSvg, svgToPngDataUrl } from "../lib/exportDiagram";
 import { formatNumber } from "../lib/format";
+import { arcPath, covarianceArcs, diagramBoxes, type LabelledLink, labelSpots } from "../lib/diagram";
 import { type Box, along, centre, outlinePoint } from "../lib/geometry";
 import {
   type AlignMode,
@@ -82,9 +83,13 @@ type ConstructNodeType = Node<ConstructData, "construct">;
 type IndicatorNodeType = Node<IndicatorData, "indicator">;
 type LinkData = {
   text: string | null;
-  kind: "path" | "outer" | "moderation";
+  kind: "path" | "outer" | "moderation" | "covariance";
   dashed: boolean;
   weight: number;
+  /** Where the label sits on the line, spread so labels do not stack (lib/labels.ts). */
+  at?: number;
+  /** The drawn curve of an error covariance. */
+  arc?: string;
 };
 type LinkEdge = Edge<LinkData, "link">;
 
@@ -175,16 +180,29 @@ function boxOf(node: InternalNode): Box {
   };
 }
 
+const LABEL_AT = { path: 0.42, outer: 0.5, moderation: 0.58, covariance: 0.5 } as const;
+
 /** A straight arrow from outline to outline, with its number set on the line. */
-function LinkEdgeView({ id, source, target, markerEnd, data, selected }: EdgeProps<LinkEdge>) {
+function LinkEdgeView({ id, source, target, markerStart, markerEnd, data, selected }: EdgeProps<LinkEdge>) {
   const from = useInternalNode(source);
   const to = useInternalNode(target);
   if (!from || !to) return null;
+  if (data?.arc) {
+    return (
+      <BaseEdge
+        id={id}
+        path={data.arc}
+        markerStart={markerStart}
+        markerEnd={markerEnd}
+        interactionWidth={0}
+      />
+    );
+  }
   const a = boxOf(from);
   const b = boxOf(to);
   const start = outlinePoint(a, from.type === "construct" ? "ellipse" : "rect", centre(b));
   const end = outlinePoint(b, to.type === "construct" ? "ellipse" : "rect", centre(a), 2);
-  const label = along(start, end, data?.kind === "outer" ? 0.5 : data?.kind === "moderation" ? 0.58 : 0.42);
+  const label = along(start, end, data?.at ?? LABEL_AT[data?.kind ?? "path"]);
   const classes = ["edge-label", data?.kind ?? "path"];
   if (data?.dashed) classes.push("non-sig");
   if (selected) classes.push("selected");
@@ -322,6 +340,7 @@ function Flow() {
   const constructs = useStore((s) => s.constructs);
   const paths = useStore((s) => s.paths);
   const moderations = useStore((s) => s.moderations);
+  const covariances = useStore((s) => s.covariances);
   const layout = useStore((s) => s.layout);
   const selected = useStore((s) => s.selectedConstruct);
   const selection = useStore((s) => s.selectedConstructs);
@@ -551,8 +570,54 @@ function Flow() {
         });
       }
     }
-    return list;
-  }, [constructs, paths, moderations, overlay, draw, selectedPath]);
+    const boxes = diagramBoxes(constructs, paths, layout);
+    for (const { a, b, arc } of covarianceArcs(constructs, covariances, boxes)) {
+      const marker = { type: MarkerType.ArrowClosed, width: 9, height: 9, markerUnits: "userSpaceOnUse" };
+      list.push({
+        id: `cov:${JSON.stringify([a, b])}`,
+        type: "link",
+        source: `ind:${a}`,
+        target: `ind:${b}`,
+        className: "covariance-edge",
+        selectable: false,
+        deletable: false,
+        focusable: false,
+        markerStart: { ...marker, orient: "auto-start-reverse" },
+        markerEnd: marker,
+        data: {
+          kind: "covariance",
+          text: null,
+          dashed: false,
+          weight: 1,
+          arc: arcPath(arc),
+        } satisfies LinkData,
+      });
+    }
+    // Paths were pushed first, so they keep their usual spot and the other labels give way.
+    const links: LabelledLink[] = [];
+    for (const edge of list) {
+      const data = edge.data as LinkData;
+      if (!data.text) continue;
+      const find = (node: string) =>
+        node.startsWith("ind:") ? boxes.indicators.get(node.slice(4)) : boxes.constructs.get(node);
+      const from = find(edge.source);
+      const to = find(edge.target);
+      if (!from || !to) continue;
+      links.push({
+        id: edge.id,
+        from,
+        to,
+        fromShape: edge.source.startsWith("ind:") ? "rect" : "ellipse",
+        toShape: edge.target.startsWith("ind:") ? "rect" : "ellipse",
+        text: data.text,
+        at: LABEL_AT[data.kind],
+      });
+    }
+    const spots = labelSpots(links, boxes);
+    return list.map((edge) =>
+      spots.has(edge.id) ? { ...edge, data: { ...edge.data, at: spots.get(edge.id) } } : edge,
+    );
+  }, [constructs, paths, moderations, covariances, layout, overlay, draw, selectedPath]);
 
   const onNodesChange = useCallback(
     (changes: NodeChange[]) => {
@@ -660,7 +725,7 @@ function Flow() {
   }
 
   async function exportDiagram(format: "svg" | "png") {
-    const svg = buildDiagramSvg(constructs, paths, layout, draw ? overlay : null);
+    const svg = buildDiagramSvg(constructs, paths, layout, draw ? overlay : null, covariances);
     if (!svg) return;
     if (format === "svg") {
       await window.semora.saveExportFile({
@@ -695,21 +760,23 @@ function Flow() {
           <button
             className={tool === "select" ? "on btn-icon" : "btn-icon"}
             aria-pressed={tool === "select"}
+            aria-label={t("canvas.tool_select")}
             title={`${t("canvas.tool_select_hint")} (V)`}
             onClick={() => actions.setTool("select")}
           >
             <IconCursor />
-            <span>{t("canvas.tool_select")}</span>
+            <span className="narrow-label">{t("canvas.tool_select")}</span>
           </button>
           <button
             className={tool === "path" ? "on btn-icon" : "btn-icon"}
             aria-pressed={tool === "path"}
+            aria-label={t("canvas.tool_path")}
             title={`${t("canvas.tool_path_hint")} (J)`}
             onClick={() => actions.setTool("path")}
             disabled={constructs.length < 2}
           >
             <IconPath />
-            <span>{t("canvas.tool_path")}</span>
+            <span className="narrow-label">{t("canvas.tool_path")}</span>
           </button>
         </div>
         <span className="sep" />
@@ -718,18 +785,20 @@ function Flow() {
           onClick={() => void addEmpty()}
           disabled={!hasData}
           title={t("canvas.add")}
+          aria-label={t("canvas.new_name")}
         >
           <IconPlusCircle />
-          <span>{t("canvas.new_name")}</span>
+          <span className="tight-label">{t("canvas.new_name")}</span>
         </button>
         <button
           className="btn-icon"
           onClick={() => void actions.autoGroup()}
           disabled={!hasData}
           title={t("canvas.group")}
+          aria-label={t("canvas.group_short")}
         >
           <IconGroup />
-          <span>{t("canvas.group_short")}</span>
+          <span className="tight-label">{t("canvas.group_short")}</span>
         </button>
         <button
           className="btn-icon"
@@ -804,9 +873,14 @@ function Flow() {
           </select>
         </label>
         <span className="grow" />
-        <label className="check">
-          <input type="checkbox" checked={showResults} onChange={(e) => setShowResults(e.target.checked)} />
-          {t("canvas.show_results")}
+        <label className="check show-results" title={t("canvas.show_results")}>
+          <input
+            type="checkbox"
+            aria-label={t("canvas.show_results")}
+            checked={showResults}
+            onChange={(e) => setShowResults(e.target.checked)}
+          />
+          <span>{t("canvas.show_results")}</span>
         </label>
       </div>
       {tool === "path" && <p className="canvas-note">{t("canvas.path_mode_hint")}</p>}

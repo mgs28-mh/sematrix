@@ -188,7 +188,7 @@
     "plsc_bootstrap_desc": "Nilai t, p, dan selang kepercayaan untuk estimasi PLSc.",
     "mga_desc": "Uji invarians MICOM (Langkah 2 & 3) dan perbandingan jalur antar kelompok.",
     "group_var": "Variabel grup",
-    "group_levels": "Level (pisah koma)",
+    "group_levels": "Daftar kelompok",
     "redundancy_desc": "Validitas konvergen konstruk formatif terhadap item global.",
     "formative_construct": "Konstruk formatif",
     "global_item": "Item global",
@@ -244,9 +244,9 @@
     "cb_compare_desc": "Membandingkan dua model CB-SEM bersarang dengan uji LRT (lavTestLRT).",
     "bootstrap_heading": "Bootstrapping",
     "tails": "Jenis uji",
-    "two_tailed": "Dua arah",
-    "one_tailed": "Satu arah",
-    "one_tailed_hint": "Pakai satu arah hanya bila arah hipotesis ditetapkan sebelum melihat hasil.",
+    "two_tailed": "Dua sisi",
+    "one_tailed": "Satu sisi",
+    "one_tailed_hint": "Pakai satu sisi hanya bila arah hipotesis ditetapkan sebelum melihat hasil.",
     "alpha": "Taraf signifikansi (alpha)",
     "predict_heading": "Validasi silang",
     "folds": "Fold",
@@ -256,7 +256,7 @@
     "missing_fiml": "FIML (semua responden dipakai)",
     "missing_listwise": "Listwise (responden tidak lengkap dibuang)",
     "missing_pairwise": "Pairwise (korelasi/kovarians berpasangan)",
-    "cb_mimic": "Mimic (konvensi paket)",
+    "cb_mimic": "Konvensi hitung (mimic)",
     "cb_std_lv": "Standarkan varians laten (std.lv = 1)",
     "missing_mean": "Diganti rata-rata",
     "missing_casewise": "Responden tidak lengkap dibuang",
@@ -267,7 +267,22 @@
     "max_iter": "Iterasi maksimum",
     "stop": "Kriteria berhenti",
     "seed_hint": "Seed yang sama memberi angka acak yang sama di setiap komputer.",
-    "reset_defaults": "Kembalikan ke setting bawaan"
+    "reset_defaults": "Kembalikan ke setting bawaan",
+    "ci_method": "Metode interval",
+    "ci_percentile": "Persentil",
+    "ci_bca": "Dikoreksi bias (bca.simple)",
+    "cb_information": "Matriks informasi",
+    "information_default": "Bawaan estimator",
+    "information_expected": "Expected",
+    "information_observed": "Observed",
+    "cb_ordered": "Perlakukan indikator sebagai ordinal",
+    "cb_ordinal_hint": "Semua indikator model ditandai ordinal. Pertimbangkan WLSMV.",
+    "cb_interaction_hint": "Di CB-SEM, metode two-stage dan product indicator sama-sama menjadi double-mean centering. Orthogonal memakai residual centering.",
+    "partial_heading": "Invarians parsial ({{count}} dibebaskan)",
+    "partial_hint": "Bebaskan hanya bila ada alasan teoretis. Loading berlaku di langkah Metric dan Scalar, intersep di Scalar.",
+    "partial_list": "Parameter yang dapat dibebaskan",
+    "partial_loading": "Loading {{item}} pada {{construct}}",
+    "partial_intercept": "Intersep {{item}}"
   },
   "results": {
     "none_title": "Belum ada hasil",
@@ -288,10 +303,10 @@
     "mi_action": "Tindakan",
     "mi_free": "Bebaskan kovarians",
     "mi_freed": "Sudah dibebaskan",
-    "rec_small_sample": "n = {{n}} di bawah minimum {{req}} untuk jalur terkecil {{path}} (jalur di bawah 0,05 diabaikan) (inverse square root, Kock & Hadaya 2018: daya 80%, satu arah 5%; dua arah perlu {{req2}}).",
+    "rec_small_sample": "n = {{n}} di bawah minimum {{req}} untuk jalur terkecil {{path}} (jalur di bawah 0,05 diabaikan) (inverse square root, Kock & Hadaya 2018: daya 80%, satu sisi 5%; dua sisi perlu {{req2}}).",
     "rec_htmt": "HTMT {{a}}–{{b}} = {{val}}: cross-loading tertinggi pada {{ind}} ({{cross}}).",
     "rec_what_if_row": "Tanpa {{ind}} ({{con}}): AVE {{ave0}} → {{ave1}}, rho_c {{rho0}} → {{rho1}}.",
-    "rec_what_if_btn": "Simulasi hapus indikator (< 0,708)",
+    "rec_what_if_btn": "Simulasi hapus indikator",
     "r_code": "Kode R (seminr, hanya-baca)",
     "iterations": "Iterasi",
     "converged": "Konvergen",
@@ -327,13 +342,18 @@
       "bollen_stine": "Bollen-Stine",
       "ordered": "Indikator ordinal",
       "columns": "Kolom",
-      "demographics": "Kolom demografi"
+      "demographics": "Kolom demografi",
+      "mimic": "Konvensi (mimic)",
+      "std_lv": "Varians laten = 1",
+      "boot_ci_type": "Metode interval",
+      "information": "Matriks informasi",
+      "group_partial": "Parameter dibebaskan"
     },
     "setting_value": {
       "path": "Path",
       "factor": "Factor",
-      "mean_replacement": "Mean replacement",
-      "casewise": "Casewise deletion",
+      "mean_replacement": "Diganti rata-rata",
+      "casewise": "Responden tidak lengkap dibuang",
       "percentile": "Persentil",
       "bca": "BCa",
       "1": "Satu sisi",
@@ -343,7 +363,12 @@
       "fiml": "FIML",
       "listwise": "Listwise",
       "standard": "Standar",
-      "robust": "Robust"
+      "robust": "Robust",
+      "pairwise": "Pairwise",
+      "perc": "Persentil",
+      "default": "Bawaan",
+      "expected": "Expected",
+      "observed": "Observed"
     },
     "info_toggle": "Tampilkan/sembunyikan info perhitungan",
     "checks_title": "Pemeriksaan kriteria tabel ini",
@@ -444,14 +469,49 @@
     "DATA_XLS_UNSUPPORTED": "Format .xls lama tidak didukung. Simpan sebagai .xlsx lalu buka file itu.",
     "MODEL_INVALID_HOC": "Konstruk higher-order belum valid: perlu minimal dua dimensi yang tidak punya jalur sendiri.",
     "MODEL_CB_FORMATIVE": "CB-SEM di SEMora hanya untuk konstruk reflektif. Gunakan PLS-SEM untuk model formatif.",
-    "MODEL_CB_MODERATION": "CB-SEM di SEMora belum mendukung moderasi. Gunakan PLS-SEM untuk model ini.",
-    "MODEL_CB_HOC": "CB-SEM di SEMora belum mendukung konstruk higher-order.",
+    "MODEL_CB_MODERATION": "Invarians dan perbandingan model CB-SEM tidak mendukung moderasi.",
     "CB_BOLLEN_MISSING": "Bollen-Stine butuh data lengkap. Pilih listwise deletion untuk data hilang.",
     "CB_BOOTSTRAP_NEEDS_ML": "Bootstrap dan Bollen-Stine hanya tersedia dengan estimator ML.",
     "CB_NOT_CONVERGED": "CB-SEM tidak konvergen. Sederhanakan model atau periksa data.",
     "CB_NOT_IDENTIFIED": "Model CB-SEM tidak teridentifikasi, jadi angkanya tidak bisa dipakai.",
     "CB_NO_ORDINAL_ITEMS": "WLSMV ordinal butuh konstruk dengan minimal dua indikator.",
-    "PDF_FAILED": "PDF tidak bisa ditulis. Pastikan file itu tidak sedang dibuka, lalu coba lagi."
+    "PDF_FAILED": "PDF tidak bisa ditulis. Pastikan file itu tidak sedang dibuka, lalu coba lagi.",
+    "CB_COMPARE_SAME_DF": "Kedua model ber-df sama, jadi uji selisih chi-square tidak berlaku.",
+    "CB_COMPARE_VARIABLES": "Kedua model harus memakai indikator yang sama.",
+    "CB_NOT_NESTED": "Kedua model tidak bersarang, jadi uji selisih chi-square tidak sah. Bandingkan AIC atau BIC dari masing-masing hasil.",
+    "CB_NESTING_UNKNOWN": "Tidak bisa dipastikan apakah kedua model bersarang, jadi ujinya tidak dijalankan.",
+    "CB_MODERATION_ORDINAL": "Interaksi laten butuh estimator data kontinu, misalnya ML atau MLR.",
+    "CB_PARTIAL_INVALID": "Parameter invarians parsial tidak ada di model ini.",
+    "CB_PARTIAL_MARKER": "Loading pertama dikunci 1. Aktifkan std.lv untuk membebaskannya.",
+    "DATA_COLUMN_EMPTY": "Ada indikator yang seluruh isinya kosong.",
+    "DATA_NO_COLUMNS": "Tidak ada kolom angka untuk dideskripsikan.",
+    "DATA_TRANSFORM_INVALID": "Transformasi data tidak valid.",
+    "MODEL_DUPLICATE_CONSTRUCT": "Nama konstruk dipakai dua kali.",
+    "MODEL_DUPLICATE_COVARIANCE": "Kovarians yang sama ditulis dua kali.",
+    "MODEL_INVALID_COVARIANCE": "Kovarians harus menghubungkan dua indikator berbeda di model.",
+    "MODEL_INVALID_HYPOTHESIS": "Ada hipotesis yang tidak cocok dengan model.",
+    "MODEL_INVALID_MODE": "Jenis pengukuran konstruk tidak dikenal.",
+    "MODEL_INVALID_MODERATION": "Moderasi tidak cocok dengan jalur di model.",
+    "MODEL_MALFORMED": "Struktur model tidak lengkap.",
+    "MODEL_PLS_COVARIANCE": "Kovarians error hanya untuk CB-SEM. Untuk PLS, hapus kovariansnya atau pakai varian model lain.",
+    "MODEL_SYNTAX_COLUMNS": "Kolom angka ini tidak ada di data:",
+    "MODEL_SYNTAX_NAME": "Nama berspasi atau bertanda khusus tidak bisa ditulis dalam sintaks lavaan:",
+    "MODEL_SYNTAX_UNSUPPORTED": "Sintaks ini memuat hal yang tidak bisa digambar sebagai model.",
+    "MODEL_UNKNOWN_CONSTRUCT": "Model merujuk konstruk yang tidak ada.",
+    "PROFILE_INVALID": "Profil tim tidak valid:",
+    "PROJECT_AUTOSAVE_KEY_INVALID": "Simpanan otomatis tidak bisa dikenali.",
+    "RESULT_SHAPE": "Bentuk keluaran R tidak sesuai. Kirim paket diagnostik.",
+    "RESULT_TABLE_NOT_FOUND": "Tabel itu tidak ada di hasil ini.",
+    "RESULT_UNKNOWN_ID": "Keluaran R memuat nama tak dikenal. Kirim paket diagnostik.",
+    "RESULT_UNKNOWN_TABLE": "Keluaran R memuat tabel tak dikenal. Kirim paket diagnostik.",
+    "R_CODE_UNAVAILABLE": "Kode R tidak tersedia untuk perhitungan ini.",
+    "R_NOT_FOUND": "R tidak ditemukan. Pasang ulang SEMora.",
+    "R_WORKER_DIED": "Proses R berhenti. Jalankan lagi.",
+    "R_WORKER_PROTOCOL": "Proses R gagal dimulai. Kirim paket diagnostik.",
+    "R_WORKER_TIMEOUT": "Analisis melewati batas tunggu. Naikkan batasnya di File > Profil tim.",
+    "UPDATE_NOT_INSTALLABLE": "Tidak ada installer baru yang bisa diverifikasi.",
+    "UPDATE_SHA_MISMATCH": "Installer tidak cocok dengan SHA-256 di latest.json, jadi tidak dibuka.",
+    "UPDATE_START_FAILED": "Installer tidak bisa dibuka."
   },
   "diagnostics": {
     "open": "Paket diagnostik",
@@ -509,8 +569,8 @@
     "button": "Tentang",
     "r_version": "Versi R",
     "update_available": "Versi baru tersedia: {{version}}",
-    "citations": "Sitasi Paket R",
-    "licenses": "Lisensi Pihak Ketiga",
+    "citations": "Sitasi paket R",
+    "licenses": "Lisensi pihak ketiga",
     "close": "Tutup"
   },
   "charts": {
@@ -522,21 +582,21 @@
   },
   "interpret": {
     "hints": {
-      "loading_acceptable": "Loading indikator memadai (>= 0,708).",
-      "consider_removal_if_improves_ave_cr": "Loading 0,40–0,708; pertimbangkan hapus hanya jika meningkatkan AVE/CR.",
-      "loading_too_low": "Loading terlalu rendah (< 0,40); indikator sebaiknya dihapus.",
-      "reliability_redundant": "Reliabilitas > 0,95; indikasi redundansi indikator.",
-      "reliability_good": "Reliabilitas konsistensi internal baik (0,70–0,95).",
-      "reliability_exploratory": "Dapat diterima untuk riset eksploratori (0,60–0,70).",
-      "reliability_low": "Reliabilitas rendah (< 0,60).",
-      "ave_acceptable": "Validitas konvergen memadai (AVE >= 0,50).",
-      "ave_low": "Validitas konvergen kurang (AVE < 0,50).",
-      "htmt_strict_pass": "Validitas diskriminan terpenuhi (HTMT < 0,85).",
-      "htmt_liberal_pass": "Memenuhi batas longgar untuk konstruk serupa (< 0,90).",
-      "htmt_discriminant_issue": "Masalah validitas diskriminan (HTMT >= 0,90).",
-      "vif_ideal": "Tidak ada kolinearitas (VIF < 3,0).",
-      "vif_moderate": "Kolinearitas moderat (3,0 <= VIF < 5,0).",
-      "vif_collinearity": "Kolinearitas kritis (VIF >= 5,0).",
+      "loading_acceptable": "Loading indikator memadai.",
+      "consider_removal_if_improves_ave_cr": "Loading di bawah batas ideal; pertimbangkan hapus hanya jika meningkatkan AVE/CR.",
+      "loading_too_low": "Loading terlalu rendah; indikator sebaiknya dihapus.",
+      "reliability_redundant": "Reliabilitas di atas batas atas; indikasi redundansi indikator.",
+      "reliability_good": "Reliabilitas konsistensi internal baik.",
+      "reliability_exploratory": "Dapat diterima untuk riset eksploratori.",
+      "reliability_low": "Reliabilitas rendah.",
+      "ave_acceptable": "Validitas konvergen memadai.",
+      "ave_low": "Validitas konvergen kurang.",
+      "htmt_strict_pass": "Validitas diskriminan terpenuhi (batas ketat).",
+      "htmt_liberal_pass": "Memenuhi batas longgar untuk konstruk serupa.",
+      "htmt_discriminant_issue": "Masalah validitas diskriminan.",
+      "vif_ideal": "Tidak ada kolinearitas.",
+      "vif_moderate": "Kolinearitas moderat.",
+      "vif_collinearity": "Kolinearitas kritis.",
       "r2_moderate_substantial": "Daya jelaskan moderat hingga substansial.",
       "r2_weak": "Daya jelaskan lemah (0,25–0,50).",
       "r2_very_weak": "Daya jelaskan sangat lemah (< 0,25).",
@@ -589,7 +649,10 @@
     "diagram_zoom_out": "Perkecil diagram",
     "diagram_fit": "Pas ke jendela",
     "app_zoom": "Ukuran antarmuka",
-    "sample_size": "Kalkulator ukuran sampel…"
+    "sample_size": "Kalkulator ukuran sampel…",
+    "team_profile": "Profil tim…",
+    "glossary": "Glosarium…",
+    "tour": "Ikuti tur"
   },
   "variants": {
     "heading": "Varian model",
@@ -648,13 +711,22 @@
       "body": "Semua konstruk, jalur, moderasi, dan hipotesis varian ini dihapus. Bisa dibatalkan dengan Ctrl+Z.",
       "cancel": "Batal",
       "proceed": "Kosongkan"
+    },
+    "replace_syntax": {
+      "title": "Ganti model dengan sintaks ini?",
+      "body": "Konstruk, jalur, dan moderasi yang ada diganti. Bisa dibatalkan dengan Ctrl+Z.",
+      "cancel": "Batal",
+      "proceed": "Ganti model"
     }
   },
   "warnings": {
     "ENGINE_MISMATCH": "Hasil cSEM dan seminr berbeda untuk model ini; periksa sebelum melaporkan model fit dan HTMT2.",
     "CB_SINGLE_ITEM_CONTINUOUS": "Konstruk satu indikator diperlakukan sebagai kontinu agar model ordinal teridentifikasi.",
     "CB_IMPROPER": "Solusi tidak wajar (varians negatif atau korelasi di atas 1). Jangan laporkan angka ini sebelum model diperbaiki.",
-    "CB_RELIABILITY_FAILED": "CR atau AVE tidak bisa dihitung dari model pengukuran."
+    "CB_RELIABILITY_FAILED": "CR atau AVE tidak bisa dihitung dari model pengukuran.",
+    "DESCRIBE_MAHALANOBIS_FAILED": "Outlier Mahalanobis tidak bisa dihitung, biasanya karena ada indikator kembar atau konstan.",
+    "DESCRIBE_POLYCHORIC_FAILED": "Korelasi polikorik tidak bisa dihitung untuk data ini.",
+    "DESCRIBE_POLYCHORIC_SKIPPED": "Korelasi polikorik dilewati karena indikatornya lebih dari 60. Deskripsikan indikator di model saja."
   },
   "start": {
     "title": "Mulai dari data kuesioner",
@@ -754,13 +826,299 @@
     "body": "Berapa responden agar jalur terkecil yang Anda harapkan masih terdeteksi?",
     "min_path": "Koefisien jalur terkecil",
     "invalid": "Isi angka antara 0 dan 1, misalnya 0,2.",
-    "one_tailed": "Minimum, uji satu arah 5%",
-    "two_tailed": "Minimum, uji dua arah 5%",
+    "one_tailed": "Minimum, uji satu sisi 5%",
+    "two_tailed": "Minimum, uji dua sisi 5%",
     "your_n": "Data yang sedang dibuka",
     "method": "Metode inverse square root (Kock & Hadaya, 2018), daya uji 80%. Hanya untuk PLS-SEM.",
-    "cb_title": "Power CB-SEM (RMSEA 0,05 vs 0,08)",
+    "cb_title": "Daya uji CB-SEM (RMSEA 0,05 vs 0,08)",
     "cb_df": "Derajat bebas (df) model",
-    "cb_min_n": "Minimal n (power 0,80)",
-    "cb_power": "Power pada n data saat ini"
+    "cb_min_n": "Minimal n (daya uji 80%)",
+    "cb_power": "Daya uji pada data yang dibuka",
+    "cb_need_df": "Isi df model, 1 sampai 10000. Terisi sendiri bila CB-SEM sudah dihitung.",
+    "cb_loading": "Menghitung daya uji…",
+    "cb_failed": "Daya uji tidak bisa dihitung. Coba lagi setelah mesin analisis siap."
+  },
+  "columns": {
+    "open": "Periksa kolom",
+    "title": "Periksa kolom {{file}}",
+    "body": "Tipe dan peran di bawah baru usulan dari isi kolom. Betulkan yang keliru, lalu simpan. Peran menentukan daftar indikator, profil responden, dan pilihan kelompok.",
+    "table": "Daftar kolom",
+    "column": "Kolom",
+    "kind": "Tipe",
+    "role": "Peran",
+    "missing": "Kosong",
+    "sample": "Lima baris pertama",
+    "summary": "{{indicators}} indikator, {{profile}} profil, {{ignored}} diabaikan",
+    "later": "Nanti",
+    "confirm": "Simpan peran kolom",
+    "kinds": {
+      "numeric": "Numerik",
+      "ordinal": "Ordinal (Likert)",
+      "category": "Kategori",
+      "id": "ID atau teks bebas"
+    },
+    "roles": {
+      "indicator": "Indikator",
+      "demographic": "Profil responden",
+      "group": "Kelompok",
+      "ignore": "Abaikan"
+    }
+  },
+  "profile": {
+    "title": "Profil tim",
+    "body": "Profil ini berlaku di komputer ini. Bagikan ke tim sebagai team-profile.zip.",
+    "name": "Nama standar",
+    "thresholds_pls": "Ambang PLS-SEM",
+    "thresholds_cb": "Ambang CB-SEM",
+    "thresholds_hint": "Kosong berarti mengikuti rujukan. Ambang yang diubah ditulis di Bab IV sebagai standar tim, bukan atas nama rujukan.",
+    "threshold": {
+      "loading_min": "Outer loading minimum",
+      "rel_min": "Reliabilitas minimum",
+      "rel_max": "Reliabilitas, batas redundansi",
+      "ave_min": "AVE minimum",
+      "htmt_strict": "HTMT, batas ketat",
+      "htmt_liberal": "HTMT, batas longgar",
+      "vif_ideal": "VIF ideal",
+      "vif_max": "VIF maksimum",
+      "srmr_max": "SRMR maksimum",
+      "cb_loading_min": "Loading terstandar minimum",
+      "cfi_good": "CFI dan TLI baik",
+      "cfi_acceptable": "CFI dan TLI dapat diterima",
+      "rmsea_good": "RMSEA baik",
+      "rmsea_acceptable": "RMSEA dapat diterima",
+      "cb_srmr_max": "SRMR CB maksimum"
+    },
+    "defaults": "Setting awal dan seed",
+    "defaults_hint": "Menjadi isian awal dialog Hitung. Kosong berarti bawaan SEMora.",
+    "default": {
+      "nboot": "Subsampel bootstrap",
+      "seed": "Seed",
+      "folds": "Fold PLSpredict",
+      "reps": "Repetisi PLSpredict",
+      "max_iter": "Iterasi maksimum",
+      "cb_nboot": "Subsampel bootstrap CB-SEM",
+      "ci": "Interval kepercayaan",
+      "tails": "Jenis uji",
+      "alpha": "Taraf signifikansi",
+      "weighting": "Skema pembobotan",
+      "missing": "Data hilang",
+      "stop": "Kriteria berhenti"
+    },
+    "choice": {
+      "ci_percentile": "Persentil",
+      "ci_bca": "BCa",
+      "tails_2": "Dua sisi",
+      "tails_1": "Satu sisi",
+      "weighting_path": "Path",
+      "weighting_factor": "Factor",
+      "missing_mean_replacement": "Diganti rata-rata",
+      "missing_casewise": "Responden tidak lengkap dibuang",
+      "plain": "{{value}}"
+    },
+    "builtin": "Bawaan",
+    "timeout": "Batas tunggu analisis (menit)",
+    "update_dir": "Folder pembaruan",
+    "choose_folder": "Pilih folder",
+    "update_hint": "Folder bersama yang berisi latest.json dan installer. Diperiksa saat aplikasi dibuka, tanpa internet.",
+    "import": "Impor ZIP",
+    "export": "Simpan dan ekspor ZIP",
+    "exported": "Profil tim diekspor.",
+    "reset": "Kosongkan ambang dan setting",
+    "save": "Simpan profil"
+  },
+  "syntax": {
+    "open": "Sintaks lavaan",
+    "title": "Sintaks lavaan",
+    "body": "Tempel sintaks untuk menggambar model CB-SEM. Nama indikator harus sama dengan nama kolom data.",
+    "placeholder": "F =~ x1 + x2 + x3",
+    "limits": "Didukung: =~, ~ antar konstruk, ~~ antar indikator, dan faktor orde dua. Label, nilai tetap, constraint, intersep, dan := ditolak, bukan dibuang.",
+    "apply": "Gambar model",
+    "reading": "Membaca sintaks…"
+  },
+  "tour": {
+    "count": "Langkah {{step}} dari {{total}}",
+    "skip": "Lewati tur",
+    "back": "Kembali",
+    "next": "Lanjut",
+    "done": "Selesai",
+    "data": {
+      "title": "Buka data",
+      "body": "Buka CSV, XLSX, atau SAV. Periksa tipe dan peran setiap kolom sebelum menggambar model."
+    },
+    "model": {
+      "title": "Gambar model",
+      "body": "Kelompokkan indikator menjadi konstruk, lalu tarik jalur dari penyebab ke akibat."
+    },
+    "run": {
+      "title": "Hitung",
+      "body": "Pilih PLS-SEM atau CB-SEM di tombol Hitung. Hasil lama ditandai usang bila data atau model berubah."
+    },
+    "results": {
+      "title": "Baca hasil",
+      "body": "Ringkasan model menunjukkan kriteria yang perlu diperiksa. Klik angkanya untuk membuka tabel asal."
+    },
+    "narrative": {
+      "title": "Susun Bab IV",
+      "body": "Buat draf dari hasil yang masih berlaku, baca ulang, lalu ekspor. Istilah ada di Help > Glosarium."
+    }
+  },
+  "update": {
+    "install": "Buka installer",
+    "checking": "Memeriksa installer…",
+    "later": "Nanti",
+    "not_verifiable": "Installer-nya tidak bisa diverifikasi. Minta pengelola memeriksa latest.json.",
+    "manifest_missing": "Folder pembaruan tidak terjangkau atau belum berisi latest.json.",
+    "manifest_unreadable": "latest.json di folder pembaruan tidak bisa dibaca."
+  },
+  "glossary": {
+    "title": "Glosarium",
+    "search": "Cari istilah",
+    "none": "Tidak ada istilah yang cocok dengan \"{{query}}\". Coba kata lain.",
+    "items": {
+      "construct": {
+        "term": "Konstruk (variabel laten)",
+        "meaning": "Konsep yang tidak diukur langsung, diwakili beberapa indikator."
+      },
+      "indicator": {
+        "term": "Indikator (item)",
+        "meaning": "Pertanyaan atau kolom data yang mengukur konstruk."
+      },
+      "mode": {
+        "term": "Reflektif dan formatif",
+        "meaning": "Indikator reflektif adalah akibat konstruk. Indikator formatif membentuk konstruk."
+      },
+      "role": {
+        "term": "Eksogen dan endogen",
+        "meaning": "Eksogen tidak dijelaskan konstruk lain. Endogen punya panah masuk."
+      },
+      "loading": {
+        "term": "Outer loadings, Regression Weights",
+        "meaning": "Hubungan indikator reflektif dengan konstruknya. AMOS menyebut versi terstandarnya Standardized Regression Weights."
+      },
+      "weight": {
+        "term": "Outer weights",
+        "meaning": "Bobot indikator formatif terhadap konstruknya."
+      },
+      "reliability": {
+        "term": "Cronbach's alpha, rho_A, rho_c (CR)",
+        "meaning": "Reliabilitas konsistensi internal."
+      },
+      "ave": {
+        "term": "AVE",
+        "meaning": "Average variance extracted, ukuran validitas konvergen."
+      },
+      "htmt": {
+        "term": "HTMT",
+        "meaning": "Rasio heterotrait-monotrait, ukuran validitas diskriminan."
+      },
+      "fornell": {
+        "term": "Fornell-Larcker",
+        "meaning": "Akar AVE konstruk dibanding korelasinya dengan konstruk lain."
+      },
+      "vif": {
+        "term": "VIF",
+        "meaning": "Variance inflation factor, ukuran kolinearitas."
+      },
+      "path": {
+        "term": "Path coefficients",
+        "meaning": "Kekuatan dan arah pengaruh antar konstruk."
+      },
+      "r2": {
+        "term": "R-square, Squared Multiple Correlations",
+        "meaning": "Proporsi varians yang dijelaskan. AMOS menyebutnya Squared Multiple Correlations."
+      },
+      "f2": {
+        "term": "f-square",
+        "meaning": "Besar efek satu prediktor terhadap R-square."
+      },
+      "q2": {
+        "term": "Q²predict",
+        "meaning": "Daya prediksi di luar sampel. Di atas 0 berarti lebih baik dari rata-rata."
+      },
+      "bootstrap": {
+        "term": "Bootstrapping",
+        "meaning": "Pengambilan sampel ulang untuk menghitung t, p, dan interval kepercayaan."
+      },
+      "interval": {
+        "term": "Persentil dan BCa",
+        "meaning": "Jenis interval bootstrap. BCa mengoreksi bias dan kemencengan."
+      },
+      "mediation": {
+        "term": "Mediasi (specific indirect effect)",
+        "meaning": "Pengaruh X ke Y melalui M."
+      },
+      "moderation": {
+        "term": "Moderasi (interaksi)",
+        "meaning": "Pengaruh X ke Y bergantung pada variabel ketiga."
+      },
+      "hoc": {
+        "term": "HOC dan faktor orde dua",
+        "meaning": "Konstruk yang diukur oleh konstruk lain sebagai dimensinya."
+      },
+      "plsc": {
+        "term": "PLSc",
+        "meaning": "Consistent PLS, mengoreksi bias korelasi konstruk reflektif."
+      },
+      "mga": {
+        "term": "MGA dan MICOM",
+        "meaning": "Perbandingan jalur antar kelompok dan uji invarians komposit sebelumnya."
+      },
+      "cvpat": {
+        "term": "CVPAT",
+        "meaning": "Uji apakah satu model memprediksi lebih baik dari model lain."
+      },
+      "srmr": {
+        "term": "SRMR",
+        "meaning": "Rata-rata selisih korelasi data dan model. Makin kecil makin cocok."
+      },
+      "cfi": {
+        "term": "CFI dan TLI",
+        "meaning": "Indeks kecocokan dibanding model tanpa hubungan. Makin dekat 1 makin baik."
+      },
+      "rmsea": {
+        "term": "RMSEA dan PCLOSE",
+        "meaning": "Kesalahan pendekatan per df, dan uji apakah nilainya tidak lebih dari 0,05."
+      },
+      "gfi": {
+        "term": "GFI, AGFI, CMIN/DF",
+        "meaning": "Indeks kecocokan gaya AMOS. CMIN/DF adalah chi-square dibagi df."
+      },
+      "fiml": {
+        "term": "FIML",
+        "meaning": "Memakai semua data yang ada tanpa membuang responden."
+      },
+      "mi": {
+        "term": "MI (modification index)",
+        "meaning": "Perkiraan penurunan chi-square bila satu parameter dibebaskan. Ikuti hanya dengan alasan teori."
+      },
+      "covariance": {
+        "term": "Kovarians error",
+        "meaning": "Dua indikator berbagi varians di luar konstruknya. Digambar panah lengkung dua arah."
+      },
+      "invariance": {
+        "term": "Invarians pengukuran",
+        "meaning": "Configural, Metric, lalu Scalar: apakah pengukuran sama antar kelompok."
+      },
+      "latent_mean": {
+        "term": "Latent means",
+        "meaning": "Rata-rata konstruk tiap kelompok relatif terhadap kelompok pertama."
+      },
+      "lrt": {
+        "term": "Uji model bersarang (LRT)",
+        "meaning": "Selisih chi-square dua model. Hanya sah bila salah satunya bersarang di model lain."
+      },
+      "power": {
+        "term": "Daya uji",
+        "meaning": "Peluang uji menemukan efek yang memang ada."
+      },
+      "seed": {
+        "term": "Seed",
+        "meaning": "Angka awal pengacak. Seed yang sama memberi hasil yang sama."
+      },
+      "status": {
+        "term": "Status verifikasi",
+        "meaning": "Metode tervalidasi berarti cocok dengan angka SmartPLS tercetak pada data acuan. Paket R berarti belum ada pembanding itu."
+      }
+    }
   }
 }

@@ -24,7 +24,18 @@ const env = {
 // Terminals inside VS Code set this, which makes Electron behave like plain Node.
 delete env.ELECTRON_RUN_AS_NODE;
 
-const run = spawnSync(String(electron), ["."], { cwd: appDir, stdio: "inherit", timeout: 300_000, env });
+// A covered window is throttled: React Flow then never measures its nodes and draws no edges.
+const switches = [
+  "--disable-backgrounding-occluded-windows",
+  "--disable-renderer-backgrounding",
+  "--disable-background-timer-throttling",
+];
+const run = spawnSync(String(electron), [".", ...switches], {
+  cwd: appDir,
+  stdio: "inherit",
+  timeout: 300_000,
+  env,
+});
 
 if (!existsSync(report)) {
   console.error(`smoke: no report written (electron exit ${run.status})`);

@@ -36,7 +36,10 @@ Sudah ada: `engine.hello`, `engine.shutdown`, `data.import` (CSV/TXT/XLSX/XLS/SA
 | `data.transform` | sync | reverse code, compute, filter |
 | `model.validate` | sync | ModelSpec → errors/warnings |
 | `model.to_lavaan` | sync | ModelSpec → syntax lavaan |
-| `model.from_lavaan` | sync | **hanya lavaan** → ModelSpec (subset aman `=~` dan `~` di Python; `lavParseModelString` menyusul di W4.7) |
+| `model.from_lavaan` | sync (thread) | **hanya lavaan** → ModelSpec lewat `lavParseModelString` dengan id aman; selain yang bisa digambar ditolak |
+| `profile.get` / `profile.save` / `profile.import` / `profile.export` | sync | profil tim (ADR-055) |
+| `app.check_update` / `app.prepare_update` | sync (thread) | `latest.json` + salinan installer ber-SHA-256 |
+| `sample.cb_power` | sync (thread) | daya uji RMSEA |
 | `pls.run` | job | algoritma PLS |
 | `pls.bootstrap` | job | paling banyak 5 potongan, progress per potongan + perkiraan sisa waktu (ADR-013) |
 | `pls.predict` / `pls.cvpat` | job | |

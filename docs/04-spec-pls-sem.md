@@ -66,7 +66,7 @@ Setting default meniru SmartPLS 4 dan dikirim **eksplisit** ke paket. Tag rilis:
 | Efek nonlinear / quadratic | v1.5 | cSEM `doNonlinearEffectsAnalysis()` | |
 | Gaussian copula (endogeneity) | v1.5 | paket `REndo` `copulaCorrection()` atau implementasi R sendiri | verifikasi |
 | WPLS (bobot observasi) | v1.5 | cSEM argumen weights (verifikasi) | |
-| Redundancy analysis (formatif) | v1 | cSEM `doRedundancyAnalysis()` | |
+| Redundancy analysis (formatif) | v1 | cSEM `csem()`: jalur konstruk → item global | bukan `doRedundancyAnalysis()` (ADR-055) |
 | Regression & PROCESS models | v2 | lavaan (path model) | |
 | FIMIX-PLS | v2 | **ditulis sendiri** (R) | tidak ada paket CRAN yang terawat |
 | PLS-POS | v2 | **ditulis sendiri** | |

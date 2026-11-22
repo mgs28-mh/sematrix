@@ -50,7 +50,7 @@ def clean_tmp(root: Path | None = None) -> int:
         return 0
     removed = 0
     for entry in folder.iterdir():
-        if entry.is_dir() and _JOB_DIR.match(entry.name):
+        if entry.is_dir() and (_JOB_DIR.match(entry.name) or entry.name == "update"):
             shutil.rmtree(entry, ignore_errors=True)
             removed += 1
     return removed

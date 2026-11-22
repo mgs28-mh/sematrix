@@ -3,11 +3,13 @@
 Aplikasi **desktop internal tim, khusus Windows 10/11 x64** (ADR-011; macOS/Linux di luar cakupan) untuk analisis **PLS-SEM** dan **CB-SEM**. Targetnya setara
 SmartPLS 4 dan LISREL/AMOS (belum tercapai, lihat docs/20), ditambah interpretasi otomatis berbahasa Indonesia, narasi Bab IV, dan tabel APA.
 
-> Status: **stabilisasi sebelum uji tim (v0.2.0, 2026-11-22), fitur v1 belum lengkap**. Alur PLS-SEM, CB-SEM reflektif dasar,
+> Status: **stabilisasi sebelum uji tim (v0.2.0, 2026-11-22), fitur v1 belum lengkap**. Alur PLS-SEM, CB-SEM reflektif,
 > Bab IV ID/EN (layar, DOCX, PDF), compare dua hasil, dan kalkulator ukuran sampel sudah ada. Bug angka basi, data hilang, dan
 > angka CB-SEM dari audit 2026-11-22 sudah diperbaiki (ADR-044/045/046). Aturan yang lahir darinya:
 > hasil hanya dipakai selama `inputs`-nya sama dengan yang terbuka, dan tidak ada aksi yang membuang pekerjaan tanpa bertanya.
-> Pekerjaan v0.2.0 **belum di-commit**: jangan reset, restore, stash, atau clean.
+> Review ADR-055 (angka CB-SEM lanjutan dan redundancy dikoreksi, sisa W5) **belum di-commit**: jangan reset, restore,
+> stash, atau clean. **`main` dan installer 0.2.0 memuat angka salah; working tree punya regresi K10 (interaksi laten
+> dengan satu indikator) yang wajib diperbaiki sebelum commit.** Baca docs/20 §0 sebelum bekerja.
 > **Status, urutan kerja, dan keputusan yang menunggu: [docs/20](docs/20-status-dan-workflow.md).**
 >
 > **Jangan menulis ke drive C.** Sebelum menjalankan npm, pytest, atau aplikasi, dot-source `scripts\dev-env.ps1`: cache npm,
@@ -108,6 +110,8 @@ npm run smoke          # build, lalu uji end-to-end Electron -> Python -> R; lap
 cd rworker; ..\r\R-4.4.3\bin\x64\Rscript.exe tests\testthat.R
 # setelah mengubah orchestrator/semora/rpc/schemas/*.json
 .venv\Scripts\python -m semora.rpc.tsgen
+# setelah dependensi Python/npm/R berubah (daftar lisensi di About)
+.venv\Scripts\python scripts\generate-licenses.py
 # installer: build\installer\SEMora-Setup-<versi>.exe + latest.json (R portable, engine PyInstaller, NSIS, cek pasca-build)
 .\scripts\build-installer.ps1 -RSource Local      # Local = salin r\R-4.4.3; Download = installer CRAN + cek SHA-256
 # uji installer di Windows Sandbox (sekali, sebagai admin, lalu restart:

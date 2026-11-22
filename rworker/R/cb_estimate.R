@@ -37,7 +37,7 @@ cb_measurement_syntax <- function(model) {
 #'
 #' @return list(syntax, defined = list of list(name, route, effect))
 cb_model <- function(model) {
-  lines <- cb_measurement_syntax(model)
+  lines <- paste(c(cb_measurement_syntax(model), model$constraints), collapse = "\n")
   paths <- model$paths
   defined <- list()
   if (length(paths) == 0) return(list(syntax = lines, defined = defined))
@@ -51,7 +51,8 @@ cb_model <- function(model) {
   }
   for (to in names(by_to)) lines <- c(lines, paste0(to, " ~ ", paste(by_to[[to]], collapse = " + ")))
 
-  routes <- mediation_routes(list(moderations = list(), paths = paths))
+  # An interaction term is not part of a route, as in PLS (resample.R).
+  routes <- mediation_routes(list(moderations = model$interaction_terms, paths = paths))
   sums <- list()
   for (k in seq_along(routes)) {
     route <- routes[[k]]
@@ -73,6 +74,13 @@ cb_model <- function(model) {
     )
   }
   list(syntax = paste(lines, collapse = "\n"), defined = defined)
+}
+
+# Standard errors actually passed to lavaan. se = "robust" is not what MLR means: lavaan turns
+# it into robust.sem on listwise data, whereas MLR is defined by Huber-White SE
+# (robust.huber.white, lavaan's own default for estimator = "MLR").
+cb_se_method <- function(est, se) {
+  if (identical(se, "robust") && identical(est, "MLR")) "robust.huber.white" else se
 }
 
 # Missing-data method actually passed to lavaan.
@@ -230,6 +238,14 @@ cb_check_fit <- function(fit) {
   }
 }
 
+#' Latent interactions from product indicators (semTools::indProd, ADR-052, ADR-055).
+#'
+#' All products of the two sets of items. Two products that share an item share that item's error,
+#' so their residuals covary (Little, Bovaird & Widaman, 2006); without those covariances the
+#' model is misspecified. A residual-centered (orthogonal) interaction has a covariance of 0 with
+#' its two parts (semTools::probe2WayRC example).
+#'
+#' `constraints` are lavaan lines for both; cb_model() adds them to the syntax.
 cb_prepare_moderations <- function(model, df) {
   if (length(model$moderations) == 0) {
     return(list(model = model, df = df, orig_model = model, int_map = list(), prod_map = list()))
@@ -239,6 +255,8 @@ cb_prepare_moderations <- function(model, df) {
   int_map <- list()
   prod_map <- list()
   extra_constructs <- list()
+  parts <- list()
+  fixed <- character(0)
   for (k in seq_along(model$moderations)) {
     m <- model$moderations[[k]]
     v1 <- unlist(con_by_id[[m$iv]]$indicators)
@@ -254,8 +272,10 @@ cb_prepare_moderations <- function(model, df) {
     prod_cols <- setdiff(names(df), before)
     for (pcol in prod_cols) {
       prod_map[[pcol]] <- sub(".", "*", pcol, fixed = TRUE)
+      parts[[pcol]] <- strsplit(pcol, ".", fixed = TRUE)[[1]]
     }
     safe_term <- paste0("int_", k)
+    if (ortho) fixed <- c(fixed, paste0(safe_term, " ~~ 0*", m$iv, " + 0*", m$moderator))
     int_map[[safe_term]] <- m$term
     extra_constructs[[length(extra_constructs) + 1L]] <- list(
       id = safe_term, indicators = as.list(prod_cols), mode = "reflective", is_interaction = TRUE
@@ -265,7 +285,27 @@ cb_prepare_moderations <- function(model, df) {
       if (identical(model$paths[[i]]$to, m$term)) model$paths[[i]]$to <- safe_term
     }
   }
+  multi_items <- unlist(lapply(
+    Filter(function(con) length(unlist(con$indicators)) > 1L, orig_model$constructs),
+    function(con) unlist(con$indicators)
+  ))
+  lone_products <- unlist(lapply(extra_constructs, function(con) {
+    if (length(unlist(con$indicators)) == 1L) unlist(con$indicators)
+  }))
   model$constructs <- c(model$constructs, extra_constructs)
+  products <- names(parts)
+  for (i in seq_along(products)) {
+    for (j in seq_along(products)) {
+      if (j > i && !(products[i] %in% lone_products) && !(products[j] %in% lone_products)) {
+        shared <- intersect(parts[[i]], parts[[j]])
+        if (any(shared %in% multi_items)) {
+          fixed <- c(fixed, paste0(products[i], " ~~ ", products[j]))
+        }
+      }
+    }
+  }
+  model$constraints <- fixed
+  model$interaction_terms <- lapply(names(int_map), function(term) list(term = term))
   list(model = model, df = df, orig_model = orig_model, int_map = int_map, prod_map = prod_map)
 }
 
@@ -277,7 +317,11 @@ cb_run <- function(args) {
   df <- prep$df
   built <- cb_model(model)
   syn <- built$syntax
-  measurement <- cb_measurement_syntax(orig_model)
+  # The first-order CFA: with a second-order factor in it, semTools::compRelSEM counts only the
+  # variance explained by that factor as true-score variance (0.40 instead of 0.79).
+  first_order <- orig_model
+  first_order$constructs <- Filter(function(con) is.null(con$higher_order), orig_model$constructs)
+  measurement <- cb_measurement_syntax(first_order)
   htmt_syn <- cb_htmt_syntax(orig_model)
   est <- if (!is.null(settings$estimator)) settings$estimator else "ML"
   miss_requested <- if (!is.null(settings$missing)) settings$missing else "fiml"
@@ -288,6 +332,12 @@ cb_run <- function(args) {
   bollen <- isTRUE(settings$bollen_stine)
   if (bollen && identical(miss, "fiml")) {
     stop_code("CB_BOLLEN_MISSING", "Bollen-Stine needs complete data; choose listwise deletion")
+  }
+  if (isTRUE(settings$ordered) && length(orig_model$moderations) > 0) {
+    stop_code(
+      "CB_MODERATION_ORDINAL",
+      "product indicators are continuous; a latent interaction needs a continuous-data estimator"
+    )
   }
   ordered <- cb_ordered(model, settings)
 
@@ -300,7 +350,7 @@ cb_run <- function(args) {
     data = df, estimator = est, missing = miss, ordered = ordered,
     mimic = mimic_opt, std.lv = std_lv, information = info_opt
   )
-  fit_args <- c(list(model = syn, se = se_opt), common)
+  fit_args <- c(list(model = syn, se = cb_se_method(est, se_opt)), common)
   if (se_opt == "bootstrap" || bollen) {
     fit_args$bootstrap <- nboot
     fit_args$iseed <- seed
@@ -310,7 +360,8 @@ cb_run <- function(args) {
   has_paths <- length(model$paths) > 0
   fit <- do.call(if (has_paths) lavaan::sem else lavaan::cfa, fit_args)
   cb_check_fit(fit)
-  cfa_fit <- if (has_paths || length(orig_model$moderations) > 0) {
+  higher <- length(first_order$constructs) < length(orig_model$constructs)
+  cfa_fit <- if (has_paths || higher || length(orig_model$moderations) > 0) {
     do.call(lavaan::cfa, c(list(model = measurement, se = "none"), common))
   } else {
     fit

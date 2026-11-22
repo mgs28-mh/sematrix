@@ -11,7 +11,8 @@ export type Field =
   | "redundancy"
   | "compareModel"
   | "cb"
-  | "cbBootstrap";
+  | "cbBootstrap"
+  | "partial";
 
 export interface Analysis {
   kind: JobKind;
@@ -30,7 +31,7 @@ export const ANALYSES: Analysis[] = [
   { kind: "pls.redundancy", group: "more", fields: ["redundancy", "algorithm"] },
   { kind: "pls.cvpat", group: "more", fields: ["compareModel", "predict", "seed", "algorithm"] },
   { kind: "cb.run", group: "cb", fields: ["cb", "cbBootstrap"] },
-  { kind: "cb.invariance", group: "cb", fields: ["groups", "cb"] },
+  { kind: "cb.invariance", group: "cb", fields: ["groups", "cb", "partial"] },
   { kind: "cb.compare", group: "cb", fields: ["compareModel", "cb"] },
 ];
 

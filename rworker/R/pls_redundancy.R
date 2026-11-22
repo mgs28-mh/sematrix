@@ -31,9 +31,12 @@ pls_redundancy <- function(args) {
       .PLS_modes = modes,
       .disattenuate = FALSE
     )
-    ra <- cSEM::doRedundancyAnalysis(res)
+    # The path to the global item is the redundancy coefficient (Chin, 1998; Hair et al., 2022,
+    # ch. 5). Not cSEM::doRedundancyAnalysis(): that regresses Mode A scores on Mode B scores of
+    # a model without a global item, and gave 0.993 where SmartPLS prints 0.874 (ADR-055).
+    path <- res$Estimates$Path_estimates["GLOBAL", con]
     conv <- isTRUE(res$Information$Weight_info$Convergence_status)
-    rows[[length(rows) + 1]] <- list(con, g_item, unname(ra[[con]]), conv)
+    rows[[length(rows) + 1]] <- list(con, g_item, unname(path), conv)
   }
   list(
     tables = list(

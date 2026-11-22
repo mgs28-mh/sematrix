@@ -71,6 +71,28 @@ COLUMN_LABELS = {
     "cr": "CR (omega)",
     "effect": "Effect",
 }
+# Model Fit as AMOS names it (ADR-028). The screen uses the same names (lib/tables.ts).
+FIT_LABELS = {
+    "chisq": "CMIN",
+    "df": "DF",
+    "cmin_df": "CMIN/DF",
+    "pvalue": "P",
+    "pvalue_bollen_stine": "P (Bollen-Stine)",
+    "cfi": "CFI",
+    "tli": "TLI",
+    "rmsea": "RMSEA",
+    "rmsea.ci.lower": "RMSEA LO 90",
+    "rmsea.ci.upper": "RMSEA HI 90",
+    "pclose": "PCLOSE",
+    "srmr": "SRMR",
+    "gfi": "GFI",
+    "agfi": "AGFI",
+    "gfi_lavaan": "GFI (lavaan)",
+    "aic": "AIC",
+    "bic": "BIC",
+    "nfi": "NFI",
+}
+FIT_P_MEASURES = {"pvalue", "pvalue_bollen_stine", "pclose"}
 SKIP_NOTE = {"cb_loadings"}  # its CI columns are not printed
 INTEGER_COLUMNS = {"n", "missing"}
 P_COLUMNS = {"p", "indirect_p", "direct_p", "cvm_p"}
@@ -184,6 +206,8 @@ def _table_content(
         headers[columns.index("ci_hi")] = "CI upper"
     else:
         headers = [COLUMN_LABELS.get(c, c) for c in columns]
+    if name == "cb_fit_measures":
+        return headers, [_fit_row(row, lang, decimal_sep, apa_strict) for row in tbl["data"]]
     rows = [
         [
             _cell_text(c, row[pos], lang, decimal_sep, apa_strict)
@@ -192,6 +216,14 @@ def _table_content(
         for row in tbl.get("data", [])
     ]
     return headers, rows
+
+
+def _fit_row(row: list[Any], lang: dict[str, Any], decimal_sep: str, apa_strict: bool) -> list[str]:
+    """A row of the fit table: df is a count, and the p values are p values."""
+    measure = str(row[0])
+    column = "n" if measure == "df" else "p" if measure in FIT_P_MEASURES else "value"
+    value = _cell_text(column, row[1], lang, decimal_sep, apa_strict)
+    return [FIT_LABELS.get(measure, measure), value]
 
 
 def _apa_table(

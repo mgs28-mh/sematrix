@@ -1,3 +1,3 @@
 [
-  {"table": "redundancy_analysis", "title": "Redundancy analysis (convergent validity)", "group": "Redundancy analysis", "kind": "list", "columns": ["construct", "global_item", "path_coef", "converged"], "id_columns": ["construct", "global_item"], "source": "cSEM", "source_fn": "cSEM::doRedundancyAnalysis()", "status": "r_only"}
+  {"table": "redundancy_analysis", "title": "Redundancy analysis (convergent validity)", "group": "Redundancy analysis", "kind": "list", "columns": ["construct", "global_item", "path_coef", "converged"], "id_columns": ["construct", "global_item"], "source": "cSEM", "source_fn": "cSEM::csem()$Estimates$Path_estimates (construct -> global item)", "status": "verified_smartpls", "status_note": "Primer 3e ch. 5, Exhibit A5.9: 4 of 4 paths"}
 ]

@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from semora.adapters.pls_seminr import model_to_r
+from semora.errors import ModelError
 from semora.model.ids import IdMap
 from semora.model.spec import ModelSpec
 from semora.settings import CbSettings
@@ -15,19 +16,36 @@ FN_CB_RUN = "cb_run"
 FN_CB_INVARIANCE = "cb_invariance"
 FN_CB_COMPARE = "cb_compare"
 
-_IDENT_RE = re.compile(r"\b[A-Za-z_][A-Za-z0-9_.]*\b")
+_LOADING_RE = re.compile(r"(.+?)\s*=~\s*(.+)")
+_INTERCEPT_RE = re.compile(r"(.+?)\s*~\s*1")
 
 
-def _translate_partial(expr: str, idmap: IdMap) -> str:
-    def _sub(match: re.Match[str]) -> str:
-        tok = match.group(0)
-        if tok in idmap.constructs:
-            return idmap.constructs[tok]
-        if tok in idmap.indicators:
-            return idmap.indicators[tok]
-        return tok
+def partial_parameter(entry: str, spec: ModelSpec, idmap: IdMap, settings: CbSettings) -> str:
+    """One freed parameter (`X =~ item` or `item ~ 1`) as lavaan `group.partial` under safe ids.
 
-    return _IDENT_RE.sub(_sub, expr)
+    Anything else is refused: lavaan ignores a group.partial entry it does not know, and an
+    untranslated name would reach R (ADR-016).
+    """
+    text = entry.strip()
+    if loading := _LOADING_RE.fullmatch(text):
+        name, member = loading.groups()
+        construct = next((c for c in spec.constructs if c.id == name), None)
+        if construct is not None:
+            higher = construct.higher_order
+            members = higher.children if higher else construct.indicators
+            if member in members:
+                if member == members[0] and not settings.std_lv:
+                    raise ModelError(
+                        "CB_PARTIAL_MARKER",
+                        f"{text}: the first loading is fixed to 1 and cannot be freed",
+                    )
+                to_safe = idmap.construct_id if higher else idmap.indicator_id
+                return f"{idmap.construct_id(name)} =~ {to_safe(member)}"
+    elif intercept := _INTERCEPT_RE.fullmatch(text):
+        item = intercept.group(1)
+        if item in spec.indicator_names() and not settings.ordered:
+            return f"{idmap.indicator_id(item)} ~ 1"
+    raise ModelError("CB_PARTIAL_INVALID", f"not a loading or intercept of this model: {text}")
 
 
 def cb_request(
@@ -59,7 +77,9 @@ def cb_invariance_request(
         "levels": [idmap.groups[lvl] for lvl in spec.groups.levels],
     }
     settings_dict = settings.to_dict()
-    settings_dict["group_partial"] = [_translate_partial(p, idmap) for p in settings.group_partial]
+    settings_dict["group_partial"] = [
+        partial_parameter(entry, spec, idmap, settings) for entry in settings.group_partial
+    ]
     return {
         "data_path": data_path.as_posix(),
         "model": model,

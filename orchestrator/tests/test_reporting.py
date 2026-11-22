@@ -354,6 +354,62 @@ def test_verified_tables_are_the_ones_with_literature_tests() -> None:
         "boot_effects_indirect_total",
         "boot_specific_indirect",
         "mediation_analysis",
+        "effects_total",  # validation/test_literature_extra.py
+        "vif_inner",
+        "redundancy_analysis",
     }
     assert {t.status for t in load_catalog().values()} <= {"verified_smartpls", "r_only"}
     assert all(t.status_note for t in load_catalog().values() if t.status == "verified_smartpls")
+
+
+def test_invariance_and_compare_appear_in_narrative_and_tables() -> None:
+    from semora.narrative.generator import generate_narrative
+    from semora.result.report_tables import report_tables
+
+    inv = {
+        "result_id": "r_inv",
+        "kind": "cb.invariance",
+        "settings": {"estimator": "ML"},
+        "tables": {
+            "cb_invariance": {
+                "kind": "list",
+                "columns": [
+                    "step", "chisq", "df", "cfi", "rmsea", "srmr",
+                    "delta_cfi", "delta_chisq", "delta_df", "delta_p",
+                ],
+                "data": [
+                    ["Configural", 50.0, 24, 0.96, 0.05, 0.04, None, None, None, None],
+                    ["Metric", 58.0, 30, 0.955, 0.05, 0.045, -0.005, 8.0, 6, 0.24],
+                ],
+            },
+            "cb_latent_means": {
+                "kind": "list",
+                "columns": ["group", "construct", "est", "se", "z", "p"],
+                "data": [["2", "COMP", 0.15, 0.08, 1.87, 0.061]],
+            },
+        },
+    }
+    cmp_res = {
+        "result_id": "r_cmp",
+        "kind": "cb.compare",
+        "settings": {"estimator": "ML"},
+        "tables": {
+            "cb_lrt": {
+                "kind": "list",
+                "columns": ["model", "df", "aic", "bic", "chisq", "chisq_diff", "df_diff", "p"],
+                "data": [
+                    ["Model 1", 30, 1000.0, 1050.0, 40.0, None, None, None],
+                    ["Model 2", 31, 1004.0, 1051.0, 46.0, 6.0, 1, 0.014],
+                ],
+            }
+        },
+    }
+    tables = [name for name, _t, _rid in report_tables([inv, cmp_res])]
+    assert "cb_invariance" in tables
+    assert "cb_latent_means" in tables
+    assert "cb_lrt" in tables
+    draft = generate_narrative([inv, cmp_res], language="id")
+    assert "Configural" in draft["text"]
+    assert "Model 2" in draft["text"]
+    assert any(s["table"] == "cb_invariance" for s in draft["spans"])
+    assert any(s["table"] == "cb_lrt" for s in draft["spans"])

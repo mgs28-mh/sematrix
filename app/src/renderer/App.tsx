@@ -14,8 +14,10 @@ import {
 } from "./components/Icons";
 import { AboutDialog } from "./features/AboutDialog";
 import { Canvas } from "./features/Canvas";
+import { ColumnsDialog } from "./features/ColumnsDialog";
 import { DataView } from "./features/DataView";
 import { DiagnosticsDialog } from "./features/DiagnosticsDialog";
+import { GlossaryDialog } from "./features/GlossaryDialog";
 import { IndicatorTray } from "./features/IndicatorTray";
 import { Inspector } from "./features/Inspector";
 import { NarrativeView } from "./features/NarrativeView";
@@ -25,6 +27,9 @@ import { ResultView } from "./features/ResultView";
 import { RunMenu } from "./features/RunMenu";
 import { SampleSizeDialog } from "./features/SampleSizeDialog";
 import { StartView } from "./features/StartView";
+import { TeamProfileDialog } from "./features/TeamProfileDialog";
+import { Tour } from "./features/Tour";
+import { UpdateNotice } from "./features/UpdateNotice";
 import { useCurrentResults } from "./hooks";
 import { formatDuration } from "./lib/format";
 import { KIND_NAME } from "./lib/kinds";
@@ -39,7 +44,7 @@ function baseName(filePath: string): string {
 
 async function pickAndImportData(): Promise<void> {
   const path = await window.semora.openDataFile();
-  if (path) await useStore.getState().importData(path);
+  if (path) await useStore.getState().importAndReview(path);
 }
 
 async function pickAndOpenProject(): Promise<void> {
@@ -73,6 +78,9 @@ const MENU_LABELS: MenuLabel[] = [
   "zoom_out",
   "fullscreen",
   "sample_size",
+  "team_profile",
+  "glossary",
+  "tour",
   "diagnostics",
   "about",
 ];
@@ -393,6 +401,8 @@ export function App() {
     useStore.setState((s) => ({ fitRequest: s.fitRequest + 1 }));
   }, [canvasShape]);
   const [sampleOpen, setSampleOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [glossaryOpen, setGlossaryOpen] = useState(false);
 
   const askNewProject = useCallback(() => void useStore.getState().requestNewProject(), []);
   const [leftWidth, setLeftWidth] = useState(244);
@@ -511,6 +521,15 @@ export function App() {
           case "sample-size":
             setSampleOpen(true);
             break;
+          case "team-profile":
+            setProfileOpen(true);
+            break;
+          case "glossary":
+            setGlossaryOpen(true);
+            break;
+          case "tour":
+            useStore.getState().setTour(0);
+            break;
           case "diagnostics":
             setDiagnosticsOpen(true);
             break;
@@ -577,6 +596,7 @@ export function App() {
   return (
     <div className="app">
       <TopBar />
+      <UpdateNotice />
       {engineFailed && (
         <div className="alert problem" role="alert">
           <span>{t("app.engine_stopped")}</span>
@@ -670,6 +690,10 @@ export function App() {
       <RecoveryDialog />
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
       <DiagnosticsDialog open={diagnosticsOpen} onClose={() => setDiagnosticsOpen(false)} />
+      <ColumnsDialog />
+      <TeamProfileDialog open={profileOpen} onClose={() => setProfileOpen(false)} />
+      <GlossaryDialog open={glossaryOpen} onClose={() => setGlossaryOpen(false)} />
+      <Tour />
       <QuestionDialog />
       <SampleSizeDialog open={sampleOpen} onClose={() => setSampleOpen(false)} />
       <AppDialog

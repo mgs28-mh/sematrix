@@ -16,6 +16,8 @@ export function useCurrentResults(): AnalysisResult[] {
   const moderations = useStore((s) => s.moderations);
   const hypotheses = useStore((s) => s.hypotheses);
   const demographics = useStore((s) => s.demographics);
+  const columnRoles = useStore((s) => s.columnRoles);
+  const variants = useStore((s) => s.variants);
   return useMemo(
     () =>
       currentResults({
@@ -29,6 +31,8 @@ export function useCurrentResults(): AnalysisResult[] {
         moderations,
         hypotheses,
         demographics,
+        columnRoles,
+        variants,
       }),
     [
       results,
@@ -41,6 +45,8 @@ export function useCurrentResults(): AnalysisResult[] {
       moderations,
       hypotheses,
       demographics,
+      columnRoles,
+      variants,
     ],
   );
 }

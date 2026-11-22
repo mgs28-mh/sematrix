@@ -302,6 +302,10 @@
               "orthogonal"
             ]
           }
+        },
+        "numbers_revision": {
+          "type": "integer",
+          "description": "Raised when a fix changed numbers (ADR-055); absent = 0."
         }
       }
     },
@@ -357,6 +361,15 @@
         },
         "missing": {
           "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "numeric",
+            "ordinal",
+            "category",
+            "id"
+          ],
+          "description": "Suggested measurement level (absent in data saved before ADR-055)."
         }
       }
     },
@@ -866,6 +879,10 @@
               }
             }
           }
+        },
+        "profile_key": {
+          "type": "string",
+          "description": "Which team thresholds the text was written with; empty = the built-in ones."
         }
       }
     },
@@ -1006,6 +1023,13 @@
             "type": "string"
           },
           "description": "Columns chosen for the respondent profile; absent = the text columns."
+        },
+        "column_roles": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/ColumnSetting"
+          },
+          "description": "Confirmed level and role per column; absent = not confirmed."
         }
       }
     },
@@ -1334,6 +1358,147 @@
           }
         }
       }
+    },
+    "ColumnSetting": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "numeric",
+            "ordinal",
+            "category",
+            "id"
+          ]
+        },
+        "role": {
+          "enum": [
+            "indicator",
+            "demographic",
+            "group",
+            "ignore"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "role"
+      ],
+      "description": "What the user confirmed for a column in the import preview (docs/06)."
+    },
+    "TeamProfile": {
+      "type": "object",
+      "properties": {
+        "format_version": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "thresholds": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "defaults": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "update_dir": {
+          "type": "string"
+        },
+        "job_timeout_minutes": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "format_version",
+        "name",
+        "thresholds",
+        "defaults",
+        "update_dir",
+        "job_timeout_minutes"
+      ]
+    },
+    "ProfileState": {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/TeamProfile"
+        },
+        "standard": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "key": {
+          "type": "string"
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "profile",
+        "standard",
+        "key",
+        "error"
+      ]
+    },
+    "UpdateInfo": {
+      "type": "object",
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "installable": {
+          "type": "boolean"
+        },
+        "current_version": {
+          "type": "string"
+        },
+        "latest_version": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "installer": {
+          "type": "string"
+        },
+        "installer_path": {
+          "type": "string"
+        },
+        "sha256_ok": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "problem": {
+          "enum": [
+            "manifest_missing",
+            "manifest_unreadable"
+          ]
+        }
+      },
+      "required": [
+        "available",
+        "installable",
+        "current_version"
+      ]
     }
   }
 }

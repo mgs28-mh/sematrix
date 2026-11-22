@@ -408,11 +408,13 @@ def test_parse_lavaan_via_r(worker: RWorker) -> None:
         F =~ x1 + x2 + x3
         G =~ y1 + y2 + y3
         H =~ F + G
-        G ~ F
+        K =~ z1 + z2
+        K ~ H
         x1 ~~ x2
         """,
     )
-    assert [c.id for c in spec.constructs] == ["F", "G", "H"]
+    # A dimension of a second-order factor has no paths of its own (validate_cb).
+    assert [c.id for c in spec.constructs] == ["F", "G", "H", "K"]
     assert spec.constructs[2].higher_order is not None
     assert spec.constructs[2].higher_order.children == ("F", "G")
     assert len(spec.covariances) == 1
