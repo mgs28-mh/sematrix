@@ -16,7 +16,7 @@ def _read_app_version() -> str:
                 return ver.strip()
         except Exception:  # noqa: BLE001
             pass
-    return "0.2.0"
+    return "0.2.1"
 
 
 __version__ = _read_app_version()
