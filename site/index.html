@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SEMora — Aplikasi Desktop PLS-SEM, CB-SEM, dan Draf Bab IV</title>
+    <meta
+      name="description"
+      content="Meja kerja desktop offline-first untuk analisis PLS-SEM, PLSc, dan CB-SEM berbasis R (seminr, lavaan, semTools) dengan draf Bab IV yang dapat dilacak ke tabel asalnya."
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main" data-lang-id="Langsung ke isi" data-lang-en="Skip to content">
+      Langsung ke isi
+    </a>
+
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="./index.html">
+          <span class="brand-mark">SEMora</span>
+          <span class="brand-version">v0.2.1</span>
+        </a>
+        <nav class="nav-links" aria-label="Navigasi utama">
+          <a
+            class="nav-link"
+            href="./index.html"
+            aria-current="page"
+            data-lang-id="Beranda"
+            data-lang-en="Home"
+            >Beranda</a
+          >
+          <a
+            class="nav-link"
+            href="./docs.html"
+            data-lang-id="Dokumentasi"
+            data-lang-en="Docs"
+            >Dokumentasi</a
+          >
+          <a
+            class="nav-link"
+            href="https://github.com/mgs28-mh/semora"
+            target="_blank"
+            rel="noopener noreferrer"
+            >GitHub</a
+          >
+          <button
+            id="lang-toggle"
+            class="lang-btn"
+            type="button"
+            aria-label="Switch to English"
+          >
+            EN
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero section-paper">
+        <div class="wrap hero-grid">
+          <div>
+            <p
+              class="eyebrow"
+              data-lang-id="PLS-SEM · PLSc · CB-SEM · Desktop Offline (Windows)"
+              data-lang-en="PLS-SEM · PLSc · CB-SEM · Offline Desktop (Windows)"
+            >
+              PLS-SEM · PLSc · CB-SEM · Desktop Offline (Windows)
+            </p>
+            <h1
+              data-lang-id="Analisis SEM di R, langsung jadi naskah Bab IV yang bisa dilacak."
+              data-lang-en="Run SEM in R, draft a traceable Chapter IV manuscript."
+            >
+              Analisis SEM di R, langsung jadi naskah Bab IV yang bisa dilacak.
+            </h1>
+            <p
+              class="hero-lead"
+              data-lang-id="SEMora menggabungkan kanvas model visual, mesin perhitungan R (seminr, cSEM, lavaan, semTools) yang sudah dibundel, dan penyusun laporan Bab IV (DOCX APA 7, PDF, XLSX) tanpa perlu menulis skrip R secara manual."
+              data-lang-en="SEMora pairs a visual model canvas with a bundled R engine (seminr, cSEM, lavaan, semTools) and an Indonesian/English Chapter IV generator (APA 7 DOCX, PDF, XLSX) with zero manual scripting."
+            >
+              SEMora menggabungkan kanvas model visual, mesin perhitungan R
+              (<code>seminr</code>, <code>cSEM</code>, <code>lavaan</code>,
+              <code>semTools</code>) yang sudah dibundel, dan penyusun laporan Bab IV (DOCX APA 7,
+              PDF, XLSX) tanpa perlu menulis skrip R secara manual.
+            </p>
+            <div class="cta-row">
+              <a
+                class="btn btn-primary"
+                href="./docs.html"
+                data-lang-id="Baca Dokumentasi"
+                data-lang-en="Read Documentation"
+                >Baca Dokumentasi</a
+              >
+              <a
+                class="btn btn-secondary"
+                href="https://github.com/mgs28-mh/semora/releases"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-lang-id="Lihat Rilis di GitHub"
+                data-lang-en="View Releases on GitHub"
+                >Lihat Rilis di GitHub</a
+              >
+            </div>
+            <p
+              class="hero-meta"
+              data-lang-id="Berjalan lokal tanpa internet · Python + R 4.4.3 terbundel · File proyek .semproj · Dapat diverifikasi dengan skrip R"
+              data-lang-en="Runs offline locally · Python + R 4.4.3 bundled · .semproj project files · Reproducible R script export"
+            >
+              Berjalan lokal tanpa internet · Python + R 4.4.3 terbundel · File proyek
+              <code>.semproj</code> · Dapat diverifikasi dengan skrip R
+            </p>
+          </div>
+
+          <aside class="manuscript-sheet" aria-label="Pratinjau naskah Bab IV interaktif">
+            <div class="sheet-header">
+              <span
+                class="sheet-label"
+                data-lang-id="Pratinjau Bab IV · Klik angka untuk melacak"
+                data-lang-en="Chapter IV Preview · Click a number to trace"
+                >Pratinjau Bab IV · Klik angka untuk melacak</span
+              >
+              <span>Hair et al. (2022)</span>
+            </div>
+            <p class="sheet-prose">
+              <span
+                data-lang-id="Evaluasi model pengukuran menunjukkan validitas konvergen konstruk COMP memenuhi kriteria (AVE ="
+                data-lang-en="Measurement evaluation indicates adequate convergent validity for COMP (AVE ="
+                >Evaluasi model pengukuran menunjukkan validitas konvergen konstruk COMP memenuhi
+                kriteria (AVE =</span
+              >
+              <button class="trace-num" type="button" data-trace="ave" aria-pressed="false">
+                0,684</button
+              ><span
+                data-lang-id="), serta validitas diskriminan terhadap LIKE terjaga (HTMT ="
+                data-lang-en="), and discriminant validity with LIKE is established (HTMT ="
+                >), serta validitas diskriminan terhadap LIKE terjaga (HTMT =</span
+              >
+              <button class="trace-num" type="button" data-trace="htmt" aria-pressed="false">
+                0,712</button
+              ><span
+                data-lang-id="). Pada uji struktural, pengaruh COMP terhadap CUSA terbukti positif dan signifikan (β ="
+                data-lang-en="). In the structural model, COMP has a positive significant effect on CUSA (β ="
+                >). Pada uji struktural, pengaruh COMP terhadap CUSA terbukti positif dan
+                signifikan (β =</span
+              >
+              <button class="trace-num" type="button" data-trace="beta" aria-pressed="true">
+                0,146</button
+              >).
+            </p>
+            <div class="trace-panel" role="status" aria-live="polite">
+              <p class="trace-title" id="trace-title">Koefisien Jalur: COMP → CUSA</p>
+              <p class="trace-detail" id="trace-detail">
+                pls.bootstrap · paths[COMP -&gt; CUSA, beta] = 0.146, t = 2.521, p = 0.012
+              </p>
+              <span class="badge badge-pass" id="trace-badge">✓ Signifikan (α = 0,05)</span>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="wrap">
+          <div class="section-head">
+            <h2
+              data-lang-id="Satu meja kerja untuk dua pendekatan SEM"
+              data-lang-en="One workbench for both SEM traditions"
+            >
+              Satu meja kerja untuk dua pendekatan SEM
+            </h2>
+            <p
+              data-lang-id="Pilih PLS-SEM/PLSc untuk pemodelan prediksi dan konstruk formatif, atau CB-SEM (lavaan) untuk pengujian teori berbasis kovarians."
+              data-lang-en="Use PLS-SEM/PLSc for prediction and formative constructs, or CB-SEM (lavaan) for covariance-based theory testing."
+            >
+              Pilih PLS-SEM/PLSc untuk pemodelan prediksi dan konstruk formatif, atau CB-SEM
+              (<code>lavaan</code>) untuk pengujian teori berbasis kovarians.
+            </p>
+          </div>
+
+          <div class="cap-grid">
+            <div class="cap-col">
+              <h3>PLS-SEM &amp; PLSc</h3>
+              <p class="cap-sub">seminr · cSEM</p>
+              <ul class="cap-list">
+                <li
+                  data-lang-id="PLS Algorithm, Bootstrapping (Percentile &amp; BCa), serta PLSc"
+                  data-lang-en="PLS Algorithm, Bootstrapping (Percentile &amp; BCa), and PLSc"
+                >
+                  PLS Algorithm, Bootstrapping (Percentile &amp; BCa), serta PLSc
+                </li>
+                <li
+                  data-lang-id="PLSpredict (10-fold × 10 rep, Q²predict, RMSE/MAE vs LM)"
+                  data-lang-en="PLSpredict (10-fold × 10 rep, Q²predict, RMSE/MAE vs LM)"
+                >
+                  PLSpredict (10-fold × 10 rep, Q²predict, RMSE/MAE vs LM)
+                </li>
+                <li
+                  data-lang-id="Redundancy analysis formatif, MGA (MICOM), dan CVPAT"
+                  data-lang-en="Formative redundancy analysis, MGA (MICOM), and CVPAT"
+                >
+                  Redundancy analysis formatif, MGA (MICOM), dan CVPAT
+                </li>
+                <li
+                  data-lang-id="Simulasi hapus indikator (what-if) &amp; kalkulator ukuran sampel"
+                  data-lang-en="Indicator-drop what-if simulation &amp; sample size calculator"
+                >
+                  Simulasi hapus indikator (what-if) &amp; kalkulator ukuran sampel
+                </li>
+              </ul>
+            </div>
+
+            <div class="cap-col">
+              <h3>CB-SEM</h3>
+              <p class="cap-sub">lavaan · semTools</p>
+              <ul class="cap-list">
+                <li
+                  data-lang-id="Estimator ML, MLR (SE Huber-White &amp; fit robust), dan WLSMV ordinal"
+                  data-lang-en="ML, MLR (Huber-White SE &amp; robust fit), and ordinal WLSMV"
+                >
+                  Estimator ML, MLR (SE Huber-White &amp; fit robust), dan WLSMV ordinal
+                </li>
+                <li
+                  data-lang-id="FIML untuk data kosong dan Bollen-Stine bootstrap p-value"
+                  data-lang-en="FIML for missing data and Bollen-Stine bootstrap p-value"
+                >
+                  FIML untuk data kosong dan Bollen-Stine bootstrap p-value
+                </li>
+                <li
+                  data-lang-id="Konstruk orde dua, kovarians error (MI), dan impor sintaks lavaan"
+                  data-lang-en="Second-order CFA, error covariances (MI), and lavaan syntax import"
+                >
+                  Konstruk orde dua, kovarians error (MI), dan impor sintaks lavaan
+                </li>
+                <li
+                  data-lang-id="Invarians multi-grup (Configural–Scalar + parsial), moderasi indProd, dan LRT"
+                  data-lang-en="Multi-group invariance (Configural–Scalar + partial), indProd moderation, and LRT"
+                >
+                  Invarians multi-grup (Configural–Scalar + parsial), moderasi indProd, dan LRT
+                </li>
+              </ul>
+            </div>
+
+            <div class="cap-col">
+              <h3 data-lang-id="Naskah, Ekspor &amp; Tim" data-lang-en="Manuscript, Exports &amp; Team">
+                Naskah, Ekspor &amp; Tim
+              </h3>
+              <p class="cap-sub">DOCX · PDF · XLSX · R</p>
+              <ul class="cap-list">
+                <li
+                  data-lang-id="Draf Bab IV otomatis (Indonesia/Inggris) dengan pelacakan asal angka"
+                  data-lang-en="Automated Chapter IV draft (ID/EN) with number provenance"
+                >
+                  Draf Bab IV otomatis (Indonesia/Inggris) dengan pelacakan asal angka
+                </li>
+                <li
+                  data-lang-id="Ekspor DOCX berformat APA 7, PDF, XLSX, serta gambar diagram"
+                  data-lang-en="APA 7 DOCX, PDF, XLSX workbook, and diagram image exports"
+                >
+                  Ekspor DOCX berformat APA 7, PDF, XLSX, serta gambar diagram
+                </li>
+                <li
+                  data-lang-id="Kode R siap-baca (seminr / sintaks lavaan) dan ringkasan setting/seed"
+                  data-lang-en="Read-only R script (seminr / lavaan syntax) with settings &amp; seed log"
+                >
+                  Kode R siap-baca (seminr / sintaks lavaan) dan ringkasan setting/seed
+                </li>
+                <li
+                  data-lang-id="Profil tim (ZIP) untuk menyeragamkan ambang kriteria &amp; seed default"
+                  data-lang-en="Shareable team profile (ZIP) for shared thresholds &amp; default seed"
+                >
+                  Profil tim (ZIP) untuk menyeragamkan ambang kriteria &amp; seed default
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-paper">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 data-lang-id="Alur kerja dalam empat langkah" data-lang-en="Four-step research workflow">
+              Alur kerja dalam empat langkah
+            </h2>
+          </div>
+
+          <ol class="steps-list">
+            <li class="step-item">
+              <span class="step-num">01 / DATA</span>
+              <h3 data-lang-id="Impor &amp; Periksa Kolom" data-lang-en="Import &amp; Inspect Columns">
+                Impor &amp; Periksa Kolom
+              </h3>
+              <p
+                data-lang-id="Buka CSV, TXT, XLSX, atau SPSS (.sav). Periksa tipe indikator vs profil responden, tangani kode missing, reverse-code, dan skor gabungan."
+                data-lang-en="Open CSV, TXT, XLSX, or SPSS (.sav). Confirm indicator vs demographic roles, missing codes, reverse coding, and composite scores."
+              >
+                Buka CSV, TXT, XLSX, atau SPSS (<code>.sav</code>). Periksa tipe indikator vs
+                profil responden, tangani kode missing, reverse-code, dan skor gabungan.
+              </p>
+            </li>
+            <li class="step-item">
+              <span class="step-num">02 / MODEL</span>
+              <h3 data-lang-id="Gambar &amp; Uji Varian" data-lang-en="Draw &amp; Branch Variants">
+                Gambar &amp; Uji Varian
+              </h3>
+              <p
+                data-lang-id="Kelompokkan indikator otomatis dari awalan nama, atur reflektif/formatif/orde dua, tambah jalur atau moderasi, lalu simpan varian alternatif."
+                data-lang-en="Auto-group indicators by prefix, set reflective/formative/second-order, add paths or moderation, and compare model variants."
+              >
+                Kelompokkan indikator otomatis dari awalan nama, atur reflektif/formatif/orde dua,
+                tambah jalur atau moderasi, lalu simpan varian alternatif.
+              </p>
+            </li>
+            <li class="step-item">
+              <span class="step-num">03 / HITUNG</span>
+              <h3 data-lang-id="Estimasi Deterministik" data-lang-en="Deterministic Estimation">
+                Estimasi Deterministik
+              </h3>
+              <p
+                data-lang-id="Jalankan PLS, Bootstrapping, PLSpredict, atau CB-SEM dengan seed tercatat dan badge kriteria yang menunjuk sumber metodologi."
+                data-lang-en="Run PLS, Bootstrapping, PLSpredict, or CB-SEM with recorded seeds and criterion badges linked to their primary sources."
+              >
+                Jalankan PLS, Bootstrapping, PLSpredict, atau CB-SEM dengan seed tercatat dan badge
+                kriteria yang menunjuk sumber metodologi.
+              </p>
+            </li>
+            <li class="step-item">
+              <span class="step-num">04 / BAB IV</span>
+              <h3 data-lang-id="Sunting &amp; Ekspor" data-lang-en="Edit &amp; Export">
+                Sunting &amp; Ekspor
+              </h3>
+              <p
+                data-lang-id="Tinjau draf narasi, klik angka apa pun untuk mengecek tabel asalnya, lalu ekspor ke DOCX APA 7, PDF, atau XLSX."
+                data-lang-en="Review the generated draft, click any number to inspect its origin table, and export to APA 7 DOCX, PDF, or XLSX."
+              >
+                Tinjau draf narasi, klik angka apa pun untuk mengecek tabel asalnya, lalu ekspor ke
+                DOCX APA 7, PDF, atau XLSX.
+              </p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="wrap two-col">
+          <div>
+            <div class="section-head">
+              <h2
+                data-lang-id="Dasar metodologi dan paket R"
+                data-lang-en="Methodological grounding &amp; R packages"
+              >
+                Dasar metodologi dan paket R
+              </h2>
+              <p
+                data-lang-id="Setiap ambang evaluasi dan prosedur estimasi merujuk ke literatur yang ditampilkan langsung di aplikasi."
+                data-lang-en="Every evaluation threshold and estimation procedure cites its primary source directly inside the app."
+              >
+                Setiap ambang evaluasi dan prosedur estimasi merujuk ke literatur yang ditampilkan
+                langsung di aplikasi.
+              </p>
+            </div>
+            <ul class="ref-list">
+              <li>
+                <strong>PLS-SEM &amp; Kriteria Evaluasi:</strong> Hair et al. (2022), Shmueli et al.
+                (2019) untuk PLSpredict, Kock &amp; Hadaya (2018) untuk ukuran sampel, Zhao et al.
+                (2010) untuk klasifikasi mediasi.
+              </li>
+              <li>
+                <strong>CB-SEM &amp; Invarians:</strong> Rosseel (2012) untuk <code>lavaan</code>,
+                Hu &amp; Bentler (1999) untuk indeks fit, Hair et al. (2019), Chen, Sousa, &amp;
+                West (2005) untuk invarians orde dua.
+              </li>
+              <li>
+                <strong>Interaksi Laten CB-SEM:</strong> <code>semTools::indProd</code> dengan
+                <em>double-mean centering</em> (Lin et al., 2010) dan pembebasan kovarians residual
+                (Little, Bovaird, &amp; Widaman, 2006).
+              </li>
+            </ul>
+          </div>
+
+          <div class="honesty-box">
+            <h3
+              data-lang-id="Catatan Transparansi Verifikasi"
+              data-lang-en="Verification Transparency Note"
+            >
+              Catatan Transparansi Verifikasi
+            </h3>
+            <p
+              data-lang-id="Pada dataset acuan Corporate Reputation, 19 dari 90 tabel berstatus terverifikasi terhadap angka tercetak SmartPLS 4 (verified_smartpls), dan 71 tabel lainnya diverifikasi terhadap perilaku paket R (r_only)."
+              data-lang-en="On the Corporate Reputation reference dataset, 19 of 90 output tables are cross-checked against printed SmartPLS 4 figures (verified_smartpls), while 71 are verified against R package behavior (r_only)."
+            >
+              Pada dataset acuan Corporate Reputation, <strong>19 dari 90 tabel</strong> berstatus
+              terverifikasi terhadap angka tercetak SmartPLS 4 (<code>verified_smartpls</code>), dan
+              <strong>71 tabel lainnya</strong> diverifikasi terhadap perilaku paket R
+              (<code>r_only</code>).
+            </p>
+            <p
+              data-lang-id="SEMora tidak mengklaim menghasilkan angka yang selalu identik dengan SmartPLS pada semua dataset. Peneliti tetap bertanggung jawab membaca ulang narasi Bab IV sebelum publikasi."
+              data-lang-en="SEMora does not claim identical output to SmartPLS across arbitrary datasets. Researchers remain responsible for reviewing the Chapter IV draft before publication."
+            >
+              SEMora tidak mengklaim menghasilkan angka yang selalu identik dengan SmartPLS pada
+              semua dataset. Peneliti tetap bertanggung jawab membaca ulang narasi Bab IV sebelum
+              publikasi.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap footer-inner">
+        <span>SEMora v0.2.1 · Windows Desktop (Electron · Python · R 4.4.3)</span>
+        <span>
+          <a href="./docs.html" data-lang-id="Dokumentasi" data-lang-en="Documentation"
+            >Dokumentasi</a
+          >
+          ·
+          <a
+            href="https://github.com/mgs28-mh/semora"
+            target="_blank"
+            rel="noopener noreferrer"
+            >GitHub</a
+          >
+        </span>
+      </div>
+    </footer>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dokumentasi SEMora — Panduan Pengguna PLS-SEM &amp; CB-SEM</title>
+    <meta
+      name="description"
+      content="Panduan lengkap penggunaan SEMora: instalasi, impor data, pemodelan PLS-SEM dan CB-SEM, interpretasi hasil, ekspor Bab IV DOCX/PDF/XLSX, serta glosarium."
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#docs-main" data-lang-id="Langsung ke dokumentasi" data-lang-en="Skip to docs">
+      Langsung ke dokumentasi
+    </a>
+
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="./index.html">
+          <span class="brand-mark">SEMora</span>
+          <span class="brand-version">v0.2.1</span>
+        </a>
+        <nav class="nav-links" aria-label="Navigasi utama">
+          <a class="nav-link" href="./index.html" data-lang-id="Beranda" data-lang-en="Home"
+            >Beranda</a
+          >
+          <a
+            class="nav-link"
+            href="./docs.html"
+            aria-current="page"
+            data-lang-id="Dokumentasi"
+            data-lang-en="Docs"
+            >Dokumentasi</a
+          >
+          <a
+            class="nav-link"
+            href="https://github.com/mgs28-mh/semora"
+            target="_blank"
+            rel="noopener noreferrer"
+            >GitHub</a
+          >
+          <button
+            id="lang-toggle"
+            class="lang-btn"
+            type="button"
+            aria-label="Switch to English"
+          >
+            EN
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <div class="docs-shell">
+      <aside class="docs-sidebar" aria-label="Daftar isi dokumentasi">
+        <input
+          id="docs-search"
+          class="docs-search"
+          type="search"
+          placeholder="Cari topik atau istilah..."
+          data-placeholder-id="Cari topik atau istilah..."
+          data-placeholder-en="Filter topics or terms..."
+          aria-label="Cari dokumentasi"
+        />
+        <ul class="docs-nav">
+          <li>
+            <a href="#instalasi" data-lang-id="1. Memasang &amp; Memperbarui" data-lang-en="1. Install &amp; Update"
+              >1. Memasang &amp; Memperbarui</a
+            >
+          </li>
+          <li>
+            <a href="#data" data-lang-id="2. Data &amp; Periksa Kolom" data-lang-en="2. Data &amp; Column Roles"
+              >2. Data &amp; Periksa Kolom</a
+            >
+          </li>
+          <li>
+            <a href="#model" data-lang-id="3. Kanvas Model &amp; Varian" data-lang-en="3. Model Canvas &amp; Variants"
+              >3. Kanvas Model &amp; Varian</a
+            >
+          </li>
+          <li>
+            <a href="#pls" data-lang-id="4. Analisis PLS-SEM &amp; PLSc" data-lang-en="4. PLS-SEM &amp; PLSc"
+              >4. Analisis PLS-SEM &amp; PLSc</a
+            >
+          </li>
+          <li>
+            <a href="#cbsem" data-lang-id="5. CB-SEM (lavaan)" data-lang-en="5. CB-SEM (lavaan)"
+              >5. CB-SEM (lavaan)</a
+            >
+          </li>
+          <li>
+            <a href="#hasil" data-lang-id="6. Membaca Hasil &amp; Bab IV" data-lang-en="6. Results &amp; Chapter IV"
+              >6. Membaca Hasil &amp; Bab IV</a
+            >
+          </li>
+          <li>
+            <a href="#tim" data-lang-id="7. Profil Tim &amp; Masalah" data-lang-en="7. Team Profile &amp; Troubleshooting"
+              >7. Profil Tim &amp; Masalah</a
+            >
+          </li>
+          <li>
+            <a href="#glosarium" data-lang-id="8. Glosarium" data-lang-en="8. Glossary"
+              >8. Glosarium</a
+            >
+          </li>
+        </ul>
+      </aside>
+
+      <main id="docs-main" class="docs-content">
+        <h1 data-lang-id="Panduan Pengguna SEMora" data-lang-en="SEMora User Documentation">
+          Panduan Pengguna SEMora
+        </h1>
+        <p
+          data-lang-id="Dokumentasi resmi untuk peneliti dan mahasiswa yang menggunakan SEMora (v0.2.1) pada Windows."
+          data-lang-en="User guide for researchers running PLS-SEM and CB-SEM analyses in SEMora (v0.2.1) on Windows."
+        >
+          Dokumentasi resmi untuk peneliti dan mahasiswa yang menggunakan SEMora (v0.2.1) pada
+          Windows.
+        </p>
+
+        <section class="docs-section" id="instalasi">
+          <h2>1. Memasang &amp; Memperbarui</h2>
+          <ol>
+            <li>
+              Jalankan <code>SEMora-Setup-&lt;versi&gt;.exe</code>. Pemasangan bersifat per pengguna
+              (tanpa hak administrator) dan tidak memerlukan instalasi R atau Python terpisah.
+            </li>
+            <li>
+              Jika Windows menampilkan <strong>SmartScreen</strong> ("Windows protected your PC")
+              karena installer belum bertanda tangan digital, pilih
+              <strong>More info &rarr; Run anyway</strong>. Pastikan installer berasal dari halaman
+              rilis resmi atau folder bersama tim.
+            </li>
+            <li>
+              Untuk pembaruan tim, isi <strong>Folder pembaruan</strong> di
+              <strong>File &gt; Profil tim</strong>. Saat versi baru tersedia, SEMora memeriksa
+              checksum SHA-256 dan menanyakan pekerjaan yang belum disimpan sebelum membuka
+              installer.
+            </li>
+            <li>File proyek <code>.semproj</code> dapat dibuka langsung dengan klik ganda.</li>
+          </ol>
+          <div class="callout callout-warn">
+            <strong>Penting untuk proyek lama (0.1.0 / build 0.2.0 awal):</strong> hasil perhitungan
+            lama yang ditandai <em>usang</em> wajib dihitung ulang di versi 0.2.1 sebelum dipakai di
+            laporan Bab IV.
+          </div>
+        </section>
+
+        <section class="docs-section" id="data">
+          <h2>2. Data &amp; Periksa Kolom</h2>
+          <ul>
+            <li>
+              <strong>Format didukung:</strong> CSV, TXT, XLSX, dan SPSS (<code>.sav</code>,
+              termasuk label nilai). Untuk Excel, pilih <em>Sheet</em> dan <em>Baris header</em>.
+            </li>
+            <li>
+              <strong>Periksa kolom:</strong> setelah impor muncul pratinjau 5 baris pertama beserta
+              usulan tipe dan peran (<em>Indikator</em>, <em>Profil responden</em>,
+              <em>Kelompok</em>, atau <em>Abaikan</em>). Bila dialog ini dilewati, kolom ID, email,
+              nama, dan teks bebas otomatis dikecualikan dari tabel gambaran responden.
+            </li>
+            <li>
+              <strong>Kode missing &amp; transformasi:</strong> isi kode kosong khusus (misalnya
+              <code>-99</code>) lalu klik <strong>Baca ulang</strong>. Tersedia juga
+              <em>Reverse code</em> dan <em>Skor gabungan</em> (rata-rata/jumlah) yang dapat
+              dibatalkan kapan saja.
+            </li>
+            <li>
+              <strong>Statistik deskriptif:</strong> menampilkan mean, median, SD, skewness, excess
+              kurtosis (tipe G1/G2 SPSS/Excel), uji normalitas Cramér-von Mises &amp; Shapiro-Wilk,
+              Mardia multivariat, dan deteksi outlier Mahalanobis D² (<em>p</em> &lt; 0,001).
+            </li>
+          </ul>
+        </section>
+
+        <section class="docs-section" id="model">
+          <h2>3. Kanvas Model &amp; Varian</h2>
+          <ul>
+            <li>
+              <strong>Kelompokkan otomatis:</strong> membuat konstruk dari awalan nama indikator
+              (mis. <code>comp_1</code>, <code>comp_2</code> &rarr; <code>COMP</code>), atau seret
+              indikator langsung dari panel kiri.
+            </li>
+            <li>
+              <strong>Jenis pengukuran:</strong> Reflektif, Formatif, atau Satu indikator (serta
+              konstruk orde dua lewat menu panel Model).
+            </li>
+            <li>
+              <strong>Hipotesis:</strong> buat otomatis dari jalur dan moderasi yang digambar, atur
+              arah positif/negatif, atau tambah hipotesis mediasi.
+            </li>
+            <li>
+              <strong>Varian model:</strong> gunakan <strong>Duplikat varian</strong> untuk mencoba
+              model pembanding (mis. menghapus satu jalur atau versi CB-SEM vs PLS-SEM) dalam satu
+              file <code>.semproj</code> yang sama.
+            </li>
+          </ul>
+        </section>
+
+        <section class="docs-section" id="pls">
+          <h2>4. Analisis PLS-SEM &amp; PLSc</h2>
+          <p>
+            Missing value pada PLS ditangani dengan <em>mean replacement</em> (sama dengan default
+            SmartPLS). Jumlah sel yang diganti dicatat di panel <strong>Perhitungan ini</strong>.
+          </p>
+          <div class="table-wrap">
+            <table class="docs-table">
+              <thead>
+                <tr>
+                  <th>Analisis</th>
+                  <th>Kegunaan</th>
+                  <th>Catatan Utama</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>PLS Algorithm</strong></td>
+                  <td>Loading, weight, β, R², f², α, ρ<sub>A</sub>, ρ<sub>c</sub>, AVE, HTMT, VIF, SRMR</td>
+                  <td>Selalu dijalankan pertama sebelum analisis lanjutan</td>
+                </tr>
+                <tr>
+                  <td><strong>Bootstrapping</strong></td>
+                  <td>Signifikansi (<em>t</em>, <em>p</em>, interval kepercayaan)</td>
+                  <td>Default 5000 subsample, seed 1234, dua sisi, α = 0,05 (Percentile / BCa)</td>
+                </tr>
+                <tr>
+                  <td><strong>PLSpredict</strong></td>
+                  <td>Daya prediksi out-of-sample (Q²<sub>predict</sub>, RMSE, MAE)</td>
+                  <td>10 fold &times; 10 repetisi, dibandingkan benchmark LM</td>
+                </tr>
+                <tr>
+                  <td><strong>PLSc / Bootstrapping</strong></td>
+                  <td>Consistent PLS untuk konstruk reflektif</td>
+                  <td>Mengoreksi bias atenuasi korelasi konstruk reflektif</td>
+                </tr>
+                <tr>
+                  <td><strong>MGA (MICOM)</strong></td>
+                  <td>Perbandingan jalur antar kelompok</td>
+                  <td>Pilih variabel grup &amp; kelompok yang dibandingkan</td>
+                </tr>
+                <tr>
+                  <td><strong>Redundancy analysis</strong></td>
+                  <td>Validitas konvergen konstruk formatif</td>
+                  <td>Pilih konstruk formatif dan item globalnya</td>
+                </tr>
+                <tr>
+                  <td><strong>CVPAT</strong></td>
+                  <td>Membandingkan daya prediksi dua model</td>
+                  <td>Membutuhkan minimal dua varian model</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Semua perhitungan dengan <em>seed</em> yang sama bersifat deterministik (teruji identik
+            lintas 1–3 core CPU).
+          </p>
+        </section>
+
+        <section class="docs-section" id="cbsem">
+          <h2>5. CB-SEM (<code>lavaan</code>)</h2>
+          <ul>
+            <li>
+              <strong>Estimator:</strong> <code>ML</code> (default data kontinu normal),
+              <code>MLR</code> (SE Huber-White &amp; CFI/TLI/RMSEA robust untuk data tak normal), dan
+              <code>WLSMV</code> (item ordinal / polikorik lewat <code>lavCor</code>; konstruk
+              satu-indikator otomatis tetap kontinu dengan peringatan
+              <code>CB_SINGLE_ITEM_CONTINUOUS</code>).
+            </li>
+            <li>
+              <strong>Data kosong &amp; Bollen-Stine:</strong> <code>FIML</code> aktif otomatis bila
+              ada missing value. Bollen-Stine bootstrap <em>p</em>-value tersedia untuk
+              <code>ML</code> pada data lengkap.
+            </li>
+            <li>
+              <strong>Moderasi laten:</strong> memakai <code>semTools::indProd</code> dengan
+              <em>double-mean centering</em> (atau <em>residual centering</em> pada mode orthogonal)
+              serta kovarians residual antar-produk indikator (termasuk konstruk satu indikator).
+            </li>
+            <li>
+              <strong>Invarians multi-grup &amp; LRT:</strong> menguji Configural &rarr; Metric
+              &rarr; Scalar (mendukung invarians parsial dan konstruk orde dua), serta
+              <code>cb.compare</code> (<code>lavTestLRT</code>) untuk dua varian model bersarang.
+            </li>
+            <li>
+              <strong>Kovarians error &amp; sintaks lavaan:</strong> dapat ditambah dari tabel
+              Modification Indices (MI) atau dengan menempel sintaks <code>lavaan</code>.
+            </li>
+          </ul>
+        </section>
+
+        <section class="docs-section" id="hasil">
+          <h2>6. Membaca Hasil, Pelacakan Angka &amp; Ekspor Bab IV</h2>
+          <ul>
+            <li>
+              <strong>Ringkasan &amp; Rekomendasi:</strong> menampilkan putusan model, kartu skor,
+              simulasi hapus indikator dengan loading &lt; 0,708, cross-loading HTMT tertinggi, dan
+              kecukupan sampel (Kock &amp; Hadaya, 2018).
+            </li>
+            <li>
+              <strong>Status verifikasi tabel:</strong> tiap tabel diberi penanda
+              <code>verified_smartpls</code> (cocok angka tercetak SmartPLS 4 pada data acuan) atau
+              <code>r_only</code> (dihitung oleh paket R standar tanpa pembanding tercetak).
+            </li>
+            <li>
+              <strong>Bab IV Interaktif:</strong> klik angka bergaris bawah di naskah untuk melihat
+              panel <strong>Asal angka</strong> dan melompat langsung ke sel tabelnya. Suntingan
+              manual tidak akan tertimpa diam-diam.
+            </li>
+            <li>
+              <strong>Ekspor:</strong> DOCX berstandar APA 7, PDF, XLSX seluruh tabel, gambar
+              diagram, dan skrip R siap-baca (<code>seminr</code> / <code>lavaan</code>).
+            </li>
+          </ul>
+        </section>
+
+        <section class="docs-section" id="tim">
+          <h2>7. Profil Tim, Autosave &amp; Pemecahan Masalah</h2>
+          <ul>
+            <li>
+              <strong>Profil tim:</strong> atur ambang evaluasi, seed default, folder pembaruan, dan
+              batas waktu job di <strong>File &gt; Profil tim</strong>, lalu ekspor/impor sebagai
+              ZIP.
+            </li>
+            <li>
+              <strong>Autosave &amp; folder bersama:</strong> autosave berjalan tiap 2 menit dan
+              sebelum/sesudah perhitungan. Untuk folder NAS/SMB bersama, tersedia deteksi file
+              kunci. Folder sinkronisasi cloud (Google Drive/OneDrive) tidak dianjurkan untuk
+              bekerja bersamaan.
+            </li>
+            <li>
+              <strong>Paket diagnostik:</strong> jika ada kendala, gunakan
+              <strong>Help &gt; Paket diagnostik</strong> untuk membuat ZIP berisi log
+              (<code>%APPDATA%\SEMora\logs</code>) dan info versi tanpa menyertakan data responden
+              secara default.
+            </li>
+          </ul>
+        </section>
+
+        <section class="docs-section" id="glosarium">
+          <h2>8. Glosarium Singkat</h2>
+          <div class="table-wrap">
+            <table class="docs-table">
+              <thead>
+                <tr>
+                  <th>Istilah</th>
+                  <th>Arti Singkat</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Outer loading</strong></td>
+                  <td>Korelasi indikator reflektif dengan konstruknya (acuan PLS &ge; 0,708; CB &ge; 0,50)</td>
+                </tr>
+                <tr>
+                  <td><strong>AVE</strong></td>
+                  <td>Average Variance Extracted, validitas konvergen (acuan &ge; 0,50)</td>
+                </tr>
+                <tr>
+                  <td><strong>HTMT</strong></td>
+                  <td>Heterotrait-Monotrait ratio, validitas diskriminan (acuan &lt; 0,85 atau &lt; 0,90)</td>
+                </tr>
+                <tr>
+                  <td><strong>VIF</strong></td>
+                  <td>Variance Inflation Factor, kolinearitas (idealnya &lt; 3)</td>
+                </tr>
+                <tr>
+                  <td><strong>Q²<sub>predict</sub></strong></td>
+                  <td>Daya prediksi out-of-sample pada PLSpredict (&gt; 0 berarti lebih baik dari rata-rata)</td>
+                </tr>
+                <tr>
+                  <td><strong>CFI / TLI / RMSEA</strong></td>
+                  <td>Indeks fit CB-SEM (CFI/TLI &ge; 0,90–0,95; RMSEA &le; 0,06–0,08)</td>
+                </tr>
+                <tr>
+                  <td><strong>FIML</strong></td>
+                  <td>Full Information Maximum Likelihood untuk menangani missing value pada CB-SEM</td>
+                </tr>
+                <tr>
+                  <td><strong>MI</strong></td>
+                  <td>Modification Index, perkiraan penurunan &chi;² bila satu parameter dibebaskan</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <footer class="footer">
+      <div class="wrap footer-inner">
+        <span>SEMora v0.2.1 · Dokumentasi Pengguna</span>
+        <span>
+          <a href="./index.html" data-lang-id="Beranda" data-lang-en="Home">Beranda</a>
+          ·
+          <a
+            href="https://github.com/mgs28-mh/semora"
+            target="_blank"
+            rel="noopener noreferrer"
+            >GitHub</a
+          >
+        </span>
+      </div>
+    </footer>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
