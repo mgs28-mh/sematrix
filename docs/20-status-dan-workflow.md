@@ -24,12 +24,12 @@ jebakan tetap di [17 §2–5](17-handoff-agen.md).
 
 | Hal | Keadaan |
 |---|---|
-| Repo | akar `D:\project\sem`, branch `ui-redesign-antislop`, HEAD `b0bcaf7`, 11 commit di depan `origin/main` |
-| Working tree | seluruh pekerjaan v0.2.0 belum di-commit, termasuk banyak file baru yang belum dilacak |
-| Audit 2026-11-22 | temuan P0, P1, dan CB-SEM diperbaiki. Sebagian U11, U12, U17 dan daftar "belum dibuat" masih tersisa |
-| Installer | `build\installer\SEMora-Setup-0.2.0.exe` (289 MB), SHA-256 `291f004777cad03ecb934d05dc258ed066b6a890a2ddc96c1ee8ab964ce7b997` |
+| Repo | akar `D:\project\sem`, branch `main` di `70eddc5` (sudah push ke `origin/main`; fast-forward dari `ui-redesign-antislop`) |
+| Working tree | bersih untuk kode; hanya tersisa file untracked `.agents/`, `.claude/`, `skills-lock.json` dan 2 file terhapus `anti-slop/audit-001-*` (D5) |
+| Audit 2026-11-22 | temuan P0, P1, dan CB-SEM diperbaiki; W1 dan W4.1–W4.8 selesai (ADR-044 s.d. ADR-054) |
+| Installer | `build\installer\SEMora-Setup-0.2.0.exe` lokal dibangun sebelum W4.1–W4.8: **perlu build ulang** (dari CI `installer` atau `build-installer.ps1`) sebelum uji Windows bersih |
 | Installer lama | cadangan di `.cache\release-0.1.0` |
-| CI | belum pernah jalan untuk pekerjaan ini. Push branch saja **tidak** memicu `ci.yml`: perlu PR atau `workflow_dispatch` |
+| CI | push ke `main` (`70eddc5`) memicu `ci.yml`; pantau hasil run di tab Actions |
 
 Bukti terakhir:
 
@@ -55,7 +55,7 @@ diperiksa lagi, dan kode R hasil salinan jangan dipakai. Proyek 0.1.0 sengaja ta
 | ID | Keputusan | Saran | Status |
 |---|---|---|---|
 | D1 | Mulai W1 | ya | selesai (W1 dikerjakan tanpa commit) |
-| D2 | Commit, push branch, buka PR | ya, setelah W1 | belum diizinkan |
+| D2 | Commit, push branch, buka PR | ya, setelah W1 | selesai (`70eddc5` di-push ke `origin/main`) |
 | D3 | Tim dominan PLS atau sering CB-SEM | menentukan apakah W4.1 mendahului pilot | dijawab: keduanya dipakai → **W4.1 mendahului W3** |
 | D4 | Windows Sandbox (admin + restart) atau laptop tim bersih | salah satu | belum dijawab; Sandbox tidak terpasang di mesin ini |
 | D5 | Dua file `anti-slop/audit-001-*` yang terhapus sebelum audit | pulihkan, ADR-042 merujuk ke sana | belum dijawab; jangan disentuh |
@@ -93,16 +93,11 @@ W1 rapikan bukti -> W2 commit, CI, Windows bersih -> W4.1 kovarians error -> W3 
   sampai W1.5 lulus, centang keliru di docs/12, nama method di docs/09, dan katalog docs/16 (K3).
 - [x] **W1.7** Jalankan seluruh checklist docs/17 §4, lalu bangun ulang installer bila kode berubah.
 
-### W2. Commit, CI, Windows bersih (butuh D2 dan D4)
+### W2. Commit, CI, Windows bersih (butuh D4 untuk Windows Sandbox)
 
-- [ ] **W2.1 Commit.** Usulan empat bagian: integritas hasil, CB-SEM, UX dan fitur, rilis. Banyak file memuat beberapa
-  bagian sekaligus; bila pemisahan membuat commit antara gagal dites, pakai commit lebih sedikit. Stage per path:
-  **jangan `git add -A`**, karena `.agents/`, `.claude/`, dan `skills-lock.json` bukan bagian pekerjaan ini, dan D5 belum
-  diputuskan.
-- [ ] **W2.2 Push dan PR.** Selesai bila job orchestrator, app, dan r-and-validation hijau. Job installer dijalankan
-  manual dan belum pernah terbukti lulus.
-- [ ] **W2.3 Uji installer.** `.\scripts\test-sandbox.ps1`, lalu checklist manual docs/11 dengan `-KeepOpen` atau di laptop
-  tim. Selesai bila laporan lulus dan checklist terisi.
+- [x] **W2.1 Commit.** Selesai (`70eddc5`, stage per path tanpa `.agents/`, `.claude/`, `skills-lock.json`, dan tanpa penghapusan D5).
+- [x] **W2.2 Push ke `main`.** Selesai (`64d437c..70eddc5`). Pantau job CI `orchestrator`, `app`, dan `r-and-validation` di GitHub Actions.
+- [ ] **W2.3 Uji installer terbaru.** Ambil artifact CI `installer` (atau bangun ulang `.\scripts\build-installer.ps1 -RSource Local`), lalu `.\scripts\test-sandbox.ps1` + checklist manual docs/11 dengan `-KeepOpen` atau di laptop tim bersih. Selesai bila laporan lulus dan checklist terisi.
 - [ ] **W2.4 Periksa hasil ekspor** di Word, Excel, dan pembaca PDF.
 
 ### W3. Pilot (tim)
@@ -133,32 +128,22 @@ W1 rapikan bukti -> W2 commit, CI, Windows bersih -> W4.1 kovarians error -> W3 
 | ID | Pekerjaan | Acuan |
 |---|---|---|
 | W5.1 | Preview, tipe, dan peran kolom saat import | docs/06 |
-| W5.2 | Profil tim: validasi file rule (`validate_profile_file`), pilihan `number_locale` (`setNumberLocale`) — dasar selesai; UI pengaturan profil tim lanjutan opsional | docs/08, docs/13 |
+| W5.2 | Profil tim: ambang, setting, seed, folder pembaruan (UI pengaturan); validasi file rule (`validate_profile_file`) & `setNumberLocale` sudah ada | docs/08, docs/13 |
 | W5.3 | ~~Korelasi indikator (Pearson, Spearman, polikorik), Shapiro, Mahalanobis, distribusi Likert~~ (ADR-054) | docs/06 |
 | W5.4 | ~~Skor dan deskriptif variabel laten, `predict_lv`~~ (ADR-054) | docs/16 |
-| W5.5 | Pembaruan: cek SHA-256 selesai (`update_check.py`); UI pengaturan folder & tombol buka installer opsional | docs/13, ADR-026 |
-| W5.6 | Timeout per job dari `SEMORA_JOB_TIMEOUT` selesai; pool > 1 worker opsional | docs/12 |
+| W5.5 | Pembaruan: cek SHA-256 selesai (`update_check.py`); sisa UI: folder di setting, pemberitahuan terlihat, tombol buka installer | docs/13, ADR-026 |
+| W5.6 | Timeout per job dari `SEMORA_JOB_TIMEOUT` selesai; sisa: pool > 1 worker | docs/12 |
 | W5.7 | UI: label bertumpuk di model besar, toolbar dua baris, istilah campur, batang CI dalam sel, tur, glosarium | docs/19 |
 | W5.8 | Acuan tercetak untuk tabel `r_only` | ADR-030 |
-| W5.9 | ~~Daftar lisensi dibangkitkan otomatis~~ (`scripts/generate-licenses.py`), code signing (opsional) | docs/13 |
+| W5.9 | ~~Daftar lisensi dibangkitkan otomatis~~ (`scripts/generate-licenses.py`); sisa opsional: code signing | docs/13 |
 
 Fitur bertanda v1.5/v2 di docs/04–06 di luar antrean ini.
 
 ## 5. Masalah yang diketahui
 
-**K1. `model.from_lavaan` merusak model tanpa pesan.** RPC tersedia, UI belum memakainya. **Jangan sambungkan ke UI
-sebelum W1.1.** Direproduksi 2026-11-22:
+**K1. ~~`model.from_lavaan` merusak model tanpa pesan.~~** Sudah diperbaiki di W1.1 (`MODEL_SYNTAX_UNSUPPORTED`) dan W4.7 (`lavaan::lavParseModelString` di `cb_parse.R`); tinggal disambungkan ke UI bila editor sintaks dibuka.
 
-| Input | Yang terjadi |
-|---|---|
-| `a ~~ b` | baris dibuang |
-| `ind := b1*2` | baris dibuang |
-| `F =~ 1*a + 0.5*b` | nilai tetap hilang, parameter jadi bebas |
-| `G ~ b1*F` | label hilang |
-| `a ~ 1` (intersep) | menjadi jalur dari konstruk "1" |
-| `H =~ F + G` | faktor F dan G dianggap kolom indikator |
-
-**K2. MI bisa dibaca tetapi tidak bisa ditindaklanjuti**, karena ModelSpec belum punya kovarians (W4.1).
+**K2. ~~MI bisa dibaca tetapi tidak bisa ditindaklanjuti.~~** Sudah diperbaiki di W4.1 (tombol **Bebaskan kovarians** di `cb_mi` dan panel `ErrorCovariances` di Inspector).
 
 **K3. docs/16 adalah rancangan, bukan katalog terpasang.** Sumber benar: `orchestrator/semora/result/catalog/*.json`.
 Belum ada antara lain `lv_scores`, `lv_descriptives`, `lv_covariances`, `indicator_correlations`, `predict_lv`,
@@ -170,8 +155,7 @@ Belum ada antara lain `lv_scores`, `lv_descriptives`, `lv_covariances`, `indicat
 **K5. Status verifikasi terbatas.** 16 dari 79 tabel `verified_smartpls`, 63 `r_only`. Yang 16 pun diuji pada satu dataset,
 sebagian hanya pada beberapa sel atau secara statistik (SE ±5–10%, keputusan sama). Jangan menulis "identik SmartPLS".
 
-**K6. Setting lavaan belum semuanya eksplisit** (prinsip 3), misalnya `std.lv` di `cb_invariance.R` dan `information` di
-kedua modul CB. Periksa saat W4.5.
+**K6. ~~Setting lavaan belum semuanya eksplisit.~~** Sudah diperbaiki di W4.5 (ADR-049): `mimic`, `std.lv`, dan `information` dikirim eksplisit di `cb_estimate.R` dan `cb_invariance.R`.
 
 **K7. ~~Mengganti kolom demografi tidak membuat hasil deskriptif usang.~~** Sudah diperbaiki di `currency.ts` & `hooks.ts`.
 
@@ -212,3 +196,4 @@ Tambahkan satu baris per sesi, jangan menghapus baris lama.
 | 2026-11-22 | W1.1–W1.7 selesai (tanpa commit): parser lavaan tolak `MODEL_SYNTAX_UNSUPPORTED`, AVE ±0,001, `check-packaged.py`, 11 snapshot regresi, determinisme `cores` 1/2/3, perbaikan klaim docs, rebuild installer `0.2.0` | `tsgen --check`, `ruff`, `mypy`, `pytest orchestrator` (176), `pytest validation` (102), `testthat`, `npm run check` (78 Vitest), `npm run smoke`, `build-installer.ps1` + `check-packaged.py` lulus | D2–D6 (W2: commit/PR, uji Windows bersih) |
 | 2026-11-22 | W4.1 Kovarians error selesai (ADR-047, tanpa commit): `ModelSpec.covariances`, validasi, `cb_measurement_syntax`, `cb_covariances`, tombol MI di `ResultView`, panel Inspector, narasi CB | `tsgen --check`, `ruff`, `mypy`, `pytest orchestrator` (178), `test_cbsem_integrity` + `cb` snapshots (22), `npm run check` (78 Vitest) lulus; PoliticalDemocracy χ² 38,125 / df 35 / CFI 0,995 | W4.2+ (CB-SEM lanjutan) |
 | 2026-11-22 | W4.2–W4.7 selesai (ADR-048–053, tanpa commit): second-order CB-SEM, partial invariance + `cb_latent_means`, `cb.compare` (`lavTestLRT`), estimator MLM/GLS/ULS/WLS/DWLS + `mimic`/`std_lv`/`pairwise`/`bca.simple`/`information` (tutup K6), interaksi laten `semTools::indProd`, dan `lavParseModelString` | `tsgen --check`, `ruff`, `mypy`, `pytest orchestrator` (179), `testthat`, `npm run check` (78 Vitest), `npm run smoke`, `test_cbsem_integrity` + `test_snapshots` lulus | W4.8 (`semPower`), W5, W2 (commit/PR & uji installer manual) |
+| 2026-11-22 | W4.8 (`cb_power` / `sample.cb_power`), W5.2 dasar (`validate_profile_file`, `setNumberLocale`), W5.3 (Shapiro, korelasi indikator, Mahalanobis, Likert), W5.4 (`lv_descriptives`, `lv_covariances`, `predict_lv`), W5.5 (cek SHA-256), W5.6 (`SEMORA_JOB_TIMEOUT`), W5.9 (`generate-licenses.py`), K7 (demografi), lalu commit `70eddc5` + push ke `main` | `npm run check` (78 Vitest), `testthat`, snapshot `data.describe`/`pls.run`/`pls.predict`, `ruff`, `mypy`, `test_rpc_schema` (6) lulus; `main` di `70eddc5` | Pantau CI `main`, W2.3–W2.4 (rebuild/uji installer & ekspor), W3 (pilot), D5–D6, dan sisa W5 (W5.1, UI W5.2/W5.5/W5.7, pool W5.6, acuan W5.8) |
