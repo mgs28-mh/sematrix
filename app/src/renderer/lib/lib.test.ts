@@ -8,8 +8,11 @@ import {
   alignedLayout,
   autoLayout,
   depths,
+  indicatorKey,
   indicatorPositions,
   indicatorSide,
+  nextFreePosition,
+  placedIndicators,
 } from "./layout";
 import { autoGroup, uniqueId, usedIndicators } from "./model";
 import { buildOverlay, pathKey } from "./overlay";
@@ -88,6 +91,21 @@ describe("canvas layout", () => {
     expect(top.every((p) => p.y < 200)).toBe(true);
     const right = indicatorPositions(2, { x: 300, y: 200 }, "right");
     expect(right.every((p) => p.x > 300 + CONSTRUCT_W)).toBe(true);
+  });
+
+  it("keeps a dragged indicator at its offset from the construct", () => {
+    const a = constructs[0] as ConstructSpec;
+    const layout = { A: { x: 300, y: 200 }, [indicatorKey("A", "a2")]: { x: 10, y: 150 } };
+    const auto = indicatorPositions(3, { x: 300, y: 200 }, "left");
+    const placed = placedIndicators(a, layout, paths);
+    expect(placed[0]).toEqual(auto[0]);
+    expect(placed[1]).toEqual({ x: 310, y: 350 });
+    const moved = placedIndicators(a, { ...layout, A: { x: 400, y: 100 } }, paths);
+    expect(moved[1]).toEqual({ x: 410, y: 250 });
+    // An offset is not a construct: it does not decide where a new construct goes.
+    expect(nextFreePosition({ A: { x: 300, y: 200 }, [indicatorKey("A", "a2")]: { x: 0, y: 900 } }).y).toBe(
+      200 + 72 + 90,
+    );
   });
 });
 

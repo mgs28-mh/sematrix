@@ -71,6 +71,30 @@ export function indicatorPositions(count: number, construct: Point, side: Side):
   return positions;
 }
 
+/**
+ * Layout key of an indicator the user dragged. Its value is the offset from the construct's
+ * top-left corner, so the indicator follows its construct. The NUL keeps it apart from
+ * construct ids; a key of an indicator that left the construct is simply never read.
+ */
+export const indicatorKey = (construct: string, indicator: string): string =>
+  `\u0000${construct}\u0000${indicator}`;
+
+export const isIndicatorKey = (key: string): boolean => key.startsWith("\u0000");
+
+/** Top-left of each indicator box of a construct: where the user put it, else the default spot. */
+export function placedIndicators(
+  construct: ConstructSpec,
+  layout: Record<string, Point>,
+  paths: PathSpec[],
+): Point[] {
+  const at = layout[construct.id] ?? { x: 0, y: 0 };
+  const spots = indicatorPositions(construct.indicators.length, at, indicatorSide(construct.id, paths));
+  return construct.indicators.map((indicator, i) => {
+    const offset = layout[indicatorKey(construct.id, indicator)];
+    return offset ? { x: at.x + offset.x, y: at.y + offset.y } : (spots[i] ?? at);
+  });
+}
+
 /** Space a construct needs vertically, including its indicators. */
 function slotHeight(construct: ConstructSpec, side: Side): number {
   const n = construct.indicators.length;
@@ -112,7 +136,9 @@ export function autoLayout(constructs: ConstructSpec[], paths: PathSpec[]): Reco
 
 /** A free spot for a new construct: below everything that is already placed. */
 export function nextFreePosition(layout: Record<string, Point>): Point {
-  const points = Object.values(layout);
+  const points = Object.entries(layout)
+    .filter(([key]) => !isIndicatorKey(key))
+    .map(([, point]) => point);
   if (points.length === 0) return { x: 180, y: 120 };
   return { x: 180, y: Math.max(...points.map((p) => p.y)) + CONSTRUCT_H + 90 };
 }

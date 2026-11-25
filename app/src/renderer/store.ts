@@ -26,7 +26,14 @@ import type {
   TeamProfile,
   UpdateInfo,
 } from "../shared/rpc-types";
-import { type AlignMode, type Point, alignedLayout, autoLayout, nextFreePosition } from "./lib/layout";
+import {
+  type AlignMode,
+  type Point,
+  alignedLayout,
+  autoLayout,
+  indicatorKey,
+  nextFreePosition,
+} from "./lib/layout";
 import { type ColumnRoles, indicatorNames, isIndicator } from "./lib/columns";
 import { currentResults } from "./lib/currency";
 import {
@@ -262,6 +269,8 @@ export interface State extends Draft {
   removeModeration: (id: string) => Promise<void>;
   setHypotheses: (hypotheses: HypothesisSpec[]) => Promise<void>;
   moveConstruct: (id: string, position: Point) => void;
+  /** Put an indicator box at `position` (top-left on the canvas), relative to its construct. */
+  moveIndicator: (indicator: string, position: Point) => void;
   /** Remember the current model so the next change can be undone (used before a drag). */
   checkpoint: () => void;
   undo: () => Promise<void>;
@@ -496,6 +505,12 @@ export const useStore = create<State>((set, get) => {
       } else {
         fallback ??= autoLayout(constructs, paths);
         layout[construct.id] = fallback[construct.id] ?? nextFreePosition(layout);
+      }
+      // Indicators the user moved keep their spot while they stay in this construct.
+      for (const indicator of construct.indicators) {
+        const key = indicatorKey(construct.id, indicator);
+        const offset = previous[key];
+        if (offset) layout[key] = offset;
       }
     }
     set((state) => {
@@ -851,6 +866,11 @@ export const useStore = create<State>((set, get) => {
       const moved = { ...layout };
       delete moved[id];
       if (position) moved[next] = position;
+      for (const indicator of constructs.find((construct) => construct.id === id)?.indicators ?? []) {
+        const offset = moved[indicatorKey(id, indicator)];
+        delete moved[indicatorKey(id, indicator)];
+        if (offset) moved[indicatorKey(next, indicator)] = offset;
+      }
       set({ layout: moved, selectedConstruct: next });
       await applyModel(
         constructs.map((construct) => ({
@@ -971,6 +991,15 @@ export const useStore = create<State>((set, get) => {
     },
 
     moveConstruct: (id, position) => set((state) => ({ layout: { ...state.layout, [id]: position } })),
+
+    moveIndicator: (indicator, position) =>
+      set((state) => {
+        const owner = state.constructs.find((construct) => construct.indicators.includes(indicator));
+        const at = owner && state.layout[owner.id];
+        if (!owner || !at) return {};
+        const offset = { x: position.x - at.x, y: position.y - at.y };
+        return { layout: { ...state.layout, [indicatorKey(owner.id, indicator)]: offset } };
+      }),
 
     checkpoint: () => remember(),
 

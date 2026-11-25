@@ -61,8 +61,8 @@ import {
   CONSTRUCT_W,
   INDICATOR_H,
   INDICATOR_W,
-  indicatorPositions,
-  indicatorSide,
+  isIndicatorKey,
+  placedIndicators,
 } from "../lib/layout";
 import { interactionTerm } from "../lib/model";
 import { buildOverlay, isSignificant, pathKey } from "../lib/overlay";
@@ -450,11 +450,7 @@ function Flow() {
           dropping: dropTarget === construct.id,
         } satisfies ConstructData,
       });
-      const spots = indicatorPositions(
-        construct.indicators.length,
-        position,
-        indicatorSide(construct.id, paths),
-      );
+      const spots = placedIndicators(construct, layout, paths);
       construct.indicators.forEach((indicator, i) => {
         list.push({
           id: `ind:${indicator}`,
@@ -462,7 +458,8 @@ function Flow() {
           position: spots[i] ?? position,
           width: INDICATOR_W,
           height: INDICATOR_H,
-          draggable: false,
+          // Draggable on its own; the spot is kept as an offset, so it still follows its construct.
+          draggable: true,
           selectable: false,
           deletable: false,
           data: { label: indicator } satisfies IndicatorData,
@@ -626,7 +623,12 @@ function Flow() {
       let picked: string[] | null = null;
       for (const change of changes) {
         if (change.type === "add" || change.type === "replace") continue;
-        if (change.id.startsWith("ind:")) continue;
+        if (change.id.startsWith("ind:")) {
+          if (change.type === "position" && change.position) {
+            actions.moveIndicator(change.id.slice(4), change.position);
+          }
+          continue;
+        }
         if (change.type === "position" && change.position) {
           actions.moveConstruct(change.id, change.position);
         } else if (change.type === "select") {
@@ -709,7 +711,9 @@ function Flow() {
       ? { x: pane.left + pane.width / 2, y: pane.top + pane.height / 2 }
       : { x: window.innerWidth / 2, y: window.innerHeight / 2 };
     const point = flow.screenToFlowPosition(middle);
-    const taken = Object.values(useStore.getState().layout);
+    const taken = Object.entries(useStore.getState().layout)
+      .filter(([key]) => !isIndicatorKey(key))
+      .map(([, p]) => p);
     // Do not stack new constructs exactly on top of each other.
     const shift = taken.filter((p) => Math.abs(p.x - (point.x - CONSTRUCT_W / 2)) < 30).length * 28;
     const id = await actions.addConstruct(t("canvas.new_name"), [], {
