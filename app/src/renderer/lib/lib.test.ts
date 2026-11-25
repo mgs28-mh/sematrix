@@ -174,6 +174,35 @@ describe("canvas overlay", () => {
     expect(onlyBoot.paths.get(pathKey("X", "Y"))).toEqual({ value: 0.5, p: 0.001 });
     expect(onlyBoot.r2.size).toBe(0);
   });
+
+  it("draws standardized CB-SEM estimates when there is no PLS result", () => {
+    const cb: AnalysisResult = {
+      ...base,
+      result_id: "r3",
+      kind: "cb.run",
+      tables: {
+        cb_paths: {
+          kind: "list",
+          meta,
+          columns: ["from", "to", "est", "se", "z", "p", "std_all", "ci_lo", "ci_hi"],
+          data: [["X", "Y", 0.8, 0.1, 8, 0.002, 0.6, 0.6, 1]],
+        },
+        cb_loadings: {
+          kind: "list",
+          meta,
+          columns: ["indicator", "construct", "est", "se", "z", "p", "std_all", "ci_lo", "ci_hi"],
+          data: [["y1", "Y", 1, null, null, null, 0.75, null, null]],
+        },
+        cb_r2: { kind: "list", meta, columns: ["construct", "r2"], data: [["Y", 0.36]] },
+      },
+    };
+    const overlay = buildOverlay([cb], () => true, constructs);
+    expect(overlay.source).toBe("cb.run");
+    expect(overlay.paths.get(pathKey("X", "Y"))).toEqual({ value: 0.6, p: 0.002 });
+    expect(overlay.outer.get("y1")).toBe(0.75);
+    expect(overlay.r2.get("Y")).toBe(0.36);
+    expect(buildOverlay([cb, algorithm], () => true, constructs).source).toBe("pls.run");
+  });
 });
 
 describe("model helpers", () => {

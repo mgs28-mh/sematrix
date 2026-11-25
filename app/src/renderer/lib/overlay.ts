@@ -39,6 +39,42 @@ function number(value: unknown): number | null {
 }
 
 /**
+ * CB-SEM numbers as AMOS draws its standardized estimates: lavaan's `std_all` for paths and
+ * loadings, with the p value of the unstandardized estimate, and R² from lavInspect.
+ */
+function fillCb(overlay: Overlay, cb: AnalysisResult): void {
+  overlay.source = cb.kind;
+  const paths = listTable(cb, "cb_paths");
+  if (paths) {
+    const [from, to, std, p] = ["from", "to", "std_all", "p"].map((c) => column(paths, c));
+    for (const row of paths.data) {
+      const value = number(row[std ?? -1]);
+      if (value === null) continue;
+      overlay.paths.set(pathKey(String(row[from ?? -1]), String(row[to ?? -1])), {
+        value,
+        p: number(row[p ?? -1]),
+      });
+    }
+  }
+  const loadings = listTable(cb, "cb_loadings");
+  if (loadings) {
+    const [indicator, std] = ["indicator", "std_all"].map((c) => column(loadings, c));
+    for (const row of loadings.data) {
+      const value = number(row[std ?? -1]);
+      if (value !== null) overlay.outer.set(String(row[indicator ?? -1]), value);
+    }
+  }
+  const r2 = listTable(cb, "cb_r2");
+  if (r2) {
+    const [construct, value] = ["construct", "r2"].map((c) => column(r2, c));
+    for (const row of r2.data) {
+      const cell = number(row[value ?? -1]);
+      if (cell !== null) overlay.r2.set(String(row[construct ?? -1]), cell);
+    }
+  }
+}
+
+/**
  * Overlay for the model as it is now. `matches` tells whether a result was produced from the
  * current model; results of an older model are never drawn.
  */
@@ -54,7 +90,11 @@ export function buildOverlay(
   );
   const alpha = typeof bootstrap?.settings.alpha === "number" ? bootstrap.settings.alpha : 0.05;
   const overlay: Overlay = { paths: new Map(), outer: new Map(), r2: new Map(), source: null, alpha };
-  if (!algorithm && !bootstrap) return overlay;
+  if (!algorithm && !bootstrap) {
+    const cb = current.find((result) => result.kind === "cb.run");
+    if (cb) fillCb(overlay, cb);
+    return overlay;
+  }
   overlay.source = algorithm && bootstrap ? "both" : (algorithm?.kind ?? bootstrap?.kind ?? null);
 
   const formative = new Set(constructs.filter((c) => c.mode === "formative").map((c) => c.id));
