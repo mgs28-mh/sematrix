@@ -62,7 +62,7 @@ import {
   INDICATOR_H,
   INDICATOR_W,
   isIndicatorKey,
-  placedIndicators,
+  placeIndicators,
 } from "../lib/layout";
 import { interactionTerm } from "../lib/model";
 import { buildOverlay, isSignificant, pathKey } from "../lib/overlay";
@@ -432,6 +432,7 @@ function Flow() {
 
   const nodes = useMemo(() => {
     const list: Node[] = [];
+    const placed = placeIndicators(constructs, paths, layout);
     for (const construct of constructs) {
       const position = layout[construct.id] ?? { x: 0, y: 0 };
       const r2 = overlay.r2.get(construct.id);
@@ -450,7 +451,7 @@ function Flow() {
           dropping: dropTarget === construct.id,
         } satisfies ConstructData,
       });
-      const spots = placedIndicators(construct, layout, paths);
+      const spots = placed.get(construct.id) ?? [];
       construct.indicators.forEach((indicator, i) => {
         list.push({
           id: `ind:${indicator}`,

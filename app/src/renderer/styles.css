@@ -2424,3 +2424,10 @@ table.report td.traced {
   margin: 0;
   padding-left: 18px;
 }
+
+/* A table title with a glossary meaning on hover (W5.7). */
+.report-title .has-term {
+  text-decoration: underline dotted var(--graphite);
+  text-underline-offset: 4px;
+  cursor: help;
+}

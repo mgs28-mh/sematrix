@@ -2,7 +2,7 @@
 import type { ConstructSpec, CovarianceSpec, PathSpec } from "../../shared/rpc-types";
 import { type Box, type Vec, centre, outlinePoint } from "./geometry";
 import { type LabelLine, spreadLabels } from "./labels";
-import { CONSTRUCT_H, CONSTRUCT_W, INDICATOR_H, INDICATOR_W, type Point, placedIndicators } from "./layout";
+import { CONSTRUCT_H, CONSTRUCT_W, INDICATOR_H, INDICATOR_W, type Point, placeIndicators } from "./layout";
 
 export interface DiagramBoxes {
   constructs: Map<string, Box>;
@@ -15,10 +15,11 @@ export function diagramBoxes(
   layout: Record<string, Point>,
 ): DiagramBoxes {
   const boxes: DiagramBoxes = { constructs: new Map(), indicators: new Map() };
+  const placed = placeIndicators(constructs, paths, layout);
   for (const construct of constructs) {
     const at = layout[construct.id] ?? { x: 0, y: 0 };
     boxes.constructs.set(construct.id, { ...at, width: CONSTRUCT_W, height: CONSTRUCT_H });
-    const spots = placedIndicators(construct, layout, paths);
+    const spots = placed.get(construct.id) ?? [];
     construct.indicators.forEach((indicator, i) => {
       boxes.indicators.set(indicator, { ...(spots[i] ?? at), width: INDICATOR_W, height: INDICATOR_H });
     });

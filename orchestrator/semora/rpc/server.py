@@ -42,7 +42,7 @@ from semora.jobs.rworker_client import RWorker
 from semora.model.simplis import looks_like_simplis, parse_simplis, to_simplis
 from semora.model.spec import ModelSpec
 from semora.model.syntax import parse_lavaan_via_r, to_lavaan_syntax
-from semora.model.validate import validate_pls
+from semora.model.validate import validate_cb, validate_pls
 from semora.narrative.generator import generate_narrative
 from semora.paths import rscript_path, rworker_dir
 from semora.profile import (
@@ -443,11 +443,19 @@ class Server:
         return {"dataset_id": dataset.id, **dataset.meta}
 
     def _model_validate(self, params: dict[str, Any]) -> dict[str, Any]:
-        try:
-            validate_pls(ModelSpec.from_dict(self._param(params, "model", dict)))
-        except ModelError as exc:
-            return {"valid": False, "errors": [{"code": exc.code, "message": exc.message}]}
-        return {"valid": True, "errors": []}
+        """`valid`/`errors`: the PLS rules. `cb_valid`/`cb_errors`: the CB-SEM rules, so a CFA
+        without paths or a model with error covariances is not flagged as broken (K8)."""
+        spec = ModelSpec.from_dict(self._param(params, "model", dict))
+
+        def check(rules: Callable[[ModelSpec], object]) -> list[dict[str, str]]:
+            try:
+                rules(spec)
+            except ModelError as exc:
+                return [{"code": exc.code, "message": exc.message}]
+            return []
+
+        pls, cb = check(validate_pls), check(validate_cb)
+        return {"valid": not pls, "errors": pls, "cb_valid": not cb, "cb_errors": cb}
 
     def _pls_run(self, params: dict[str, Any]) -> dict[str, str]:
         def make(dataset: Dataset, spec: ModelSpec, settings: dict[str, Any]) -> JobFn:

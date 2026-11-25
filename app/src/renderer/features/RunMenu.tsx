@@ -22,6 +22,7 @@ import {
 import { useStore } from "../store";
 import { ANALYSES, type Field, blocker } from "./run/analyses";
 import { type Groups, GroupPicker } from "./run/GroupPicker";
+import { blockingIssue } from "../lib/validity";
 
 const DEFAULTS = {
   weighting: "path" as "path" | "factor",
@@ -122,6 +123,7 @@ export function RunMenu({ prominent = true }: { prominent?: boolean }) {
     constructs,
     moderations,
     valid: validation?.valid === true,
+    cbValid: (validation?.cb_valid ?? validation?.valid) === true,
     variantCount: variants.length,
   };
   const fields = ANALYSES.find((a) => a.kind === kind)?.fields ?? [];
@@ -157,7 +159,7 @@ export function RunMenu({ prominent = true }: { prominent?: boolean }) {
     !ordinal && items.length > 0 && items.every((name) => columnRoles[name]?.kind === "ordinal");
 
   const blockKey = blocker(kind, context);
-  const issue = validation?.errors[0];
+  const issue = blockingIssue(validation, kind.startsWith("cb."));
   const blockText = blockKey
     ? blockKey === "run.need_model" && issue
       ? t(`errors.${issue.code}`, { defaultValue: issue.message })

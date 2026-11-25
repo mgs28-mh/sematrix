@@ -747,3 +747,21 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
   5. Laten tanpa indikator yang semua panahnya ke laten dibaca sebagai konstruk orde dua. SIMPLIS tidak membedakan dimensi
      dari akibat, jadi jalur dari konstruk orde dua digambar di kanvas.
 - **Tes:** `orchestrator/tests/test_simplis.py`, `validation/test_cbsem_lisrel.py::test_simplis_input_gives_the_reference_model`.
+
+## ADR-059: Validasi per paradigma, tata letak indikator, skor laten, tooltip glosarium (Accepted, 2026-11-25)
+- **Keputusan:**
+  1. **K8.** `model.validate` mengembalikan `cb_valid`/`cb_errors` (aturan `validate_cb`) di samping `valid`/`errors` (PLS).
+     `lib/validity.ts` membacanya: CFA tanpa jalur atau model berkovarians tidak lagi bertanda "!", Inspector menulis "Siap
+     dihitung dengan CB-SEM", dan `blocker()` memakai aturan CB untuk `cb.*`.
+  2. **K9.** `placeIndicators()` (`lib/layout.ts`) menaruh indikator di sisi yang disarankan panah, kecuali sisi itu sudah
+     ditempati konstruk atau indikator lain; lalu sisi bebas berikutnya (termasuk bawah). Kanvas, ekspor gambar, dan posisi
+     label memakai fungsi yang sama. Indikator yang digeser tetap pada offset-nya.
+  3. **K17.** `hasWrongNumbers()` menandai usang `pls.predict` dan `data.describe` dengan `numbers_revision` < 1.
+  4. **W5.4.** `pls.run` punya tabel matrix `lv_scores` (`estimate_pls()$construct_scores`), baris = nomor baris file data
+     (casewise mempertahankan nomornya). Katalog mendapat `index_kind: "case"` agar nomor baris tidak dipetakan sebagai id.
+     Tabel ini masuk XLSX, tidak masuk Word/PDF.
+  5. **W5.7.** `lib/glossary.ts` menyatukan daftar istilah Glosarium dan peta tabel → istilah; judul tabel di Hasil
+     menampilkan arti istilah saat disorot.
+- **Tes:** `tests/test_rpc_schema.py::test_model_validate_reports_cb_rules_apart`, `lib/validity.test.ts`, `lib/lib.test.ts`
+  (sisi bebas), `lib/review.test.ts`, `validation/test_pls_extras.py::test_lv_scores_keep_the_row_numbers_of_the_data`,
+  snapshot `pls.run`.

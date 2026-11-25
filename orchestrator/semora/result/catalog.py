@@ -26,6 +26,9 @@ class TableDef:
     format: str
     status: str = "r_only"
     status_note: str = ""
+    # "id": matrix rows are constructs or indicators (safe ids, mapped back). "case": row numbers
+    # of the data, which are not ids (lv_scores).
+    index_kind: str = "id"
 
 
 @cache
@@ -45,6 +48,7 @@ def load_catalog() -> dict[str, TableDef]:
                 format=raw.get("format", "0.000"),
                 status=raw.get("status", "r_only"),
                 status_note=raw.get("status_note", ""),
+                index_kind=raw.get("index_kind", "id"),
             )
     return catalog
 

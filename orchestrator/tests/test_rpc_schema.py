@@ -130,3 +130,19 @@ def test_notification_schemas_accept_what_the_queue_sends() -> None:
     assert set(sent) == set(notifications())
     for name, params in sent.items():
         _validate(params, notifications()[name])
+
+
+def test_model_validate_reports_cb_rules_apart(server: tuple[Server, list[dict[str, Any]]]) -> None:
+    """K8: a CFA without paths is not a PLS model but is a valid CB-SEM model."""
+    cfa = {
+        "version": 1,
+        "constructs": [
+            {"id": "F", "indicators": ["x1", "x2", "x3"], "mode": "reflective"},
+            {"id": "G", "indicators": ["y1", "y2", "y3"], "mode": "reflective"},
+        ],
+        "paths": [],
+        "covariances": [{"a": "x1", "b": "x2"}],
+    }
+    report = _call(server, "model.validate", {"model": cfa})
+    assert report["valid"] is False and report["errors"]
+    assert report["cb_valid"] is True and report["cb_errors"] == []

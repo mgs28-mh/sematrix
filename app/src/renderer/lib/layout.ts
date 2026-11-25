@@ -6,7 +6,7 @@ export interface Point {
   y: number;
 }
 
-export type Side = "left" | "right" | "top";
+export type Side = "left" | "right" | "top" | "bottom";
 
 export const CONSTRUCT_W = 132;
 export const CONSTRUCT_H = 72;
@@ -48,14 +48,15 @@ export function indicatorSide(id: string, paths: PathSpec[]): Side {
 /** Top-left positions of a construct's indicator boxes, given the construct's top-left corner. */
 export function indicatorPositions(count: number, construct: Point, side: Side): Point[] {
   const positions: Point[] = [];
-  if (side === "top") {
+  if (side === "top" || side === "bottom") {
     const total = count * INDICATOR_W + (count - 1) * INDICATOR_GAP;
     const startX = construct.x + CONSTRUCT_W / 2 - total / 2;
+    const y =
+      side === "top"
+        ? construct.y - INDICATOR_DISTANCE - INDICATOR_H
+        : construct.y + CONSTRUCT_H + INDICATOR_DISTANCE;
     for (let i = 0; i < count; i += 1) {
-      positions.push({
-        x: startX + i * (INDICATOR_W + INDICATOR_GAP),
-        y: construct.y - INDICATOR_DISTANCE - INDICATOR_H,
-      });
+      positions.push({ x: startX + i * (INDICATOR_W + INDICATOR_GAP), y });
     }
     return positions;
   }
@@ -81,18 +82,63 @@ export const indicatorKey = (construct: string, indicator: string): string =>
 
 export const isIndicatorKey = (key: string): boolean => key.startsWith("\u0000");
 
-/** Top-left of each indicator box of a construct: where the user put it, else the default spot. */
-export function placedIndicators(
-  construct: ConstructSpec,
-  layout: Record<string, Point>,
+interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+const GAP = 6;
+const hits = (a: Rect, b: Rect): boolean =>
+  a.x < b.x + b.w + GAP && b.x < a.x + a.w + GAP && a.y < b.y + b.h + GAP && b.y < a.y + a.h + GAP;
+
+/** The sides to try, the one that follows the paths first (K9). */
+function sidesFor(preferred: Side): Side[] {
+  const order: Record<Side, Side[]> = {
+    left: ["left", "top", "bottom", "right"],
+    right: ["right", "top", "bottom", "left"],
+    top: ["top", "bottom", "left", "right"],
+    bottom: ["bottom", "top", "left", "right"],
+  };
+  return order[preferred];
+}
+
+/**
+ * Top-left of every indicator box, by construct id. A dragged indicator keeps its offset from
+ * its construct. The others go on the side the paths suggest (indicatorSide) unless a construct
+ * or an indicator placed before them is there; then on the first free side, so adding a path
+ * does not stack boxes on each other (K9). Without a free side the preferred one is used.
+ * Canvas, figure export, and label placement all use this one function.
+ */
+export function placeIndicators(
+  constructs: ConstructSpec[],
   paths: PathSpec[],
-): Point[] {
-  const at = layout[construct.id] ?? { x: 0, y: 0 };
-  const spots = indicatorPositions(construct.indicators.length, at, indicatorSide(construct.id, paths));
-  return construct.indicators.map((indicator, i) => {
-    const offset = layout[indicatorKey(construct.id, indicator)];
-    return offset ? { x: at.x + offset.x, y: at.y + offset.y } : (spots[i] ?? at);
-  });
+  layout: Record<string, Point>,
+): Map<string, Point[]> {
+  const corner = (c: ConstructSpec) => layout[c.id] ?? { x: 0, y: 0 };
+  const taken: Rect[] = constructs.map((c) => ({ ...corner(c), w: CONSTRUCT_W, h: CONSTRUCT_H }));
+  const box = (p: Point): Rect => ({ ...p, w: INDICATOR_W, h: INDICATOR_H });
+  const placed = new Map<string, Point[]>();
+  for (const construct of constructs) {
+    const at = corner(construct);
+    // Slots for every indicator, so dragging one leaves the others where they were.
+    const dragged = construct.indicators.map((i) => layout[indicatorKey(construct.id, i)]);
+    const preferred = indicatorSide(construct.id, paths);
+    const candidates = sidesFor(preferred).map((side) =>
+      indicatorPositions(construct.indicators.length, at, side),
+    );
+    const fits = (option: Point[]) =>
+      option.every((p, i) => dragged[i] !== undefined || !taken.some((r) => hits(box(p), r)));
+    const spots = candidates.find(fits) ?? candidates[0] ?? [];
+    const points = construct.indicators.map((_, i) => {
+      const offset = dragged[i];
+      return offset ? { x: at.x + offset.x, y: at.y + offset.y } : (spots[i] ?? at);
+    });
+    taken.push(...points.map(box));
+    placed.set(construct.id, points);
+  }
+  return placed;
 }
 
 /** Space a construct needs vertically, including its indicators. */

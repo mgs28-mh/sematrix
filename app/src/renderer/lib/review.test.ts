@@ -56,6 +56,8 @@ describe("results saved before the fixed numbers", () => {
   it("are outdated only where the numbers were wrong", () => {
     expect(hasWrongNumbers(old("pls.redundancy"))).toBe(true);
     expect(hasWrongNumbers(old("cb.invariance"))).toBe(true);
+    expect(hasWrongNumbers(old("pls.predict"))).toBe(true);
+    expect(hasWrongNumbers(old("data.describe"))).toBe(true);
     expect(hasWrongNumbers(old("cb.run", { estimator: "MLR" }))).toBe(true);
     expect(hasWrongNumbers(old("cb.run", { estimator: "ML" }))).toBe(false);
     expect(hasWrongNumbers(old("pls.run"))).toBe(false);

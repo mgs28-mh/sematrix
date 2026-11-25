@@ -12,6 +12,7 @@ import { SyntaxButton } from "./SyntaxDialog";
 import { buildOverlay, isSignificant, pathKey } from "../lib/overlay";
 import { useCurrentResults } from "../hooks";
 import { useStore } from "../store";
+import { verdict } from "../lib/validity";
 
 const MODES: ConstructMode[] = ["reflective", "formative", "single_item"];
 const MODERATION_METHODS: ModerationMethod[] = ["two_stage", "product_indicator", "orthogonal"];
@@ -348,7 +349,9 @@ function ModelSummary() {
   const validation = useStore((s) => s.validation);
   const select = useStore((s) => s.selectConstruct);
   const clear = useStore((s) => s.clearModel);
-  const issue = validation && !validation.valid ? validation.errors[0] : null;
+  const check = verdict(validation);
+  const issue = check?.issue ?? null;
+  const pls = issue ? t(`errors.${issue.code}`, { defaultValue: issue.message }) : "";
 
   if (constructs.length === 0) {
     return (
@@ -362,9 +365,9 @@ function ModelSummary() {
   return (
     <section className="rail-block">
       <h2>{t("inspector.model")}</h2>
-      {validation && (
-        <p className={validation.valid ? "verdict good" : "verdict problem"}>
-          {issue ? t(`errors.${issue.code}`, { defaultValue: issue.message }) : t("model.valid")}
+      {check && (
+        <p className={check.cbOnly ? "verdict" : check.usable ? "verdict good" : "verdict problem"}>
+          {check.cbOnly ? t("model.valid_cb_only", { reason: pls }) : issue ? pls : t("model.valid")}
         </p>
       )}
       <ul className="rows clickable">

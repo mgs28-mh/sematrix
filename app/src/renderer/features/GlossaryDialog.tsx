@@ -2,45 +2,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppDialog } from "../components/AppDialog";
-
-const TERMS = [
-  "construct",
-  "indicator",
-  "mode",
-  "role",
-  "loading",
-  "weight",
-  "reliability",
-  "ave",
-  "htmt",
-  "fornell",
-  "vif",
-  "path",
-  "r2",
-  "f2",
-  "q2",
-  "bootstrap",
-  "interval",
-  "mediation",
-  "moderation",
-  "hoc",
-  "plsc",
-  "mga",
-  "cvpat",
-  "srmr",
-  "cfi",
-  "rmsea",
-  "gfi",
-  "fiml",
-  "mi",
-  "covariance",
-  "invariance",
-  "latent_mean",
-  "lrt",
-  "power",
-  "seed",
-  "status",
-] as const;
+import { TERMS } from "../lib/glossary";
 
 function Glossary({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();

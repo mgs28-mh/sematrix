@@ -3,7 +3,7 @@ import type { ConstructSpec, CovarianceSpec, PathSpec } from "../../shared/rpc-t
 import { arcPath, covarianceArcs, diagramBoxes, type LabelledLink, labelSpots } from "./diagram";
 import { formatNumber } from "./format";
 import { along, centre, outlinePoint } from "./geometry";
-import { CONSTRUCT_H, CONSTRUCT_W, INDICATOR_H, INDICATOR_W, type Point, placedIndicators } from "./layout";
+import { CONSTRUCT_H, CONSTRUCT_W, INDICATOR_H, INDICATOR_W, type Point, placeIndicators } from "./layout";
 import { type Overlay, isSignificant, pathKey } from "./overlay";
 
 /**
@@ -54,11 +54,12 @@ export function buildDiagramSvg(
     maxY = Math.max(maxY, y + h);
   };
 
+  const placed = placeIndicators(constructs, paths, layout);
   for (const construct of constructs) {
     const pos = layout[construct.id] ?? { x: 0, y: 0 };
     constructBoxes.set(construct.id, { x: pos.x, y: pos.y, width: CONSTRUCT_W, height: CONSTRUCT_H });
     track(pos.x, pos.y, CONSTRUCT_W, CONSTRUCT_H);
-    const spots = placedIndicators(construct, layout, paths);
+    const spots = placed.get(construct.id) ?? [];
     construct.indicators.forEach((ind, i) => {
       const sp = spots[i] ?? pos;
       indicatorBoxes.set(ind, { x: sp.x, y: sp.y, width: INDICATOR_W, height: INDICATOR_H });

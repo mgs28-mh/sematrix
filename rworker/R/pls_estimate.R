@@ -112,6 +112,10 @@ pls_estimate <- function(args) {
     )
   })
   lv_cov <- stats::cov(scores)
+  # Scores per case, labelled with the row number in the data file: casewise deletion keeps the
+  # row names of the cases it keeps, so a row still points at its respondent (W5.4).
+  case_scores <- scores
+  rownames(case_scores) <- rownames(prep$data)
 
   max_iter <- as.integer(settings$max_iter)
   converged <- fit$iterations < max_iter
@@ -140,6 +144,7 @@ pls_estimate <- function(args) {
         lv_desc_rows
       ),
       lv_covariances = tbl_matrix(lv_cov),
+      lv_scores = tbl_matrix(case_scores),
       model_fit = tbl_list(c("measure", "saturated", "estimated"), extras$model_fit),
       simple_slopes = tbl_list(c("moderator", "iv", "dv", "level", "slope"), slope_rows),
       algorithm = tbl_list(

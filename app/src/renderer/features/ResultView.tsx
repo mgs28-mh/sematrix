@@ -16,6 +16,7 @@ import { useStore } from "../store";
 import { CompareView } from "./CompareView";
 import { RCode } from "./RCode";
 import { SummaryView } from "./SummaryView";
+import { termOfTable } from "../lib/glossary";
 
 /** Time of a run in the app language (00.50 in Indonesian), not the system locale. */
 function clock(time: string | undefined, language: string): string {
@@ -262,6 +263,18 @@ function initialInfoOpen(): boolean {
   return window.innerWidth >= 1500;
 }
 
+/** A table title that explains itself: the glossary meaning of its term on hover (W5.7). */
+function TableTitle({ name, title }: { name: string; title: string }) {
+  const { t } = useTranslation();
+  const term = termOfTable(name);
+  if (!term) return <>{title}</>;
+  const meaning = `${t(`glossary.items.${term}.term`)}: ${t(`glossary.items.${term}.meaning`)}`;
+  return (
+    <span className="has-term" title={meaning}>
+      {title}
+    </span>
+  );
+}
 export function ResultView() {
   const { t, i18n } = useTranslation();
   const [infoOpen, setInfoOpen] = useState(initialInfoOpen);
@@ -475,7 +488,7 @@ export function ResultView() {
             <header className="sheet-head">
               <div>
                 <h1 className="report-title">
-                  {table.meta.title}{" "}
+                  <TableTitle name={tableName ?? ""} title={table.meta.title} />{" "}
                   <span
                     className={
                       table.meta.status === "verified_smartpls"

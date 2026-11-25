@@ -152,15 +152,15 @@ W6.1 regresi -> W6.2-W6.5 -> D7 commit + push -> CI hijau -> D8 versi -> W2.3 in
 | W4.4 | Banding model bersarang | **sebagian** | K11 |
 | W4.5 | Estimator dan opsi | selesai | ULS/DWLS ordinal dan `information` belum diuji lewat klik |
 | W4.6 | Interaksi laten | selesai (ADR-052, ADR-056) | |
-| W4.7 | Sintaks lavaan | **sebagian** | baru impor. Mode sintaks penuh ADR-019 belum ada, K16 |
+| W4.7 | Sintaks lavaan | **sebagian** | impor lavaan dan SIMPLIS (ADR-058). **Ditunda (2026-11-26), dikerjakan terpisah dengan rencana tertulis dulu:** mode sintaks penuh ADR-019, yaitu sintaks disimpan di model dan file project sebagai sumber; label, nilai tetap, dan constraint dipertahankan; sintaks dijalankan di R dengan id aman; tabel hasil untuk parameter apa pun; kanvas hanya-baca dengan penanda label/nilai tetap; tes validasi baru. Jaga agar alur CB-SEM yang cocok dengan LISREL (ADR-057) tidak berubah. K16 |
 | W4.8 | Power RMSEA | selesai | RMSEA 0,05 vs 0,08 tetap di UI |
 | W5.1 | Periksa kolom | selesai | K14 |
 | W5.2 | Profil tim | **sebagian** | template laporan, logo, K12 |
 | W5.3 | Deskriptif lanjutan | selesai | K17 |
-| W5.4 | Skor laten, `predict_lv` | **sebagian** | `lv_scores` per responden |
+| W5.4 | Skor laten, `predict_lv` | selesai (ADR-059) | skor faktor CB-SEM (`lavPredict`) belum |
 | W5.5 | Pembaruan | selesai di kode | K15, uji installer sungguhan |
 | W5.6 | Timeout dan pool | selesai | |
-| W5.7 | UI | **sebagian** | istilah campur baru dirapikan sebagian, glosarium belum dari tooltip judul, K9 |
+| W5.7 | UI | **sebagian** | tooltip glosarium dan K9 selesai (ADR-059); istilah ID/EN campur belum diaudit menyeluruh |
 | W5.8 | Acuan tercetak | **sebagian** | petunjuk di bawah |
 | W5.9 | Lisensi | selesai | code signing opsional |
 
@@ -217,7 +217,7 @@ bisa mengganti keduanya.
 (`MODEL_SYNTAX_NAME`). Akibatnya blok sintaks di Hasil menjadi "tidak tersedia" dan dialog Sintaks dibuka dengan pesan error.
 Model berinteraksi juga begitu. Perhitungannya tidak terpengaruh.
 
-**K17. Penanda usang tidak lengkap.** Hasil lama `data.describe` (polikorik, daftar Mahalanobis) dan `pls.predict`
+**K17 (selesai kecuali DOCX lama, ADR-059). Penanda usang tidak lengkap.** Hasil lama `data.describe` (polikorik, daftar Mahalanobis) dan `pls.predict`
 (`predict_lv` kosong) tetap dianggap berlaku. Angka tabel lainnya benar. DOCX yang sudah diekspor tidak bisa ditandai.
 
 **K3. docs/16 adalah rancangan, bukan katalog terpasang.** Sumber benar: `orchestrator/semora/result/catalog/*.json`.
@@ -225,10 +225,10 @@ Model berinteraksi juga begitu. Perhitungannya tidak terpengaruh.
 **K5. Status verifikasi terbatas.** 19 dari 90 tabel `verified_smartpls`, 71 `r_only`, semuanya pada satu dataset acuan.
 Jangan menulis "identik SmartPLS".
 
-**K8. Validasi live hanya memakai aturan PLS.** CFA tanpa jalur atau model berkovarians bertanda "!" di tab Model walau sah
+**K8 (selesai, ADR-059). Validasi live hanya memakai aturan PLS.** CFA tanpa jalur atau model berkovarians bertanda "!" di tab Model walau sah
 untuk CB-SEM. PLS memang menolak kovarians (disengaja).
 
-**K9. Menambah jalur bisa menumpuk indikator** sampai pengguna menekan **Rapikan**.
+**K9 (selesai, ADR-059). Menambah jalur bisa menumpuk indikator** sampai pengguna menekan **Rapikan**.
 
 ## 6. Yang tidak boleh rusak
 

@@ -48,7 +48,10 @@ def normalize_table(name: str, raw: dict[str, Any], idmap: IdMap) -> dict[str, A
         return {"kind": "list", "columns": list(definition.columns), "data": rows, "meta": meta}
     return {
         "kind": "matrix",
-        "index": [_name(idmap, i, name) for i in raw["index"]],
+        "index": [
+            str(i) if definition.index_kind == "case" else _name(idmap, i, name)
+            for i in raw["index"]
+        ],
         "columns": [_name(idmap, c, name) for c in raw["columns"]],
         "data": [list(row) for row in raw["data"]],
         "meta": meta,

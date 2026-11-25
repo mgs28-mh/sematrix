@@ -74,6 +74,9 @@ export function hasWrongNumbers(result: AnalysisResult): boolean {
   if ((result.numbers_revision ?? 0) >= 1) return false;
   if (result.kind === "pls.redundancy" || result.kind === "cb.invariance" || result.kind === "cb.compare")
     return true;
+  // K17: before ADR-055 predict_lv was always empty, polychoric correlations were empty above
+  // 8 categories, and the Mahalanobis list held every case. Cheap to calculate again.
+  if (result.kind === "pls.predict" || result.kind === "data.describe") return true;
   if (result.kind !== "cb.run") return false;
   const model = result.inputs?.model;
   return (

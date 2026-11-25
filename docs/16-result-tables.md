@@ -31,7 +31,7 @@ kolom `original, mean, stdev, t, p, ci_lo, ci_hi`; `boot_htmt` berkunci `constru
 | | Total effects | `effects_total` | list | from, to, value | seminr |
 | | Outer loadings | `outer_loadings` | list | indicator, construct, value | seminr |
 | | Outer weights | `outer_weights` | list | indicator, construct, value | seminr |
-| | Latent variables (scores) | `lv_scores` | matrix (Parquet) | observasi × konstruk | seminr |
+| | Latent variables (scores) | `lv_scores` | matrix (`index_kind: "case"`, ADR-059) | nomor baris data × konstruk | seminr |
 | | Latent variables — Correlations | `lv_correlations` | matrix | konstruk × konstruk | seminr `summary()$descriptives$correlations$constructs` |
 | | Latent variables — Covariances | `lv_covariances` | matrix | konstruk × konstruk | R `stats::cov` pada skor LV (seminr tidak menyediakan) |
 | | Latent variables — Descriptives | `lv_descriptives` | list | construct, n, missing, mean, median, min, max, sd, kurtosis, skewness | seminr `summary()$descriptives$statistics$constructs` |

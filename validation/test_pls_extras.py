@@ -81,3 +81,22 @@ def test_cvpat_two_models_deterministic(
     assert len(tbl["data"]) == 1
     assert isinstance(tbl["data"][0][1], float)
     assert isinstance(tbl["data"][0][3], float)
+
+
+def test_lv_scores_keep_the_row_numbers_of_the_data(
+    worker: RWorker, corp_rep: pd.DataFrame, tmp_path: Path
+) -> None:
+    """W5.4: one row per case, numbered as in the data file, also after casewise deletion."""
+    from semora.settings import PlsSettings
+
+    spec = ModelSpec.from_dict(SPEC_BASE)
+    items = [i for c in SPEC_BASE["constructs"] for i in c["indicators"]]  # type: ignore[union-attr]
+    data = corp_rep.copy()
+    data.loc[[0, 4], "comp_1"] = float("nan")
+    res = run_pls(worker, data, spec, PlsSettings(missing="casewise"), tmp_dir=tmp_path)
+    scores = res["tables"]["lv_scores"]
+    kept = [str(i + 1) for i in data.index if data.loc[i, items].notna().all()]
+    assert scores["index"] == kept
+    assert "1" not in scores["index"] and "5" not in scores["index"]
+    assert scores["columns"] == ["COMP", "LIKE", "CUSA", "CUSL"]
+    assert len(scores["data"]) == res["n"]

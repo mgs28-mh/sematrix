@@ -91,6 +91,8 @@ async function runJob(kind: "pls.run" | "pls.bootstrap" | "data.describe" = "pls
     result_id: `r${seq}`,
     kind,
     created_at: new Date(Date.UTC(2026, 10, 22, 8, seq)).toISOString(),
+    // As the engine writes it (normalize.py); without it a result counts as revision 0.
+    numbers_revision: 1,
     settings: {},
     tables: {},
     warnings: [],

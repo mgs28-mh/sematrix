@@ -36,6 +36,7 @@ import { KIND_NAME } from "./lib/kinds";
 import { type StepState, stepStates } from "./lib/steps";
 import { draftIsStale } from "./narrative";
 import { type View, useStore } from "./store";
+import { verdict } from "./lib/validity";
 
 function baseName(filePath: string): string {
   const parts = filePath.split(/[\\/]/);
@@ -142,7 +143,9 @@ function TopBar() {
   const setView = useStore((s) => s.setView);
   const resultCount = useStore((s) => s.results.length);
   const saveProject = useStore((s) => s.saveProject);
-  const modelValid = useStore((s) => (s.constructs.length === 0 ? null : (s.validation?.valid ?? null)));
+  const modelValid = useStore((s) =>
+    s.constructs.length === 0 ? null : (verdict(s.validation)?.usable ?? null),
+  );
   const current = useCurrentResults();
   const hasDraft = useStore((s) => s.narrativeText !== "");
   const draftStale = useStore((s) =>
@@ -292,7 +295,8 @@ function StatusBar({ dirty }: { dirty: boolean }) {
   const paths = useStore((s) => s.paths.length);
   const projectPath = useStore((s) => s.projectPath);
   const hasWork = useStore((s) => s.dataset !== null || s.constructs.length > 0);
-  const issue = validation && !validation.valid ? validation.errors[0] : null;
+  const check = verdict(validation);
+  const issue = check && !check.usable ? check.issue : null;
   const percent = job?.fraction != null ? Math.round(job.fraction * 100) : null;
 
   return (

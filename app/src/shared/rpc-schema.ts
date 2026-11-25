@@ -166,6 +166,8 @@ export interface ValidationIssue {
 export interface ValidationReport {
   valid: boolean;
   errors: ValidationIssue[];
+  cb_valid?: boolean;
+  cb_errors?: ValidationIssue[];
 }
 
 export interface JobStarted {

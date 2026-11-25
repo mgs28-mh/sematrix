@@ -170,6 +170,7 @@
   },
   "model": {
     "valid": "Model siap dihitung.",
+    "valid_cb_only": "Siap dihitung dengan CB-SEM. PLS-SEM belum bisa: {{reason}}",
     "mode": {
       "reflective": "Reflektif",
       "formative": "Formatif",

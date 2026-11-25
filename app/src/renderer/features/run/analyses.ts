@@ -42,6 +42,8 @@ export interface RunContext {
   constructs: ConstructSpec[];
   moderations: ModerationSpec[];
   valid: boolean;
+  /** The CB-SEM rules pass (K8); absent = same as `valid`. */
+  cbValid?: boolean;
   variantCount: number;
 }
 
@@ -60,9 +62,9 @@ export function blocker(kind: JobKind, c: RunContext): string | null {
     if (c.constructs.some((x) => x.mode === "formative")) return "errors.MODEL_CB_FORMATIVE";
     if (kind !== "cb.run" && moderated) return "errors.MODEL_CB_MODERATION";
     if (kind === "cb.compare" && c.variantCount < 2) return "run.need_variant";
-    return c.constructs.some((x) => !x.higher_order && x.indicators.length === 0)
-      ? "errors.MODEL_NO_INDICATORS"
-      : null;
+    if (c.constructs.some((x) => !x.higher_order && x.indicators.length === 0))
+      return "errors.MODEL_NO_INDICATORS";
+    return (c.cbValid ?? c.valid) ? null : "run.need_model";
   }
   if (kind === "pls.redundancy") return formative ? null : "run.need_formative";
   if (!c.valid) return "run.need_model";

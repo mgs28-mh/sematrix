@@ -12,7 +12,7 @@ import {
   indicatorPositions,
   indicatorSide,
   nextFreePosition,
-  placedIndicators,
+  placeIndicators,
 } from "./layout";
 import { autoGroup, uniqueId, usedIndicators } from "./model";
 import { buildOverlay, pathKey } from "./overlay";
@@ -97,11 +97,16 @@ describe("canvas layout", () => {
     const a = constructs[0] as ConstructSpec;
     const layout = { A: { x: 300, y: 200 }, [indicatorKey("A", "a2")]: { x: 10, y: 150 } };
     const auto = indicatorPositions(3, { x: 300, y: 200 }, "left");
-    const placed = placedIndicators(a, layout, paths);
+    const placed = placeIndicators([a], paths, layout).get("A") ?? [];
     expect(placed[0]).toEqual(auto[0]);
     expect(placed[1]).toEqual({ x: 310, y: 350 });
-    const moved = placedIndicators(a, { ...layout, A: { x: 400, y: 100 } }, paths);
+    const moved = placeIndicators([a], paths, { ...layout, A: { x: 400, y: 100 } }).get("A") ?? [];
     expect(moved[1]).toEqual({ x: 410, y: 250 });
+    // K9: a construct on the left side sends the indicators to the next free side (top).
+    const crowded = { A: { x: 300, y: 200 }, B: { x: 100, y: 200 } };
+    const b = constructs[1] as ConstructSpec;
+    const spots = placeIndicators([a, b], paths, crowded).get("A") ?? [];
+    expect(spots.every((p) => p.y + 26 < 200)).toBe(true);
     // An offset is not a construct: it does not decide where a new construct goes.
     expect(nextFreePosition({ A: { x: 300, y: 200 }, [indicatorKey("A", "a2")]: { x: 0, y: 900 } }).y).toBe(
       200 + 72 + 90,

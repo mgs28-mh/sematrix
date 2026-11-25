@@ -170,6 +170,7 @@
   },
   "model": {
     "valid": "The model is ready to calculate.",
+    "valid_cb_only": "Ready for CB-SEM. PLS-SEM cannot run yet: {{reason}}",
     "mode": {
       "reflective": "Reflective",
       "formative": "Formative",

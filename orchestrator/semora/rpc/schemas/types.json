@@ -686,6 +686,15 @@
           "items": {
             "$ref": "#/$defs/ValidationIssue"
           }
+        },
+        "cb_valid": {
+          "type": "boolean"
+        },
+        "cb_errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ValidationIssue"
+          }
         }
       }
     },
