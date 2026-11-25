@@ -12,6 +12,7 @@ cb_invariance <- function(args) {
   mimic_opt <- if (!is.null(settings$mimic)) settings$mimic else "lavaan"
   std_lv <- isTRUE(settings$std_lv)
   info_opt <- if (!is.null(settings$information)) settings$information else "default"
+  likelihood <- cb_likelihood(settings, est, miss)
 
   partial_opt <- if (length(settings$group_partial) > 0) unlist(settings$group_partial) else character(0)
 
@@ -31,7 +32,8 @@ cb_invariance <- function(args) {
       mimic = mimic_opt,
       std.lv = std_lv,
       information = info_opt,
-      ordered = ordered
+      ordered = ordered,
+      likelihood = if (is.null(likelihood)) "default" else likelihood
     )
     cb_check_fit(fit)
     fit

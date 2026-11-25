@@ -51,6 +51,8 @@ cb_compare <- function(args) {
     data = df, estimator = est, missing = miss, ordered = cb_ordered(model1, settings),
     mimic = mimic_opt, std.lv = std_lv, information = info_opt
   )
+  likelihood <- cb_likelihood(settings, est, miss)
+  if (!is.null(likelihood)) common$likelihood <- likelihood
 
   fit_one <- function(model, syn) {
     fit <- do.call(

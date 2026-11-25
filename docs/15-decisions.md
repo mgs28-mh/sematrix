@@ -705,3 +705,45 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
   5. `clean_tmp` (`paths.py`) ikut menghapus folder `<tmp>\update`.
 - **Tes:** `validation/test_review_w4.py::test_interaction_with_single_item_is_identified`, `tests/test_reporting.py`,
   `tests/test_cb_syntax.py`, `tests/test_jobs.py`, `npm run check`, `testthat`.
+
+## ADR-057: Konvensi LISREL untuk CB-SEM (Accepted, 2026-11-25)
+- **Konteks:** Tim membandingkan `cb.run` dengan output LISREL 8.80 (SIMPLIS, ML, N = 600). Angka SEMora berbeda karena tiga
+  konvensi, bukan karena salah hitung: (1) chi-square LISREL memakai N − 1 (likelihood Wishart), lavaan memakai N; default
+  SEMora juga FIML; (2) LISREL menetapkan varians laten eksogen = 1 dan memakai loading pertama sebagai skala laten
+  endogen; (3) LISREL mencetak solusi dengan varians semua laten = 1 (`std.lv` lavaan) dengan t dari parameterisasi itu.
+  Pada data mentah tim, lavaan dengan ketiga konvensi itu memberi **semua** koefisien, SE, t, R², chi-square (114,62),
+  RMSEA, SRMR, RMR, ECVI, GFI, dan AGFI yang sama persis dengan LISREL.
+- **Keputusan:**
+  1. Setting baru `likelihood` (`"normal"` default, `"wishart"`) dikirim eksplisit ke lavaan untuk ML di `cb_run`,
+     `cb_invariance`, dan `cb_compare` (`cb_likelihood`). Wishart hanya untuk ML + listwise (`CbSettings`, R menolak FIML).
+  2. Setting baru `lisrel` (hanya `cb.run`): `cb_unit_variance` memilih konstruk eksogen (tanpa panah masuk, bukan dimensi
+     orde dua, bukan interaksi laten), lalu `cb_measurement_syntax` menulis `X =~ NA*x1 + …` dan `X ~~ 1*X`. Tidak boleh
+     bersama `std_lv`. Invariance dan compare tetap marker/`std_lv` karena identifikasi tesnya bergantung pada itu.
+  3. `cb_loadings`, `cb_paths`, `cb_covariances`, `cb_defined` mendapat kolom `std_lv` (`parameterEstimates`) dan
+     `se_lv` = |std_lv / z| (`cb_se_lv`). `standardizedSolution(type = "std.lv")` tidak dipakai karena SE delta-nya bukan yang
+     dicetak LISREL (0,040 vs 0,049). Kolom ini tampil di layar dan XLSX, tidak di Word (Word tetap AMOS).
+  4. Menu Hitung punya pilihan "Konvensi LISREL" (ML → Wishart + listwise). Diagram menampilkan `std_lv` bila
+     `settings.lisrel`, selain itu `std_all`.
+  5. Tidak disamakan: NFI/NNFI (chi-square model independen LISREL 8803 vs baseline lavaan 4324) dan AIC/CAIC (LISREL
+     χ² + 2q, lavaan −2logL + 2q). Menyamakannya berarti menghitung ulang di luar lavaan (prinsip 1).
+- **Acuan:** angka cetak LISREL di `validation/expected/literature/lisrel_semmm.json`. Data mentah tim tidak masuk repo;
+  `validation/datasets/lisrel_semmm.csv` dibuat `make_lisrel_semmm.R` dengan matriks kovarians cetak LISREL (dua desimal),
+  sehingga toleransi tes mencakup pembulatan itu (estimasi 0,01; SE 0,002; t 1 %; χ² 1,0).
+- **Tes:** `validation/test_cbsem_lisrel.py`, `tests/test_cb_settings.py::test_lisrel_conventions`, `testthat`
+  (`test-cbsem.R`), `lib/review.test.ts`, `lib/lib.test.ts`, snapshot `cb.run`.
+
+## ADR-058: Sintaks LISREL SIMPLIS di editor sintaks (Accepted, 2026-11-25)
+- **Konteks:** Tim terbiasa menulis model gaya LISREL (`RD1-RD4 = RD`, `SK = RD RC`), bukan `=~`, `~`, `+` milik lavaan.
+- **Keputusan:**
+  1. `semora/model/simplis.py` menerjemahkan SIMPLIS ↔ `ModelSpec`, hanya teks (tanpa hitungan, tanpa R). Yang dibaca:
+     `Latent Variables`, `Relationships`/`Equations` (`indikator = laten`, `laten = penyebab`), `Paths` (`A -> B C`),
+     dan `Let the errors of a and b correlate`. Baris data, ukuran sampel, opsi, dan output dilewati: data = dataset yang
+     terbuka, setting = dialog Hitung. Laten yang dideklarasikan tanpa indikator diabaikan seperti di LISREL.
+  2. Rentang `RD1-RD4` mengikuti urutan kolom dataset (cara LISREL membacanya), atau nomor bila tidak ada dataset.
+  3. `model.from_lavaan` mengenali gaya otomatis: teks tanpa `~` dibaca sebagai SIMPLIS (lavaan selalu memakai `~`).
+     `model.to_lavaan` menerima `dialect: "lavaan" | "simplis"`; dialog sintaks punya pilihan "Tampilkan model sebagai".
+  4. Ditolak, bukan dibuang (seperti ADR-053): nilai tetap/awal (`1*`), constraint kesamaan, cross-loading, indikator
+     sebagai penyebab laten, rentang terbalik, dan baris tak dikenal setelah model dimulai.
+  5. Laten tanpa indikator yang semua panahnya ke laten dibaca sebagai konstruk orde dua. SIMPLIS tidak membedakan dimensi
+     dari akibat, jadi jalur dari konstruk orde dua digambar di kanvas.
+- **Tes:** `orchestrator/tests/test_simplis.py`, `validation/test_cbsem_lisrel.py::test_simplis_input_gives_the_reference_model`.

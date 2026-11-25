@@ -60,6 +60,9 @@ Tabel v1 lainnya (PLSc, MGA, MICOM, moderasi/slope, HOC, redundancy) ditambahkan
 dengan kolom mengikuti judul SmartPLS 4.
 
 ## CB-SEM v1 — susunan Report (istilah AMOS, angka lavaan)
+> Sejak ADR-057 `cb_loadings`, `cb_paths`, `cb_covariances`, dan `cb_defined` diakhiri kolom `std_lv` (lavaan) dan
+> `se_lv` = |std_lv / z|, yaitu solusi dan SE yang dicetak LISREL. Kolom itu tidak masuk tabel Word.
+
 | Grup | Judul UI | `table` | Kolom utama | Sumber |
 |---|---|---|---|---|
 | Estimates | Regression Weights | `cb_regression` | lhs, op, rhs, est, se, z (C.R.), p | lavaan `parameterEstimates` |

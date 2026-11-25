@@ -80,6 +80,7 @@ describe("CB settings", () => {
     mimic: "lavaan",
     information: "default",
     stdLv: false,
+    lisrel: false,
     ordered: false,
     bootstrapCi: false,
     bollen: false,
@@ -99,6 +100,14 @@ describe("CB settings", () => {
     expect(cbSettings({ ...form, estimator: "WLSMV" }, true).ordered).toBe(true);
     expect(cbSettings({ ...form, estimator: "ULS", ordered: true }, true).ordered).toBe(true);
     expect(cbSettings({ ...form, estimator: "ML", ordered: true }, true).ordered).toBe(false);
+  });
+
+  it("sends LISREL's likelihood and listwise only with ML, and never std.lv with it", () => {
+    const lisrel = cbSettings({ ...form, lisrel: true, stdLv: true }, true);
+    expect(lisrel).toMatchObject({ lisrel: true, likelihood: "wishart", missing: "listwise", std_lv: false });
+    const mlr = cbSettings({ ...form, estimator: "MLR", lisrel: true }, true);
+    expect(mlr).toMatchObject({ lisrel: true, likelihood: "normal", missing: "fiml" });
+    expect(cbSettings(form, true)).toMatchObject({ lisrel: false, likelihood: "normal" });
   });
 
   it("offers only parameters that can be freed", () => {

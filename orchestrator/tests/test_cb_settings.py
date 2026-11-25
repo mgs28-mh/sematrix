@@ -40,3 +40,19 @@ def test_additional_estimators_and_pairwise() -> None:
     with pytest.raises(SemoraError) as err:
         CbSettings(estimator="ML", missing="pairwise")
     assert err.value.code == "SETTING_INVALID"
+
+
+def test_lisrel_conventions() -> None:
+    """ADR-057: Wishart only with ML and listwise; the LISREL scaling replaces std.lv."""
+    cb = CbSettings(missing="listwise", likelihood="wishart", lisrel=True)
+    assert cb.to_dict()["likelihood"] == "wishart"
+    assert CbSettings().to_dict()["likelihood"] == "normal"
+    for bad in (
+        {"likelihood": "wishart"},  # FIML by default
+        {"likelihood": "wishart", "missing": "listwise", "estimator": "MLR"},
+        {"likelihood": "bogus"},
+        {"lisrel": True, "std_lv": True},
+    ):
+        with pytest.raises(SemoraError) as err:
+            CbSettings(**bad)  # type: ignore[arg-type]
+        assert err.value.code == "SETTING_INVALID", bad

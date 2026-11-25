@@ -500,6 +500,7 @@ export interface RpcMethods {
   "model.to_lavaan": {
     params: {
       model: ModelSpec;
+      dialect?: "lavaan" | "simplis";
     };
     result: {
       syntax: string;
@@ -508,6 +509,7 @@ export interface RpcMethods {
   "model.from_lavaan": {
     params: {
       syntax: string;
+      columns?: string[];
     };
     result: ModelSpec;
   };

@@ -96,6 +96,8 @@ const COLUMN_LABELS: Record<string, string> = {
   se: "Std. Err",
   z: "z-value",
   std_all: "Std.all",
+  std_lv: "Std.lv",
+  se_lv: "SE (std.lv)",
   cr: "Composite reliability (CR)",
   mi: "MI",
   epc: "EPC",

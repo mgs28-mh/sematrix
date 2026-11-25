@@ -660,7 +660,11 @@ export const useStore = create<State>((set, get) => {
         constructs: ConstructSpec[];
         paths: PathSpec[];
         covariances?: CovarianceSpec[];
-      }>("model.from_lavaan", { syntax });
+      }>("model.from_lavaan", {
+        syntax,
+        // A SIMPLIS range (RD1-RD4) runs over the columns in their order, as LISREL reads it.
+        columns: get().dataset?.columns.map((column) => column.name) ?? [],
+      });
       if (!reply.ok) return toError(reply.error);
       const { constructs, paths, covariances = [] } = reply.result;
       const numeric = new Set(

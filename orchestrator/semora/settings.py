@@ -88,6 +88,7 @@ CbSe = Literal["standard", "robust", "bootstrap"]
 CbMimic = Literal["lavaan", "Mplus", "EQS"]
 CbBootCi = Literal["perc", "bca.simple"]
 CbInformation = Literal["default", "expected", "observed"]
+CbLikelihood = Literal["normal", "wishart"]
 
 CB_ESTIMATORS = ("ML", "MLR", "MLM", "GLS", "ULS", "WLS", "DWLS", "WLSMV")
 CB_ROBUST_ESTIMATORS = ("MLR", "MLM", "WLSMV")
@@ -110,6 +111,12 @@ class CbSettings:
     std_lv: bool = False
     boot_ci_type: CbBootCi = "perc"
     information: CbInformation = "default"
+    # ML likelihood: "normal" divides by N, "wishart" by N - 1 as LISREL does (lavaan `likelihood`).
+    likelihood: CbLikelihood = "normal"
+    # LISREL parameterization (ADR-057): exogenous latent variances fixed to 1, endogenous
+    # constructs scaled by their first loading. Only cb.run uses it; invariance and model
+    # comparison keep the marker (or std_lv) identification their tests need.
+    lisrel: bool = False
     group_partial: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
@@ -140,6 +147,16 @@ class CbSettings:
             raise SemoraError("SETTING_INVALID", f"unknown CB information: {self.information}")
         if self.bootstrap < 2:
             raise SemoraError("SETTING_INVALID", "bootstrap must be at least 2")
+        if self.likelihood not in ("normal", "wishart"):
+            raise SemoraError("SETTING_INVALID", f"unknown CB likelihood: {self.likelihood}")
+        if self.likelihood == "wishart" and (self.estimator != "ML" or self.missing != "listwise"):
+            raise SemoraError(
+                "SETTING_INVALID", "the Wishart likelihood needs estimator ML and listwise deletion"
+            )
+        if self.lisrel and self.std_lv:
+            raise SemoraError(
+                "SETTING_INVALID", "the LISREL parameterization and std.lv cannot both be chosen"
+            )
         if self.estimator == "ML":
             return
         if self.bollen_stine or self.se == "bootstrap":

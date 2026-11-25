@@ -39,6 +39,7 @@ from semora.interpret.engine import evaluate_result
 from semora.interpret.recommend import Z_TWO_TAILED, generate_recommendations, min_sample_size
 from semora.jobs.queue import JobFn, JobManager
 from semora.jobs.rworker_client import RWorker
+from semora.model.simplis import looks_like_simplis, parse_simplis, to_simplis
 from semora.model.spec import ModelSpec
 from semora.model.syntax import parse_lavaan_via_r, to_lavaan_syntax
 from semora.model.validate import validate_pls
@@ -588,11 +589,21 @@ class Server:
 
     def _model_to_lavaan(self, params: dict[str, Any]) -> dict[str, str]:
         spec = ModelSpec.from_dict(self._param(params, "model", dict))
-        return {"syntax": to_lavaan_syntax(spec)}
+        dialect = params.get("dialect", "lavaan")
+        if dialect not in ("lavaan", "simplis"):
+            raise RpcError(INVALID_PARAMS, f"unknown syntax dialect: {dialect}")
+        return {"syntax": to_simplis(spec) if dialect == "simplis" else to_lavaan_syntax(spec)}
 
     def _model_from_lavaan(self, params: dict[str, Any]) -> dict[str, Any]:
+        """lavaan or, when the text has no `~`, LISREL SIMPLIS syntax (ADR-058)."""
         syntax = self._param(params, "syntax", str)
-        spec = self._jobs.call(lambda worker: parse_lavaan_via_r(worker, syntax))
+        columns = params.get("columns") or []
+        if not isinstance(columns, list) or not all(isinstance(c, str) for c in columns):
+            raise RpcError(INVALID_PARAMS, "columns must be a list of names")
+        if looks_like_simplis(syntax):
+            spec = parse_simplis(syntax, columns)
+        else:
+            spec = self._jobs.call(lambda worker: parse_lavaan_via_r(worker, syntax))
         return {
             "version": spec.version,
             "paradigm": spec.paradigm,

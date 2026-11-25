@@ -68,6 +68,8 @@ COLUMN_LABELS = {
     "se": "SE",
     "z": "z",
     "std_all": "Standardized",
+    "std_lv": "Std.lv",
+    "se_lv": "SE (std.lv)",
     "cr": "CR (omega)",
     "effect": "Effect",
 }
@@ -100,9 +102,11 @@ P_COLUMNS = {"p", "indirect_p", "direct_p", "cvm_p"}
 SKIP = {
     "hypothesis_tests": {"type"},
     "mediation_analysis": {"from", "to"},
-    "cb_loadings": {"z", "ci_lo", "ci_hi"},
-    "cb_paths": {"z"},
-    "cb_defined": {"z"},
+    # The std.lv (LISREL) columns stay on screen and in XLSX; the Word table follows AMOS.
+    "cb_loadings": {"z", "ci_lo", "ci_hi", "std_lv", "se_lv"},
+    "cb_paths": {"z", "std_lv", "se_lv"},
+    "cb_covariances": {"std_lv", "se_lv"},
+    "cb_defined": {"z", "std_lv", "se_lv"},
 }
 
 TEXT = {

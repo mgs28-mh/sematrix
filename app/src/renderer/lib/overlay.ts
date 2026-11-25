@@ -40,13 +40,15 @@ function number(value: unknown): number | null {
 
 /**
  * CB-SEM numbers as AMOS draws its standardized estimates: lavaan's `std_all` for paths and
- * loadings, with the p value of the unstandardized estimate, and R² from lavInspect.
+ * loadings, with the p value of the unstandardized estimate, and R² from lavInspect. With the
+ * LISREL conventions (ADR-057) the `std_lv` solution instead, the one LISREL draws.
  */
 function fillCb(overlay: Overlay, cb: AnalysisResult): void {
   overlay.source = cb.kind;
+  const scale = cb.settings.lisrel === true ? "std_lv" : "std_all";
   const paths = listTable(cb, "cb_paths");
   if (paths) {
-    const [from, to, std, p] = ["from", "to", "std_all", "p"].map((c) => column(paths, c));
+    const [from, to, std, p] = ["from", "to", scale, "p"].map((c) => column(paths, c));
     for (const row of paths.data) {
       const value = number(row[std ?? -1]);
       if (value === null) continue;
@@ -58,7 +60,7 @@ function fillCb(overlay: Overlay, cb: AnalysisResult): void {
   }
   const loadings = listTable(cb, "cb_loadings");
   if (loadings) {
-    const [indicator, std] = ["indicator", "std_all"].map((c) => column(loadings, c));
+    const [indicator, std] = ["indicator", scale].map((c) => column(loadings, c));
     for (const row of loadings.data) {
       const value = number(row[std ?? -1]);
       if (value !== null) overlay.outer.set(String(row[indicator ?? -1]), value);

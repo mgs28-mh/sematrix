@@ -12,9 +12,11 @@ hasil bisa disetarakan dengan gaya LISREL/EQS/Mplus.
   2. **syntax lavaan langsung** (`input_mode: "syntax"`, editor Monaco): syntax menjadi sumber, diparse oleh
      `lavaan::lavParseModelString()`, lalu digambar di kanvas dengan struktur read-only. Label, constraint, nilai fixed, dan `:=`
      tampil sebagai badge. Kembali ke mode kanvas hanya bila semua elemen bisa digambar;
+     sintaks LISREL SIMPLIS (`RD1-RD4 = RD`, `SK = RD RC`, `Paths`) juga diterima dan dikenali otomatis (ADR-058);
   3. konversi dari model PLS (reflektif saja), yang menghasilkan model `canvas` baru.
 - Efek tidak langsung: parameter `:=` untuk setiap specific indirect dan total effect di-generate otomatis dari kanvas (ADR-028).
-- Identifikasi: default marker variable; opsi `std.lv = TRUE`. Cek identifikasi memakai pesan lavaan, ditambah pemeriksaan
+- Identifikasi: default marker variable; opsi `std.lv = TRUE`, atau konvensi LISREL (ADR-057): laten eksogen
+  `NA*` + varians 1, laten endogen marker. Cek identifikasi memakai pesan lavaan, ditambah pemeriksaan
   awal t-rule di Python untuk umpan balik cepat di kanvas.
 
 ## 2. Setting & pemetaan
@@ -24,7 +26,8 @@ hasil bisa disetarakan dengan gaya LISREL/EQS/Mplus.
 | Data ordinal | otomatis jika kolom bertipe ordinal | `ordered = c(...)` (memicu polikorik + WLSMV) |
 | Missing | listwise | `missing = "listwise" / "pairwise" / "ml"` (FIML). Pairwise hanya untuk estimator yang didukung lavaan *(verifikasi)* |
 | Mimic | lavaan | `mimic = "lavaan" / "EQS" / "Mplus"` |
-| Identifikasi | marker | `std.lv` |
+| Identifikasi | marker | `std.lv`, atau `lisrel` (sintaks `X =~ NA*x1 + …`, `X ~~ 1*X` untuk konstruk eksogen, ADR-057) |
+| Likelihood (ML) | normal (N) | `likelihood = "normal" / "wishart"` (N − 1 seperti LISREL; hanya ML + listwise) |
 | SE | standard | `se = "standard" / "robust" / "bootstrap"` |
 | Bootstrap | 2000, CI percentile (opsi bias-corrected) | `bootstrap = 2000`, `parallel = "no"`; `parameterEstimates(boot.ci.type = "perc" / "bca.simple")`; Bollen-Stine `test = "bollen.stine"` |
 | Seed | fixed dari profil tim, disimpan | `set.seed(seed)` sebelum panggilan sekuensial (ADR-013) |

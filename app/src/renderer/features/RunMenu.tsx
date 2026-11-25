@@ -14,8 +14,10 @@ import {
   cbSettings,
   effectiveMissing,
   isOrdered,
+  lisrelLikelihood,
   missingOptions,
   partialChoices,
+  sentStdLv,
 } from "../lib/runSettings";
 import { useStore } from "../store";
 import { ANALYSES, type Field, blocker } from "./run/analyses";
@@ -40,6 +42,7 @@ const DEFAULTS = {
   cbOrdered: false,
   cbPartial: [] as string[],
   cbStdLv: false,
+  cbLisrel: false,
   cbBootCiType: "perc" as "perc" | "bca.simple",
   cbBootstrapCi: false,
   cbBollen: false,
@@ -137,6 +140,7 @@ export function RunMenu({ prominent = true }: { prominent?: boolean }) {
     mimic: v.cbMimic,
     information: v.cbInformation,
     stdLv: v.cbStdLv,
+    lisrel: v.cbLisrel,
     ordered: v.cbOrdered,
     bootstrapCi: v.cbBootstrapCi,
     bollen: v.cbBollen,
@@ -145,7 +149,8 @@ export function RunMenu({ prominent = true }: { prominent?: boolean }) {
     seed: v.seed,
   };
   const ordinal = isOrdered(cbForm);
-  const freeable = partialChoices(constructs, v.cbStdLv, ordinal);
+  const freeable = partialChoices(constructs, sentStdLv(cbForm), ordinal);
+  const wishart = lisrelLikelihood(cbForm);
   const freed = v.cbPartial.filter((entry) => freeable.includes(entry));
   const items = constructs.flatMap((c) => c.indicators);
   const suggestOrdinal =
@@ -420,7 +425,8 @@ export function RunMenu({ prominent = true }: { prominent?: boolean }) {
                   <label className="setting">
                     <span>{t("run.missing")}</span>
                     <select
-                      value={effectiveMissing(v.cbEstimator, v.cbMissing)}
+                      disabled={wishart}
+                      value={wishart ? "listwise" : effectiveMissing(v.cbEstimator, v.cbMissing)}
                       onChange={(e) => change("cbMissing", e.target.value as Settings["cbMissing"])}
                     >
                       {missingOptions(v.cbEstimator).map((option) => (
@@ -444,7 +450,17 @@ export function RunMenu({ prominent = true }: { prominent?: boolean }) {
                   <label className="check">
                     <input
                       type="checkbox"
-                      checked={v.cbStdLv}
+                      checked={v.cbLisrel}
+                      onChange={(e) => change("cbLisrel", e.target.checked)}
+                    />
+                    <span>{t("run.cb_lisrel")}</span>
+                  </label>
+                  {v.cbLisrel && <p className="quiet">{t("run.cb_lisrel_hint")}</p>}
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      disabled={v.cbLisrel}
+                      checked={sentStdLv(cbForm)}
                       onChange={(e) => change("cbStdLv", e.target.checked)}
                     />
                     <span>{t("run.cb_std_lv")}</span>

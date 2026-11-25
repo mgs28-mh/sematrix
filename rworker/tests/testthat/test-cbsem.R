@@ -63,3 +63,34 @@ test_that("cb_power computes RMSEA close-fit power and minimum sample size (W4.8
   expect_true(res$meta$power > 0.5 && res$meta$power < 0.99)
   expect_true(res$meta$min_n >= 100L && res$meta$min_n <= 500L)
 })
+
+test_that("LISREL scaling frees the first loading of exogenous constructs only (ADR-057)", {
+  model <- list(
+    constructs = list(
+      list(id = "X", indicators = list("x1", "x2")),
+      list(id = "Y", indicators = list("y1", "y2")),
+      list(id = "H", indicators = list(), higher_order = list(children = list("A", "B"))),
+      list(id = "A", indicators = list("a1", "a2")),
+      list(id = "B", indicators = list("b1", "b2")),
+      list(id = "int_1", indicators = list("x1.y1"), is_interaction = TRUE)
+    ),
+    paths = list(list(from = "X", to = "Y"), list(from = "H", to = "Y"), list(from = "int_1", to = "Y"))
+  )
+  expect_setequal(cb_unit_variance(model), c("X", "H"))
+  syn <- cb_measurement_syntax(model, cb_unit_variance(model))
+  expect_match(syn, "X =~ NA*x1 + x2", fixed = TRUE)
+  expect_match(syn, "H =~ NA*A + B", fixed = TRUE)
+  expect_match(syn, "Y =~ y1 + y2", fixed = TRUE)
+  expect_match(syn, "X ~~ 1*X", fixed = TRUE)
+  expect_false(grepl("NA*a1", syn, fixed = TRUE))
+  expect_identical(cb_measurement_syntax(model), cb_measurement_syntax(model, character(0)))
+})
+
+test_that("se_lv is |std_lv / z| and empty for a fixed parameter", {
+  expect_equal(cb_se_lv(-0.484, -9.90), 0.484 / 9.90)
+  expect_true(is.na(cb_se_lv(0.93, NA_real_)))
+  expect_true(is.na(cb_se_lv(0, 0)))
+  expect_identical(cb_likelihood(list(), "ML", "listwise"), "normal")
+  expect_null(cb_likelihood(list(likelihood = "wishart"), "WLSMV", "listwise"))
+  expect_error(cb_likelihood(list(likelihood = "wishart"), "ML", "fiml"), "Wishart")
+})

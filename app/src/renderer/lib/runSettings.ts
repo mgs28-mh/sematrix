@@ -10,6 +10,8 @@ export interface CbForm {
   mimic: "lavaan" | "Mplus" | "EQS";
   information: "default" | "expected" | "observed";
   stdLv: boolean;
+  /** LISREL conventions (ADR-057): its parameterization; with ML also N - 1 and listwise. */
+  lisrel: boolean;
   ordered: boolean;
   bootstrapCi: boolean;
   bollen: boolean;
@@ -39,17 +41,30 @@ export function isOrdered(form: Pick<CbForm, "estimator" | "ordered">): boolean 
   return form.estimator === "WLSMV" || (canChooseOrdered(form.estimator) && form.ordered);
 }
 
+/** LISREL's N - 1 (Wishart) likelihood exists for ML only and needs listwise deletion. */
+export function lisrelLikelihood(form: Pick<CbForm, "estimator" | "lisrel">): boolean {
+  return form.lisrel && form.estimator === "ML";
+}
+
+/** The LISREL parameterization replaces std.lv; both cannot be sent. */
+export function sentStdLv(form: Pick<CbForm, "stdLv" | "lisrel">): boolean {
+  return form.stdLv && !form.lisrel;
+}
+
 /** `canBootstrap`: the analysis offers bootstrap and Bollen-Stine. */
 export function cbSettings(form: CbForm, canBootstrap: boolean) {
   const robust = form.estimator === "MLR" || form.estimator === "MLM" || form.estimator === "WLSMV";
   const resample = canBootstrap && form.estimator === "ML";
+  const wishart = lisrelLikelihood(form);
   return {
     estimator: form.estimator,
     ordered: isOrdered(form),
-    missing: effectiveMissing(form.estimator, form.missing),
+    missing: wishart ? "listwise" : effectiveMissing(form.estimator, form.missing),
     mimic: form.mimic,
     information: form.information,
-    std_lv: form.stdLv,
+    std_lv: sentStdLv(form),
+    lisrel: form.lisrel,
+    likelihood: wishart ? "wishart" : "normal",
     boot_ci_type: form.bootCiType,
     se: robust ? "robust" : resample && form.bootstrapCi ? "bootstrap" : "standard",
     bollen_stine: resample && form.bollen,

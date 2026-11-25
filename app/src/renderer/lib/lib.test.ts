@@ -220,6 +220,27 @@ describe("canvas overlay", () => {
     expect(overlay.outer.get("y1")).toBe(0.75);
     expect(overlay.r2.get("Y")).toBe(0.36);
     expect(buildOverlay([cb, algorithm], () => true, constructs).source).toBe("pls.run");
+    const lisrel: AnalysisResult = {
+      ...cb,
+      settings: { lisrel: true },
+      tables: {
+        cb_paths: {
+          kind: "list",
+          meta,
+          columns: ["from", "to", "p", "std_all", "std_lv"],
+          data: [["X", "Y", 0.002, 0.6, 0.48]],
+        },
+        cb_loadings: {
+          kind: "list",
+          meta,
+          columns: ["indicator", "std_all", "std_lv"],
+          data: [["y1", 0.75, 0.93]],
+        },
+      },
+    };
+    const drawn = buildOverlay([lisrel], () => true, constructs);
+    expect(drawn.paths.get(pathKey("X", "Y"))).toEqual({ value: 0.48, p: 0.002 });
+    expect(drawn.outer.get("y1")).toBe(0.93);
   });
 });
 

@@ -258,6 +258,8 @@
     "missing_pairwise": "Pairwise (pairwise deletion)",
     "cb_mimic": "Computing convention (mimic)",
     "cb_std_lv": "Standardize latent variances (std.lv = 1)",
+    "cb_lisrel": "LISREL conventions (exogenous latent variance = 1, N − 1, listwise)",
+    "cb_lisrel_hint": "Follows LISREL 8: exogenous latent variables are scaled by a variance of 1, endogenous ones by their first loading, chi-square uses N − 1 (Wishart), and incomplete cases are dropped. The Std.lv and SE (std.lv) columns hold the numbers LISREL prints; the diagram shows Std.lv. NFI and AIC still use lavaan's formulas.",
     "missing_mean": "Mean replacement",
     "missing_casewise": "Casewise deletion",
     "cb_bootstrap_ci": "Bootstrap SE and intervals",
@@ -927,11 +929,12 @@
     "save": "Save profile"
   },
   "syntax": {
-    "open": "lavaan syntax",
-    "title": "lavaan syntax",
-    "body": "Paste syntax to draw a CB-SEM model. Indicator names must match the data columns.",
+    "open": "lavaan / LISREL syntax",
+    "title": "lavaan / LISREL syntax",
+    "body": "Paste lavaan or LISREL (SIMPLIS) syntax to draw a CB-SEM model. The style is detected: text without ~ is read as SIMPLIS. Indicator names must match the data's column names.",
     "placeholder": "F =~ x1 + x2 + x3",
-    "limits": "Supported: =~, ~ between constructs, ~~ between indicators, and second-order factors. Labels, fixed values, constraints, intercepts and := are refused, not dropped.",
+    "dialect": "Show the model as",
+    "limits": "lavaan: =~, ~ between constructs, ~~ between indicators, and second-order factors. SIMPLIS: Latent Variables, Relationships (RD1-RD4 = RD, SK = RD RC), Paths (RD -> RC), and Let the errors of A and B correlate; data, sample, and option lines are skipped. Labels, fixed values, constraints, intercepts, cross-loadings, and := are refused, not dropped.",
     "apply": "Draw the model",
     "reading": "Reading the syntax…"
   },

@@ -1,0 +1,52 @@
+{
+  "source": "LISREL 8.80 (Joreskog & Sorbom, SSI) SIMPLIS output of the team, 2026-11-25: ML, N = 600, no missing values. Only the printed numbers are kept here; the data are validation/datasets/lisrel_semmm.csv, made by make_lisrel_semmm.R from the covariance matrix LISREL printed (two decimals). Run on the team's raw data, lavaan with these settings gave every number below exactly (ADR-057).",
+  "model": {
+    "constructs": {
+      "RD": ["RD1", "RD2", "RD3", "RD4"],
+      "RC": ["RC1", "RC2", "RC3", "RC4"],
+      "SK": ["SK1", "SK2", "SK3", "SK4"],
+      "NB": ["NB1", "NB2", "NB3", "NB4"]
+    },
+    "paths": [["RD", "RC"], ["RD", "SK"], ["RC", "SK"], ["RC", "NB"], ["SK", "NB"]]
+  },
+  "loadings": {
+    "RC1": {"std_lv": 0.93, "z": null},
+    "RC2": {"std_lv": 0.90, "se_lv": 0.052, "z": 17.33},
+    "RC3": {"std_lv": 0.85, "se_lv": 0.053, "z": 16.22},
+    "RC4": {"std_lv": 0.96, "se_lv": 0.053, "z": 18.12},
+    "SK1": {"std_lv": 0.88, "z": null},
+    "SK2": {"std_lv": 0.88, "se_lv": 0.052, "z": 16.90},
+    "SK3": {"std_lv": 1.04, "se_lv": 0.057, "z": 18.37},
+    "SK4": {"std_lv": 0.85, "se_lv": 0.055, "z": 15.58},
+    "NB1": {"std_lv": 0.99, "z": null},
+    "NB2": {"std_lv": 0.99, "se_lv": 0.047, "z": 21.30},
+    "NB3": {"std_lv": 0.89, "se_lv": 0.047, "z": 18.83},
+    "NB4": {"std_lv": 0.99, "se_lv": 0.049, "z": 20.30},
+    "RD1": {"std_lv": 0.92, "se_lv": 0.046, "z": 19.91},
+    "RD2": {"std_lv": 0.89, "se_lv": 0.043, "z": 20.67},
+    "RD3": {"std_lv": 0.89, "se_lv": 0.045, "z": 19.98},
+    "RD4": {"std_lv": 0.84, "se_lv": 0.046, "z": 18.27}
+  },
+  "paths": {
+    "RD>RC": {"std_lv": -0.48, "se_lv": 0.049, "z": -9.90},
+    "RC>SK": {"std_lv": -0.30, "se_lv": 0.055, "z": -5.51},
+    "RD>SK": {"std_lv": 0.28, "se_lv": 0.054, "z": 5.18},
+    "RC>NB": {"std_lv": -0.30, "se_lv": 0.049, "z": -6.19},
+    "SK>NB": {"std_lv": 0.40, "se_lv": 0.051, "z": 7.93}
+  },
+  "r2": {"RC": 0.23, "SK": 0.25, "NB": 0.36},
+  "fit": {
+    "chisq": 114.62,
+    "df": 99,
+    "rmsea": 0.016,
+    "rmsea.ci.upper": 0.028,
+    "srmr": 0.029,
+    "gfi": 0.98,
+    "agfi": 0.97,
+    "cfi": 1.00
+  },
+  "not_reproduced": {
+    "nfi": {"lisrel": 0.99, "why": "LISREL's independence-model chi-square (8803.00) is not lavaan's baseline chi-square"},
+    "aic": {"lisrel": 188.50, "why": "LISREL prints chi-square + 2q; lavaan's AIC is the information criterion -2logL + 2q"}
+  }
+}

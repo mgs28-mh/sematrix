@@ -311,6 +311,12 @@
         "properties": {
           "model": {
             "$ref": "ModelSpec"
+          },
+          "dialect": {
+            "enum": [
+              "lavaan",
+              "simplis"
+            ]
           }
         }
       },
@@ -335,6 +341,12 @@
         "properties": {
           "syntax": {
             "type": "string"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

@@ -258,6 +258,8 @@
     "missing_pairwise": "Pairwise (korelasi/kovarians berpasangan)",
     "cb_mimic": "Konvensi hitung (mimic)",
     "cb_std_lv": "Standarkan varians laten (std.lv = 1)",
+    "cb_lisrel": "Konvensi LISREL (varians laten eksogen = 1, N − 1, listwise)",
+    "cb_lisrel_hint": "Mengikuti LISREL 8: laten eksogen diskalakan dengan varians 1, laten endogen dengan loading pertama, chi-square dengan N − 1 (Wishart), dan kasus tak lengkap dibuang. Kolom Std.lv dan SE (std.lv) memuat angka yang dicetak LISREL; diagram menampilkan Std.lv. NFI dan AIC tetap memakai rumus lavaan.",
     "missing_mean": "Diganti rata-rata",
     "missing_casewise": "Responden tidak lengkap dibuang",
     "cb_bootstrap_ci": "SE dan interval bootstrap",
@@ -927,11 +929,12 @@
     "save": "Simpan profil"
   },
   "syntax": {
-    "open": "Sintaks lavaan",
-    "title": "Sintaks lavaan",
-    "body": "Tempel sintaks untuk menggambar model CB-SEM. Nama indikator harus sama dengan nama kolom data.",
+    "open": "Sintaks lavaan / LISREL",
+    "title": "Sintaks lavaan / LISREL",
+    "body": "Tempel sintaks lavaan atau LISREL (SIMPLIS) untuk menggambar model CB-SEM. Gaya dikenali otomatis: tanpa tanda ~ dibaca sebagai SIMPLIS. Nama indikator harus sama dengan nama kolom data.",
     "placeholder": "F =~ x1 + x2 + x3",
-    "limits": "Didukung: =~, ~ antar konstruk, ~~ antar indikator, dan faktor orde dua. Label, nilai tetap, constraint, intersep, dan := ditolak, bukan dibuang.",
+    "dialect": "Tampilkan model sebagai",
+    "limits": "lavaan: =~, ~ antar konstruk, ~~ antar indikator, dan faktor orde dua. SIMPLIS: Latent Variables, Relationships (RD1-RD4 = RD, SK = RD RC), Paths (RD -> RC), dan Let the errors of A and B correlate; baris data, sampel, dan opsi dilewati. Label, nilai tetap, constraint, intersep, cross-loading, dan := ditolak, bukan dibuang.",
     "apply": "Gambar model",
     "reading": "Membaca sintaks…"
   },

@@ -9,19 +9,33 @@ cb_htmt_syntax <- function(model) {
   paste(lines, collapse = "\n")
 }
 
+#' Constructs that LISREL scales by fixing their variance to 1 (ADR-057): the exogenous ones, i.e.
+#' no path points at them and they are no dimension of a higher-order construct. Every other
+#' construct keeps its first loading fixed to 1, as LISREL does for an endogenous latent
+#' variable. Latent interactions keep the marker; their identification is ADR-052/056.
+cb_unit_variance <- function(model) {
+  targets <- vapply(model$paths, function(p) p$to, character(1))
+  children <- unlist(lapply(model$constructs, function(con) con$higher_order$children))
+  ids <- vapply(Filter(function(con) !isTRUE(con$is_interaction), model$constructs), function(con) con$id, character(1))
+  setdiff(ids, c(targets, children))
+}
+
 #' Measurement model: first-order `=~`, second-order `=~`, plus any freed error covariances (`a ~~ b`).
-cb_measurement_syntax <- function(model) {
+#' `unit_variance`: constructs whose first loading is freed (`NA*`) and whose variance is fixed to 1.
+cb_measurement_syntax <- function(model, unit_variance = character(0)) {
   first_order <- Filter(function(con) is.null(con$higher_order), model$constructs)
   higher_order <- Filter(function(con) !is.null(con$higher_order), model$constructs)
-  lines <- vapply(first_order, function(con) {
-    paste0(con$id, " =~ ", paste(unlist(con$indicators), collapse = " + "))
-  }, character(1))
+  line <- function(id, members) {
+    members <- unlist(members)
+    if (id %in% unit_variance) members[1] <- paste0("NA*", members[1])
+    paste0(id, " =~ ", paste(members, collapse = " + "))
+  }
+  lines <- vapply(first_order, function(con) line(con$id, con$indicators), character(1))
   if (length(higher_order) > 0) {
-    ho_lines <- vapply(higher_order, function(con) {
-      paste0(con$id, " =~ ", paste(unlist(con$higher_order$children), collapse = " + "))
-    }, character(1))
+    ho_lines <- vapply(higher_order, function(con) line(con$id, con$higher_order$children), character(1))
     lines <- c(lines, ho_lines)
   }
+  if (length(unit_variance) > 0) lines <- c(lines, paste0(unit_variance, " ~~ 1*", unit_variance))
   out <- paste(lines, collapse = "\n")
   if (length(model$covariances) > 0) {
     cov_lines <- vapply(model$covariances, function(cov) paste0(cov$a, " ~~ ", cov$b), character(1))
@@ -36,8 +50,8 @@ cb_measurement_syntax <- function(model) {
 #' `defined` says which route and effect each `:=` name stands for.
 #'
 #' @return list(syntax, defined = list of list(name, route, effect))
-cb_model <- function(model) {
-  lines <- paste(c(cb_measurement_syntax(model), model$constraints), collapse = "\n")
+cb_model <- function(model, unit_variance = character(0)) {
+  lines <- paste(c(cb_measurement_syntax(model, unit_variance), model$constraints), collapse = "\n")
   paths <- model$paths
   defined <- list()
   if (length(paths) == 0) return(list(syntax = lines, defined = defined))
@@ -81,6 +95,29 @@ cb_model <- function(model) {
 # (robust.huber.white, lavaan's own default for estimator = "MLR").
 cb_se_method <- function(est, se) {
   if (identical(se, "robust") && identical(est, "MLR")) "robust.huber.white" else se
+}
+
+# `likelihood` passed to lavaan, always explicit for ML (principle 3): "normal" (N, the lavaan
+# default) or "wishart" (N - 1, as LISREL computes its minimum fit function chi-square, ADR-057).
+# NULL for the other estimators, which have no such choice. FIML has no Wishart likelihood.
+cb_likelihood <- function(settings, est, miss) {
+  if (!identical(est, "ML")) return(NULL)
+  value <- if (!is.null(settings$likelihood)) settings$likelihood else "normal"
+  if (identical(value, "wishart") && identical(miss, "fiml")) {
+    stop_code("CB_WISHART_MISSING", "the Wishart likelihood needs listwise deletion")
+  }
+  value
+}
+
+#' Standard error on the std.lv scale, as LISREL prints it next to a solution in which every
+#' latent variable has variance 1 (ADR-057):
+#'   se_lv = |std_lv / z|, i.e. se * std_lv / est
+#' lavaan's std.lv estimate keeps the z of the fitted parameter, so the t value LISREL prints is
+#' lavaan's z. NA for a fixed parameter (no z), as LISREL prints no SE there.
+#' (lavaan::standardizedSolution(type = "std.lv") gives delta-method SEs instead, which are not
+#' what LISREL prints: 0.040 instead of 0.049 for the RC <- RD path of validation/datasets/lisrel_semmm.csv.)
+cb_se_lv <- function(std_lv, z) {
+  if (is.null(std_lv) || is.null(z) || is.na(std_lv) || is.na(z) || z == 0) NA_real_ else abs(std_lv / z)
 }
 
 # Missing-data method actually passed to lavaan.
@@ -315,7 +352,8 @@ cb_run <- function(args) {
   model <- prep$model
   orig_model <- prep$orig_model
   df <- prep$df
-  built <- cb_model(model)
+  lisrel <- isTRUE(settings$lisrel)
+  built <- cb_model(model, if (lisrel) cb_unit_variance(model) else character(0))
   syn <- built$syntax
   # The first-order CFA: with a second-order factor in it, semTools::compRelSEM counts only the
   # variance explained by that factor as true-score variance (0.40 instead of 0.79).
@@ -345,11 +383,13 @@ cb_run <- function(args) {
   std_lv <- isTRUE(settings$std_lv)
   info_opt <- if (!is.null(settings$information)) settings$information else "default"
   boot_ci <- if (!is.null(settings$boot_ci_type)) settings$boot_ci_type else "perc"
+  likelihood <- cb_likelihood(settings, est, miss)
 
   common <- list(
     data = df, estimator = est, missing = miss, ordered = ordered,
     mimic = mimic_opt, std.lv = std_lv, information = info_opt
   )
+  if (!is.null(likelihood)) common$likelihood <- likelihood
   fit_args <- c(list(model = syn, se = cb_se_method(est, se_opt)), common)
   if (se_opt == "bootstrap" || bollen) {
     fit_args$bootstrap <- nboot
@@ -395,7 +435,9 @@ cb_run <- function(args) {
     s
   }
   pe <- lavaan::parameterEstimates(fit, standardized = TRUE, ci = TRUE, level = 0.95, boot.ci.type = boot_ci)
-  stats_of <- function(r) list(r$est, r$se, r$z, r$pvalue, r$std.all, r$ci.lower, r$ci.upper)
+  stats_of <- function(r) {
+    list(r$est, r$se, r$z, r$pvalue, r$std.all, r$ci.lower, r$ci.upper, r$std.lv, cb_se_lv(r$std.lv, r$z))
+  }
   regressions <- function(op) {
     part <- pe[pe$op == op, , drop = FALSE]
     lapply(seq_len(nrow(part)), function(i) c(list(map_name(part$rhs[i]), map_name(part$lhs[i])), stats_of(part[i, ])))
@@ -434,7 +476,7 @@ cb_run <- function(args) {
     res_mat <- res_mat[keep_rc, keep_rc, drop = FALSE]
   }
 
-  columns <- c("est", "se", "z", "p", "std_all", "ci_lo", "ci_hi")
+  columns <- c("est", "se", "z", "p", "std_all", "ci_lo", "ci_hi", "std_lv", "se_lv")
   list(
     tables = list(
       cb_fit_measures = tbl_list(c("measure", "value"), fm_rows),
