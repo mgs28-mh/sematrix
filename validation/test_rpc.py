@@ -167,9 +167,16 @@ def test_protocol_errors(sidecar: Sidecar, dataset_id: str) -> None:
 
 
 def test_model_validate(sidecar: Sidecar) -> None:
-    assert sidecar.result("model.validate", {"model": MODEL}) == {"valid": True, "errors": []}
+    assert sidecar.result("model.validate", {"model": MODEL}) == {
+        "valid": True,
+        "errors": [],
+        "cb_valid": True,
+        "cb_errors": [],
+    }
+    # Without paths PLS cannot run, but the model is a CFA that CB-SEM can fit (ADR-059).
     broken = sidecar.result("model.validate", {"model": {**MODEL, "paths": []}})
     assert broken["valid"] is False and broken["errors"][0]["code"] == "MODEL_NO_PATHS"
+    assert broken["cb_valid"] is True and broken["cb_errors"] == []
 
 
 def test_run_job_and_fetch_result(sidecar: Sidecar, dataset_id: str) -> None:
