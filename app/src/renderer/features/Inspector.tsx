@@ -147,6 +147,15 @@ function ConstructEditor({ id }: { id: string }) {
   const [draft, setDraft] = useState<{ id: string; value: string }>({ id, value: id });
   const name = draft.id === id ? draft.value : id;
   const setName = (value: string) => setDraft({ id, value });
+  const savedLabel = construct?.label ?? "";
+  const [labelDraft, setLabelDraft] = useState<{ id: string; saved: string; value: string }>({
+    id,
+    saved: savedLabel,
+    value: savedLabel,
+  });
+  // A rename, undo or another construct resets the field to what the model holds.
+  const label = labelDraft.id === id && labelDraft.saved === savedLabel ? labelDraft.value : savedLabel;
+  const setLabel = (value: string) => setLabelDraft({ id, saved: savedLabel, value });
 
   if (!construct) return null;
 
@@ -168,6 +177,19 @@ function ConstructEditor({ id }: { id: string }) {
             if (e.key === "Enter") e.currentTarget.blur();
           }}
         />
+      </label>
+      <label className="field">
+        <span>{t("inspector.label")}</span>
+        <input
+          value={label}
+          placeholder={t("inspector.label_placeholder")}
+          onChange={(e) => setLabel(e.target.value)}
+          onBlur={() => void actions.setConstructLabel(id, label)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.currentTarget.blur();
+          }}
+        />
+        <small className="quiet">{t("inspector.label_hint")}</small>
       </label>
       <fieldset className="field">
         <legend>{t("inspector.mode")}</legend>

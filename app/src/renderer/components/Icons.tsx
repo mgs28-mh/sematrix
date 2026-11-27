@@ -1,6 +1,6 @@
 // Icons. The glyphs are Material Symbols "Rounded" path data (Apache-2.0, credited in Tentang),
-// inlined so no icon library ships with the app. Why this set: its rounded terminals match IBM Plex
-// Sans at 13px, and it has literal glyphs for this domain (a tree for the model, a table for
+// inlined so no icon library ships with the app. Why this set: its rounded terminals match Segoe UI
+// at 13px, and it has literal glyphs for this domain (a tree for the model, a table for
 // results, a document for Chapter IV). Each icon names its action: it sits next to a text label,
 // or its button has an aria-label and a tooltip. No icon is decorative. IconBrandMark is SEMora's
 // own mark (scripts/make-icon.py).

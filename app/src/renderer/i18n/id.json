@@ -121,7 +121,14 @@
     "align_distribute_v": "Jarak vertikal sama",
     "variant_not_run": "Varian ini belum dihitung. Tekan Hitung untuk melihat angkanya di gambar.",
     "export_diagram": "Ekspor diagram",
-    "export_short": "Ekspor"
+    "export_short": "Ekspor",
+    "display": "Tampilan",
+    "display_hint": "Atur apa yang tampil di diagram",
+    "show_results_hint": "Koefisien jalur, loading, dan R² dari hasil terakhir.",
+    "show_colors": "Warna per konstruk",
+    "show_colors_hint": "Konstruk dan indikatornya memakai satu warna. Gambar ekspor tetap hitam-putih.",
+    "show_labels": "Label variabel",
+    "show_labels_hint": "Tampilkan label (mis. \"Kepuasan Pelanggan\") di tempat nama singkat. Isi label di panel konstruk."
   },
   "inspector": {
     "model": "Model",
@@ -166,7 +173,10 @@
     "add_path": "Tambah jalur",
     "path_from": "Dari",
     "path_to": "Ke",
-    "path_exists": "Jalur ini sudah ada."
+    "path_exists": "Jalur ini sudah ada.",
+    "label": "Label",
+    "label_placeholder": "mis. Kepuasan Pelanggan",
+    "label_hint": "Tampil di diagram bila Tampilan > Label variabel aktif. Tabel hasil tetap memakai nama."
   },
   "model": {
     "valid": "Model siap dihitung.",

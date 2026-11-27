@@ -69,6 +69,20 @@ window.__semoraSmoke = async (dataPath: string, examplePath = "") => {
     throw new Error(`canvas: R-square missing, got ${JSON.stringify(r2OnCanvas)}`);
   if (nodesOnCanvas !== 14)
     throw new Error(`canvas: expected 4 constructs + 10 indicators, got ${nodesOnCanvas}`);
+  // Variable labels are drawn in place of the id (View > Variable labels is on by default).
+  const named: [string, string][] = [
+    ["COMP", "Kompetensi"],
+    ["LIKE", "Daya Tarik Perusahaan"],
+    ["CUSA", "Kepuasan Pelanggan"],
+    ["CUSL", "Loyalitas Pelanggan"],
+  ];
+  for (const [id, label] of named) await store().setConstructLabel(id, label);
+  await pause(300);
+  const shownNames = [...document.querySelectorAll(".construct-name.labelled")].map(
+    (e) => e.textContent ?? "",
+  );
+  if (!shownNames.includes("Kepuasan Pelanggan"))
+    throw new Error(`canvas: variable label missing, got ${JSON.stringify(shownNames)}`);
   // Editing the model must hide the now stale numbers.
   await store().removePath("COMP", "CUSL");
   await pause(300);

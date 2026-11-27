@@ -1,25 +1,4 @@
 @font-face {
-  font-family: "IBM Plex Sans";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("./assets/fonts/ibm-plex-sans-400.woff2") format("woff2");
-}
-@font-face {
-  font-family: "IBM Plex Sans";
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url("./assets/fonts/ibm-plex-sans-500.woff2") format("woff2");
-}
-@font-face {
-  font-family: "IBM Plex Sans";
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url("./assets/fonts/ibm-plex-sans-600.woff2") format("woff2");
-}
-@font-face {
   font-family: "Literata";
   font-style: normal;
   font-weight: 400;
@@ -66,9 +45,10 @@
  * pen 5.2:1 or more, pass 7.5:1, amber 8.1:1, stamp 5.8:1. rule-strong is the boundary of every
  * control and stays at 3:1 or more against desk, rail, rail-2 and paper (WCAG 1.4.11).
  *
- * Type: IBM Plex Sans for the interface and tables (a plain grotesque whose tabular figures
- * stay apart: 1/l/I, 0/O), Literata for the manuscript and the diagram (a serif drawn for long
- * reading on screen, close to how a thesis is printed). Both OFL, bundled for offline use.
+ * Type: Segoe UI Variable for the interface and tables, the font of Windows' own title bar,
+ * menus and dialogs, so one window has one interface font (Segoe UI on Windows 10, ADR-011).
+ * Literata for the manuscript and the diagram (a serif drawn for long reading on screen, close
+ * to how a thesis is printed); OFL, bundled for offline use.
  * One scale: 11 / 12 / 13 / 15 / 20 px.
  *
  * Shape: panels meet edge to edge with 1px rules (a native workbench, as the owner asked), so
@@ -79,9 +59,11 @@
  */
 
 :root {
-  --desk: #eef1f4;
-  --rail: #ffffff;
-  --rail-2: #f6f8fa;
+  /* Three surfaces, as in Windows 11 apps: the window base (header, status bar), the panes on it,
+     and white paper where the work is (canvas, tables, the draft). */
+  --desk: #eceef1;
+  --rail: #f6f7f9;
+  --rail-2: #e9ecf0;
   --paper: #ffffff;
   --ink: #1b2430;
   --graphite: #5b6573;
@@ -121,7 +103,7 @@
   --density-cell: 6px 16px;
   --density-grid: 5px 12px;
 
-  --ui: "IBM Plex Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --figure: "Literata", Georgia, "Cambria", serif;
   --mono: "Cascadia Mono", Consolas, monospace;
   color-scheme: light;
@@ -129,8 +111,8 @@
 
 /* The app sets data-theme itself (View > Theme, first run follows the OS). */
 html[data-theme="dark"] {
-  --desk: #14181d;
-  --rail: #1e232a;
+  --desk: #13161b;
+  --rail: #191d23;
   --rail-2: #262c35;
   --paper: #1e232a;
   --ink: #e3e7ec;
@@ -351,14 +333,15 @@ button.bare:hover:not(:disabled) {
 
 button.link-btn {
   font-size: var(--fs-sm);
-  color: var(--ink);
+  color: var(--pen);
   font-weight: 600;
-  text-decoration: underline;
+  text-decoration: none;
   text-underline-offset: 2px;
 }
 
 button.link-btn:hover:not(:disabled) {
   color: var(--pen);
+  text-decoration: underline;
 }
 
 :focus-visible {
@@ -443,9 +426,62 @@ input[type="radio"] {
   gap: 10px;
   height: var(--density-bar);
   padding: 0 12px;
-  background: var(--rail);
-  border-bottom: 1px solid var(--rule);
+  background: var(--desk);
+  border-bottom: 1px solid var(--rule-soft);
   user-select: none;
+}
+
+/* Header and canvas toolbar: quiet buttons, as in Windows toolbars. No outline until hovered;
+   the one filled action (Hitung, Buka data) and pressed tools keep theirs. */
+.topbar button:not(.primary, .btn-primary),
+.toolbar button:not(.primary, .btn-primary, .on),
+.toolbar .export-pick select {
+  border-color: transparent;
+  background: transparent;
+}
+
+.topbar button:not(.primary, .btn-primary):hover:not(:disabled),
+.toolbar button:not(.primary, .btn-primary, .on):hover:not(:disabled),
+.toolbar .export-pick select:hover:not(:disabled),
+.toolbar button[aria-expanded="true"] {
+  border-color: transparent;
+  background: var(--rule-soft);
+}
+
+.topbar button:not(.primary, .btn-primary):active:not(:disabled),
+.toolbar button:not(.primary, .btn-primary, .on):active:not(:disabled) {
+  background: var(--rule);
+}
+
+.segmented {
+  padding: 2px;
+  gap: 2px;
+  border-radius: calc(var(--radius-control) + 2px);
+  background: var(--rail-2);
+}
+
+.toolbar .segmented button,
+.toolbar .segmented button.on {
+  height: calc(var(--density-control) - 4px);
+  margin: 0;
+  border-radius: var(--radius-control);
+}
+
+/* The chosen tool sits raised on the track (a Windows segmented control), not filled in ink. */
+.toolbar .segmented button.on,
+.toolbar .segmented button.on:hover:not(:disabled) {
+  background: var(--paper);
+  border-color: var(--rule-soft);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(27, 36, 48, 0.1);
+}
+
+html[data-theme="dark"] .toolbar .segmented button.on,
+html[data-theme="dark"] .toolbar .segmented button.on:hover:not(:disabled) {
+  background: #363e4a;
+  border-color: #414a57;
+  box-shadow: none;
 }
 
 .brand {
@@ -479,7 +515,7 @@ input[type="radio"] {
   height: var(--density-control);
   min-width: 0;
   padding: 0 8px;
-  background: var(--rail-2);
+  background: var(--paper);
   border: 1px solid var(--rule-soft);
   border-radius: var(--radius-control);
 }
@@ -554,13 +590,13 @@ input[type="radio"] {
 
 .switch button:hover:not(:disabled) {
   color: var(--ink);
-  background: var(--rail-2);
+  background: var(--rule-soft);
 }
 
 /* Current step: ink, weight and an underline, so the pen stays free for actions. */
 .switch button[aria-selected="true"] {
   color: var(--ink);
-  background: var(--rail-2);
+  background: var(--paper);
   font-weight: 600;
   box-shadow: inset 0 -2px 0 var(--ink);
 }
@@ -601,8 +637,8 @@ input[type="radio"] {
   gap: 16px;
   height: 24px;
   padding: 0 12px;
-  background: var(--rail);
-  border-top: 1px solid var(--rule);
+  background: var(--desk);
+  border-top: 1px solid var(--rule-soft);
   font-size: var(--fs-sm);
   color: var(--graphite);
   user-select: none;
@@ -1054,7 +1090,7 @@ input[type="radio"] {
 }
 
 .tray li:hover {
-  background: var(--rail);
+  background: var(--rail-2);
 }
 
 .tray li.picked {
@@ -1170,6 +1206,16 @@ input[type="radio"] {
   --xy-controls-box-shadow: none;
 }
 
+/* Dark paper: full-white ink on every line glared and drowned the numbers. Lines step down to a
+   soft grey; text keeps the full ink. */
+html[data-theme="dark"] .canvas .react-flow {
+  --xy-edge-stroke: #a9b2be;
+}
+
+html[data-theme="dark"] .construct:not(.tinted):not(.empty) {
+  border-color: #a9b2be;
+}
+
 .canvas .react-flow__controls {
   border: 1px solid var(--rule);
   border-radius: 4px;
@@ -1204,6 +1250,38 @@ input[type="radio"] {
 .construct.endogenous {
   background: var(--node-fill);
   border-color: var(--ink);
+}
+
+/* Construct colours (Tampilan > Warna per konstruk, lib/palette.ts): the oval and its indicators
+   share one muted hue, so a block of indicators reads as belonging to its construct. */
+.construct.tinted {
+  background: var(--c-fill);
+  border-color: var(--c-line);
+  color: var(--c-text);
+}
+
+.indicator.tinted {
+  background: var(--c-tint);
+  border-color: var(--c-tint-line);
+}
+
+.construct.tinted /* A variable label ("Kepuasan Pelanggan") instead of the short id: two lines at most. */
+.construct-name.labelled {
+  max-width: 114px;
+  font-size: var(--fs-md);
+  font-weight: 650;
+  line-height: 1.18;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.r2-badge {
+  border-color: var(--c-tint-line);
 }
 
 .construct.empty {
@@ -1383,6 +1461,36 @@ input[type="radio"] {
 }
 
 /* ---- menu ---- */
+
+.display-menu {
+  width: 300px;
+}
+
+.menu-item.menu-check {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  column-gap: 10px;
+  row-gap: 1px;
+  align-items: start;
+}
+
+.menu-check .menu-tick {
+  grid-row: span 2;
+  display: flex;
+  width: 18px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  color: var(--pen);
+}
+
+.menu-check[aria-checked="true"] .menu-tick {
+  border-color: var(--pen);
+  background: var(--pen-tint);
+}
 
 .menu-wrap {
   position: relative;

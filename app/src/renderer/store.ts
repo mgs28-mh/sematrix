@@ -261,6 +261,8 @@ export interface State extends Draft {
   renameConstruct: (id: string, name: string) => Promise<void>;
   removeConstruct: (id: string) => Promise<void>;
   setMode: (id: string, mode: ConstructMode) => Promise<void>;
+  /** The variable label drawn on the canvas instead of the id; empty clears it. Numbers do not depend on it. */
+  setConstructLabel: (id: string, label: string) => Promise<void>;
   addPath: (from: string, to: string) => Promise<void>;
   removePath: (from: string, to: string) => Promise<void>;
   addCovariance: (a: string, b: string) => Promise<void>;
@@ -921,6 +923,21 @@ export const useStore = create<State>((set, get) => {
               : construct,
           ),
         paths.filter((path) => path.from !== id && path.to !== id),
+      );
+    },
+
+    setConstructLabel: async (id, label) => {
+      const { constructs, paths } = get();
+      const wanted = label.trim();
+      const current = constructs.find((construct) => construct.id === id);
+      if (!current || (current.label ?? "") === wanted) return;
+      await applyModel(
+        constructs.map((construct) => {
+          if (construct.id !== id) return construct;
+          const { label: _old, ...rest } = construct;
+          return wanted ? { ...rest, label: wanted } : rest;
+        }),
+        paths,
       );
     },
 

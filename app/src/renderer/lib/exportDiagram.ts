@@ -30,12 +30,37 @@ function esc(value: string): string {
     .replaceAll('"', "&quot;");
 }
 
+/**
+ * Splits a variable label into at most two lines of about `width` characters (the oval holds
+ * ~16 at 12.5px); the rest is cut with an ellipsis.
+ */
+export function wrapLabel(text: string, width = 16): string[] {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let line = "";
+  for (const word of words) {
+    const next = line ? `${line} ${word}` : word;
+    if (next.length <= width || !line) {
+      line = next;
+    } else {
+      lines.push(line);
+      line = word;
+    }
+  }
+  if (line) lines.push(line);
+  const kept = lines.slice(0, 2).map((l) => (l.length > width + 2 ? `${l.slice(0, width)}…` : l));
+  if (lines.length > 2 && kept[1] !== undefined && !kept[1].endsWith("…")) kept[1] = `${kept[1]}…`;
+  return kept;
+}
+
 export function buildDiagramSvg(
   constructs: ConstructSpec[],
   paths: PathSpec[],
   layout: Record<string, Point>,
   overlay: Overlay | null,
   covariances: CovarianceSpec[] = [],
+  /** Draw ConstructSpec.label in place of the id where one is set. */
+  showLabels = false,
 ): string {
   if (constructs.length === 0) return "";
 
@@ -113,7 +138,7 @@ export function buildDiagramSvg(
     `  <marker id="arrow-path" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">`,
     `    <path d="M 0 1 L 10 5 L 0 9 z" fill="${PRINT.ink}"/>`,
     `  </marker>`,
-    `  <marker id="arrow-outer" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">`,
+    `  <marker id="arrow-outer" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">`,
     `    <path d="M 0 1 L 10 5 L 0 9 z" fill="${PRINT.graphite}"/>`,
     `  </marker>`,
     `</defs>`,
@@ -191,6 +216,27 @@ export function buildDiagramSvg(
     const r2 = overlay?.r2.get(construct.id);
     parts.push(
       `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${(box.width / 2).toFixed(1)}" ry="${(box.height / 2).toFixed(1)}" fill="${fill}" stroke="${stroke}" stroke-width="1.6"${empty ? ' stroke-dasharray="5 3"' : ""}/>`,
+    );
+    const label = showLabels ? construct.label?.trim() : "";
+    if (label) {
+      const lines = wrapLabel(label);
+      const lead = 14;
+      // Centre the block of lines (and the R² line under it) on the oval.
+      const block = lines.length * lead + (r2 !== undefined ? lead : 0);
+      const top = cy - block / 2 + 10;
+      lines.forEach((line, i) => {
+        parts.push(
+          `<text x="${cx.toFixed(1)}" y="${(top + i * lead).toFixed(1)}" text-anchor="middle" font-family="${FONT}" font-size="12.5" font-weight="700" fill="${PRINT.ink}">${esc(line)}</text>`,
+        );
+      });
+      if (r2 !== undefined) {
+        parts.push(
+          `<text x="${cx.toFixed(1)}" y="${(top + lines.length * lead + 1).toFixed(1)}" text-anchor="middle" font-family="${FONT}" font-size="11.5" fill="${PRINT.ink}">R² ${esc(formatNumber(r2))}</text>`,
+        );
+      }
+      continue;
+    }
+    parts.push(
       `<text x="${cx.toFixed(1)}" y="${(r2 !== undefined ? cy - 3 : cy + 5).toFixed(1)}" text-anchor="middle" font-family="${FONT}" font-size="14" font-weight="700" fill="${PRINT.ink}">${esc(construct.id)}</text>`,
     );
     if (r2 !== undefined) {

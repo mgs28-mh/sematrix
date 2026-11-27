@@ -39,8 +39,20 @@ dekorasi.
 > "Kobalt & Slate" prototipe Tahap 0 (yang ternyata palet bawaan Tailwind). Nilai disesuaikan sedikit agar lolos AA: Tinta
 > `#1B2430`, Meja `#EEF1F4`, Biru pulpen `#2348A8`, Grafit `#5B6573`, Stempel `#B4232C`, lulus `#2A7349`. Nama token: `--desk`, `--paper`, `--ink`, `--graphite`, `--pen`, `--stamp`, ditambah `--pass` (kriteria terpenuhi) dan
 > `--rule-strong` (batas kontrol, minimal 3:1). Nilai hex dan alasan tiap token ada di kepala `app/src/renderer/styles.css`.
-> Tipografi yang terpasang: IBM Plex Sans + Literata (bukan Segoe UI + Source Serif 4), skala 11/12/13/15/20 px.
+> Tipografi yang terpasang: Segoe UI Variable (antarmuka, tabel; sejak 2026-11-27, sebelumnya IBM Plex Sans) + Literata
+> (diagram, naskah), skala 11/12/13/15/20 px.
 > Tema, kerapatan, dan bahasa antarmuka pindah ke menu native **View**; diagnostik dan Tentang ke menu **Help**.
+>
+> **Pembaruan 2026-11-27 (rasa aplikasi Windows):** tiga lapisan permukaan, yaitu `--desk` (header dan status bar,
+> terang `#ECEEF1`, gelap `#13161B`), `--rail` (panel, `#F6F7F9` / `#191D23`), dan `--paper` (kanvas, tabel, naskah)
+> yang tetap putih. Title bar dan menu bar tetap native Windows (File, Edit, View, …) seperti SmartPLS, atas pilihan
+> pemilik proyek; header gabungan bergaya `titleBarOverlay` sempat dicoba lalu dibatalkan karena menu jadi tersembunyi.
+> Tombol header dan toolbar kanvas tidak bergaris sampai di-hover, alat terpilih tampil sebagai segmen terangkat, dan
+> tautan tidak bergaris bawah. Mica tidak dipakai: efek itu butuh latar halaman transparan di seluruh aplikasi dan tidak
+> ada di Windows 10 (ADR-011). Font antarmuka kembali ke Segoe UI Variable agar sama dengan title bar, menu, dan dialog
+> Windows (Segoe UI di Windows 10); Literata tetap untuk diagram dan naskah karena itu ciri SEMora. File Plex dihapus.
+> Diagram model: satu warna per konstruk (`lib/palette.ts`, OKLCH dengan kecerahan sama) dan label variabel
+> (`ConstructSpec.label`), keduanya diatur dari menu **Tampilan** di toolbar kanvas. Gambar ekspor tetap hitam-putih.
 
 | Nama | Hex | Peran |
 |---|---|---|

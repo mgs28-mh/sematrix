@@ -121,7 +121,14 @@
     "align_distribute_v": "Equal vertical spacing",
     "variant_not_run": "This variant has not been calculated. Press Calculate to see its numbers on the drawing.",
     "export_diagram": "Export diagram",
-    "export_short": "Export"
+    "export_short": "Export",
+    "display": "View",
+    "display_hint": "Choose what the diagram shows",
+    "show_results_hint": "Path coefficients, loadings and R² from the latest results.",
+    "show_colors": "Colour per construct",
+    "show_colors_hint": "A construct and its indicators share one colour. Exported figures stay black and white.",
+    "show_labels": "Variable labels",
+    "show_labels_hint": "Show the label (e.g. \"Customer Satisfaction\") instead of the short name. Set it in the construct panel."
   },
   "inspector": {
     "model": "Model",
@@ -166,7 +173,10 @@
     "add_path": "Add path",
     "path_from": "From",
     "path_to": "To",
-    "path_exists": "This path already exists."
+    "path_exists": "This path already exists.",
+    "label": "Label",
+    "label_placeholder": "e.g. Customer Satisfaction",
+    "label_hint": "Shown on the diagram when View > Variable labels is on. Result tables keep the name."
   },
   "model": {
     "valid": "The model is ready to calculate.",

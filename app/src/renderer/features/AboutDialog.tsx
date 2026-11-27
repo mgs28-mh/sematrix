@@ -13,7 +13,7 @@ const CITATIONS = [
 ];
 
 const PROJECT_LICENSES = [
-  "IBM Plex Sans, Literata: SIL Open Font License 1.1",
+  "Literata: SIL Open Font License 1.1",
   "Material Symbols icon shapes (Google, inlined as SVG paths): Apache-2.0",
 ];
 

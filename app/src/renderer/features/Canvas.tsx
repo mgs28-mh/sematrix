@@ -10,6 +10,7 @@ import {
   Controls,
   type Edge,
   type EdgeChange,
+  type EdgeMarker,
   EdgeLabelRenderer,
   type EdgeProps,
   Handle,
@@ -27,6 +28,7 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import {
+  type CSSProperties,
   type DragEvent,
   useCallback,
   useEffect,
@@ -38,6 +40,7 @@ import {
 import { useTranslation } from "react-i18next";
 import {
   IconAlign,
+  IconCheck,
   IconChevronDown,
   IconCursor,
   IconDownload,
@@ -66,19 +69,24 @@ import {
 } from "../lib/layout";
 import { interactionTerm } from "../lib/model";
 import { buildOverlay, isSignificant, pathKey } from "../lib/overlay";
+import { type ConstructColors, constructColors, hueAt } from "../lib/palette";
 import { useCurrentResults } from "../hooks";
 import { useStore } from "../store";
 
 export const DRAG_TYPE = "application/x-semora-indicators";
 
 type ConstructData = {
+  /** The construct id: what renaming edits and what the results tables use. */
   label: string;
+  /** The variable label (ConstructSpec.label) when labels are shown and one is set. */
+  display: string | null;
+  colors: ConstructColors | null;
   endogenous: boolean;
   r2: string | null;
   empty: boolean;
   dropping: boolean;
 };
-type IndicatorData = { label: string };
+type IndicatorData = { label: string; title: string; colors: ConstructColors | null };
 type ConstructNodeType = Node<ConstructData, "construct">;
 type IndicatorNodeType = Node<IndicatorData, "indicator">;
 type LinkData = {
@@ -90,8 +98,22 @@ type LinkData = {
   at?: number;
   /** The drawn curve of an error covariance. */
   arc?: string;
+  /** Stroke of a loading line in its construct's colour. */
+  color?: string;
 };
 type LinkEdge = Edge<LinkData, "link">;
+
+/** CSS variables that paint a node in its construct colour (styles.css, .tinted). */
+function paint(colors: ConstructColors | null): CSSProperties | undefined {
+  if (!colors) return undefined;
+  return {
+    "--c-fill": colors.fill,
+    "--c-line": colors.line,
+    "--c-text": colors.text,
+    "--c-tint": colors.tint,
+    "--c-tint-line": colors.tintLine,
+  } as CSSProperties;
+}
 
 function ConstructNode({ id, data, selected }: NodeProps<ConstructNodeType>) {
   const tool = useStore((s) => s.tool);
@@ -108,9 +130,15 @@ function ConstructNode({ id, data, selected }: NodeProps<ConstructNodeType>) {
   if (selected) classes.push("selected");
   if (data.empty) classes.push("empty");
   if (data.dropping || isTarget) classes.push("accepting");
+  if (data.colors) classes.push("tinted");
 
   return (
-    <div className={classes.join(" ")} data-construct-id={id}>
+    <div
+      className={classes.join(" ")}
+      data-construct-id={id}
+      style={paint(data.colors)}
+      title={data.display ? `${data.display} (${data.label})` : undefined}
+    >
       {editing ? (
         <input
           className="construct-edit nodrag"
@@ -132,7 +160,9 @@ function ConstructNode({ id, data, selected }: NodeProps<ConstructNodeType>) {
           }}
         />
       ) : (
-        <span className="construct-name">{data.label}</span>
+        <span className={data.display ? "construct-name labelled" : "construct-name"}>
+          {data.display ?? data.label}
+        </span>
       )}
       {data.r2 !== null && !editing && (
         <span className="r2-badge">
@@ -162,7 +192,11 @@ function ConstructNode({ id, data, selected }: NodeProps<ConstructNodeType>) {
 
 function IndicatorNode({ data }: NodeProps<IndicatorNodeType>) {
   return (
-    <div className="indicator" title={data.label}>
+    <div
+      className={data.colors ? "indicator tinted" : "indicator"}
+      title={data.title}
+      style={paint(data.colors)}
+    >
       <Handle type="target" position={Position.Left} className="handle-none" isConnectable={false} />
       {data.label}
       <Handle type="source" position={Position.Right} className="handle-none" isConnectable={false} />
@@ -177,6 +211,23 @@ function boxOf(node: InternalNode): Box {
     y: node.internals.positionAbsolute.y,
     width: node.measured.width ?? (construct ? CONSTRUCT_W : INDICATOR_W),
     height: node.measured.height ?? (construct ? CONSTRUCT_H : INDICATOR_H),
+  };
+}
+
+/**
+ * A closed arrowhead whose head is `length` px long on screen. React Flow draws the head in 5 of
+ * the marker's 20 units (8 across), so the marker box is four times the head length; at the old
+ * box sizes (9-14) the head was 2-3.5 px and the direction was hard to read.
+ */
+function arrowHead(length: number, color = "var(--xy-edge-stroke)"): EdgeMarker {
+  return {
+    type: MarkerType.ArrowClosed,
+    width: length * 4,
+    height: length * 4,
+    markerUnits: "userSpaceOnUse",
+    strokeWidth: 1.4,
+    // Same colour as the line; React Flow's own default is a light grey whatever the theme.
+    color,
   };
 }
 
@@ -214,6 +265,7 @@ function LinkEdgeView({ id, source, target, markerStart, markerEnd, data, select
         markerEnd={markerEnd}
         interactionWidth={data?.kind === "path" ? 22 : 0}
         style={{
+          ...(data?.color ? { stroke: data.color } : {}),
           strokeWidth: data?.weight ?? 1,
           strokeDasharray: data?.kind === "moderation" ? "2 4" : data?.dashed ? "6 4" : undefined,
         }}
@@ -334,6 +386,96 @@ function AlignMenu({ count }: { count: number }) {
   );
 }
 
+const COLORS_KEY = "semora-canvas-colors";
+const LABELS_KEY = "semora-canvas-labels";
+
+function readFlag(key: string, fallback: boolean): boolean {
+  try {
+    const saved = localStorage.getItem(key);
+    return saved === null ? fallback : saved === "1";
+  } catch {
+    return fallback;
+  }
+}
+
+function useFlag(key: string, fallback: boolean): [boolean, (value: boolean) => void] {
+  const [value, setValue] = useState(() => readFlag(key, fallback));
+  const set = useCallback(
+    (next: boolean) => {
+      setValue(next);
+      try {
+        localStorage.setItem(key, next ? "1" : "0");
+      } catch {
+        // A view preference only; the canvas works without it.
+      }
+    },
+    [key],
+  );
+  return [value, set];
+}
+
+type DisplayOption = { key: string; label: string; hint: string; on: boolean; set: (v: boolean) => void };
+
+/** Tampilan: what the diagram shows (result numbers, construct colours, variable labels). */
+function DisplayMenu({ options }: { options: DisplayOption[] }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const first = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    first.current?.focus();
+    const close = (event: MouseEvent) => {
+      if (wrap.current && !wrap.current.contains(event.target as globalThis.Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div className="menu-wrap" ref={wrap}>
+      <button
+        className="btn-icon"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        title={t("canvas.display_hint")}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span>{t("canvas.display")}</span>
+        <IconChevronDown />
+      </button>
+      {open && (
+        <div className="menu display-menu" role="menu" aria-label={t("canvas.display")}>
+          {options.map((option, i) => (
+            <button
+              key={option.key}
+              ref={i === 0 ? first : undefined}
+              role="menuitemcheckbox"
+              aria-checked={option.on}
+              className="menu-item menu-check"
+              onClick={() => option.set(!option.on)}
+            >
+              <span className="menu-tick" aria-hidden="true">
+                {option.on && <IconCheck />}
+              </span>
+              <strong>{option.label}</strong>
+              <span>{option.hint}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Flow() {
   const { t } = useTranslation();
   const flow = useReactFlow();
@@ -359,8 +501,18 @@ function Flow() {
   const visible = useStore((s) => s.view === "model");
   const actions = useStore((s) => s);
   const [showResults, setShowResults] = useState(true);
+  const [showColors, setShowColors] = useFlag(COLORS_KEY, true);
+  const [showLabels, setShowLabels] = useFlag(LABELS_KEY, true);
+  const columnLabels = useStore((s) => s.dataset?.options?.column_labels);
   const [snap, setSnap] = useState(false);
   const appTheme = useSyncExternalStore(subscribeTheme, readTheme);
+  // One hue per construct, by its place in the model, so renaming keeps the colour.
+  const palette = useMemo(() => {
+    const map = new Map<string, ConstructColors>();
+    if (!showColors) return map;
+    constructs.forEach((construct, i) => map.set(construct.id, constructColors(hueAt(i), appTheme)));
+    return map;
+  }, [constructs, showColors, appTheme]);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
 
   // Zoom to the whole model when asked (auto-group, tidy up). If the canvas is hidden at that
@@ -445,6 +597,8 @@ function Flow() {
         height: CONSTRUCT_H,
         data: {
           label: construct.id,
+          display: showLabels && construct.label?.trim() ? construct.label.trim() : null,
+          colors: palette.get(construct.id) ?? null,
           endogenous: paths.some((path) => path.to === construct.id),
           r2: draw && r2 !== undefined ? formatNumber(r2) : null,
           empty: construct.indicators.length === 0 && !construct.higher_order,
@@ -463,12 +617,16 @@ function Flow() {
           draggable: true,
           selectable: false,
           deletable: false,
-          data: { label: indicator } satisfies IndicatorData,
+          data: {
+            label: indicator,
+            title: columnLabels?.[indicator] ? `${indicator}: ${columnLabels[indicator]}` : indicator,
+            colors: palette.get(construct.id) ?? null,
+          } satisfies IndicatorData,
         });
       });
     }
     return list;
-  }, [constructs, paths, layout, selection, overlay, draw, dropTarget]);
+  }, [constructs, paths, layout, selection, overlay, draw, dropTarget, palette, showLabels, columnLabels]);
 
   const edges = useMemo(() => {
     const list: Edge[] = [];
@@ -481,7 +639,7 @@ function Flow() {
         target: path.to,
         selected: selectedPath?.from === path.from && selectedPath.to === path.to,
         className: "path-edge",
-        markerEnd: { type: MarkerType.ArrowClosed, width: 14, height: 14, markerUnits: "userSpaceOnUse" },
+        markerEnd: arrowHead(9),
         data: {
           kind: "path",
           text: found
@@ -510,7 +668,7 @@ function Flow() {
         selectable: false,
         deletable: false,
         focusable: false,
-        markerEnd: { type: MarkerType.ArrowClosed, width: 12, height: 12, markerUnits: "userSpaceOnUse" },
+        markerEnd: arrowHead(8, "var(--moderation)"),
         data: {
           kind: "moderation",
           text: found
@@ -534,7 +692,7 @@ function Flow() {
           selectable: false,
           deletable: false,
           focusable: false,
-          markerEnd: { type: MarkerType.ArrowClosed, width: 10, height: 10, markerUnits: "userSpaceOnUse" },
+          markerEnd: arrowHead(7, "var(--graphite)"),
           data: {
             kind: "outer",
             text: value !== undefined ? formatNumber(value) : null,
@@ -546,6 +704,7 @@ function Flow() {
     }
     for (const construct of constructs) {
       const formative = construct.mode === "formative";
+      const tint = palette.get(construct.id);
       for (const indicator of construct.indicators) {
         const value = draw ? overlay.outer.get(indicator) : undefined;
         list.push({
@@ -558,19 +717,20 @@ function Flow() {
           selectable: false,
           deletable: false,
           focusable: false,
-          markerEnd: { type: MarkerType.ArrowClosed, width: 9, height: 9, markerUnits: "userSpaceOnUse" },
+          markerEnd: arrowHead(6.5, tint?.line ?? "var(--graphite)"),
           data: {
             kind: "outer",
             text: value !== undefined ? formatNumber(value) : null,
             dashed: false,
             weight: 1,
+            ...(tint ? { color: tint.tintLine } : {}),
           } satisfies LinkData,
         });
       }
     }
     const boxes = diagramBoxes(constructs, paths, layout);
     for (const { a, b, arc } of covarianceArcs(constructs, covariances, boxes)) {
-      const marker = { type: MarkerType.ArrowClosed, width: 9, height: 9, markerUnits: "userSpaceOnUse" };
+      const marker = arrowHead(6, "var(--graphite)");
       list.push({
         id: `cov:${JSON.stringify([a, b])}`,
         type: "link",
@@ -615,7 +775,7 @@ function Flow() {
     return list.map((edge) =>
       spots.has(edge.id) ? { ...edge, data: { ...edge.data, at: spots.get(edge.id) } } : edge,
     );
-  }, [constructs, paths, moderations, covariances, layout, overlay, draw, selectedPath]);
+  }, [constructs, paths, moderations, covariances, layout, overlay, draw, selectedPath, palette]);
 
   const onNodesChange = useCallback(
     (changes: NodeChange[]) => {
@@ -730,7 +890,7 @@ function Flow() {
   }
 
   async function exportDiagram(format: "svg" | "png") {
-    const svg = buildDiagramSvg(constructs, paths, layout, draw ? overlay : null, covariances);
+    const svg = buildDiagramSvg(constructs, paths, layout, draw ? overlay : null, covariances, showLabels);
     if (!svg) return;
     if (format === "svg") {
       await window.semora.saveExportFile({
@@ -878,15 +1038,31 @@ function Flow() {
           </select>
         </label>
         <span className="grow" />
-        <label className="check show-results" title={t("canvas.show_results")}>
-          <input
-            type="checkbox"
-            aria-label={t("canvas.show_results")}
-            checked={showResults}
-            onChange={(e) => setShowResults(e.target.checked)}
-          />
-          <span>{t("canvas.show_results")}</span>
-        </label>
+        <DisplayMenu
+          options={[
+            {
+              key: "results",
+              label: t("canvas.show_results"),
+              hint: t("canvas.show_results_hint"),
+              on: showResults,
+              set: setShowResults,
+            },
+            {
+              key: "colors",
+              label: t("canvas.show_colors"),
+              hint: t("canvas.show_colors_hint"),
+              on: showColors,
+              set: setShowColors,
+            },
+            {
+              key: "labels",
+              label: t("canvas.show_labels"),
+              hint: t("canvas.show_labels_hint"),
+              on: showLabels,
+              set: setShowLabels,
+            },
+          ]}
+        />
       </div>
       {tool === "path" && <p className="canvas-note">{t("canvas.path_mode_hint")}</p>}
       {tool !== "path" && overlay.source === null && !empty && variantHasResults && (

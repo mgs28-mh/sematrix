@@ -70,8 +70,8 @@ function createWindow(): BrowserWindow {
   return win;
 }
 
-/** Window background before the page paints: the same values as --bench in styles.css. */
-const BENCH = { light: "#eef1f4", dark: "#14181d" } as const;
+/** Window background before the page paints: the same values as --desk in styles.css. */
+const BENCH = { light: "#eceef1", dark: "#13161b" } as const;
 
 function isMenuState(value: unknown): value is MenuState {
   if (!value || typeof value !== "object") return false;
@@ -99,6 +99,7 @@ function registerIpc(): void {
     window?.setBackgroundColor(BENCH[state.theme]);
     Menu.setApplicationMenu(buildAppMenu(state));
   });
+
   ipcMain.on("document:state", (_event, state: DocumentState) => {
     closeGuard.update(state);
     if (!window) return;
