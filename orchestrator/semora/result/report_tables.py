@@ -29,6 +29,7 @@ KEY_TABLES: list[tuple[str, ...]] = [
     ("cb_reliability",),
     ("cb_htmt",),
     ("cb_paths",),
+    ("cb_covariances",),
     ("cb_defined",),
     ("cb_r2",),
     ("cb_invariance",),

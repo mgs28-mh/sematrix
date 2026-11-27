@@ -23,7 +23,14 @@ export function SampleSizeDialog({ open, onClose }: { open: boolean; onClose: ()
   const [text, setText] = useState("0.2");
   const [answer, setAnswer] = useState<{ path: number; min: MinN } | null>(null);
   const [typedDf, setTypedDf] = useState<string | null>(null);
-  const [cbPower, setCbPower] = useState<{ df: number; res: CbPower | null } | null>(null);
+  const [rmsea0Text, setRmsea0Text] = useState("0.05");
+  const [rmsea1Text, setRmsea1Text] = useState("0.08");
+  const [cbPower, setCbPower] = useState<{
+    df: number;
+    rmsea0: number;
+    rmsea1: number;
+    res: CbPower | null;
+  } | null>(null);
   // The df of the CB-SEM run on screen; there is no sensible default without one.
   const fit = useCurrentResults().find((r) => r.kind === "cb.run")?.tables.cb_fit_measures;
   const fittedDf = fit?.kind === "list" ? fit.data.find((row) => row[0] === "df")?.[1] : undefined;
@@ -33,6 +40,18 @@ export function SampleSizeDialog({ open, onClose }: { open: boolean; onClose: ()
   const valid = text.trim() !== "" && Math.abs(path) > 0 && Math.abs(path) < 1;
   const dfVal = Number.parseInt(dfText, 10);
   const dfValid = Number.isInteger(dfVal) && dfVal >= 1 && dfVal <= 10000;
+  const rmsea0 = Number(rmsea0Text.replace(",", "."));
+  const rmsea1 = Number(rmsea1Text.replace(",", "."));
+  const rmseaValid =
+    rmsea0Text.trim() !== "" &&
+    rmsea1Text.trim() !== "" &&
+    Number.isFinite(rmsea0) &&
+    Number.isFinite(rmsea1) &&
+    rmsea0 >= 0 &&
+    rmsea1 >= 0 &&
+    rmsea0 < 1 &&
+    rmsea1 < 1 &&
+    Math.abs(rmsea1 - rmsea0) >= 1e-6;
 
   useEffect(() => {
     if (!open || !ready || !valid) return;
@@ -46,20 +65,29 @@ export function SampleSizeDialog({ open, onClose }: { open: boolean; onClose: ()
   }, [open, ready, valid, path]);
 
   useEffect(() => {
-    if (!open || !ready || !dfValid) return;
+    if (!open || !ready || !dfValid || !rmseaValid) return;
     let cancelled = false;
     void window.semora
-      .call<CbPower>("sample.cb_power", { df: dfVal, ...(n !== undefined ? { n } : {}) })
+      .call<CbPower>("sample.cb_power", {
+        df: dfVal,
+        rmsea0,
+        rmsea1,
+        ...(n !== undefined ? { n } : {}),
+      })
       .then((reply) => {
-        if (!cancelled) setCbPower({ df: dfVal, res: reply.ok ? reply.result : null });
+        if (!cancelled) {
+          setCbPower({ df: dfVal, rmsea0, rmsea1, res: reply.ok ? reply.result : null });
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [open, ready, dfValid, dfVal, n]);
+  }, [open, ready, dfValid, dfVal, rmseaValid, rmsea0, rmsea1, n]);
 
   const shown = valid && answer?.path === path ? answer.min : null;
-  const shownCb = dfValid && cbPower?.df === dfVal ? cbPower.res : null;
+  const cbMatches =
+    dfValid && rmseaValid && cbPower?.df === dfVal && cbPower.rmsea0 === rmsea0 && cbPower.rmsea1 === rmsea1;
+  const shownCb = cbMatches ? cbPower.res : null;
 
   return (
     <AppDialog
@@ -103,13 +131,22 @@ export function SampleSizeDialog({ open, onClose }: { open: boolean; onClose: ()
         <span>{t("sample.cb_df")}</span>
         <input type="number" min={1} value={dfText} onChange={(e) => setTypedDf(e.target.value)} />
       </label>
+      <label className="setting">
+        <span>{t("sample.cb_rmsea0")}</span>
+        <input inputMode="decimal" value={rmsea0Text} onChange={(e) => setRmsea0Text(e.target.value)} />
+      </label>
+      <label className="setting">
+        <span>{t("sample.cb_rmsea1")}</span>
+        <input inputMode="decimal" value={rmsea1Text} onChange={(e) => setRmsea1Text(e.target.value)} />
+      </label>
       {!dfValid && <p className="quiet">{t("sample.cb_need_df")}</p>}
-      {dfValid && cbPower?.df !== dfVal && (
+      {dfValid && !rmseaValid && <p className="problem">{t("sample.cb_rmsea_invalid")}</p>}
+      {dfValid && rmseaValid && !cbMatches && (
         <p className="quiet" role="status">
           {t("sample.cb_loading")}
         </p>
       )}
-      {dfValid && cbPower?.df === dfVal && !cbPower.res && <p className="problem">{t("sample.cb_failed")}</p>}
+      {cbMatches && !cbPower.res && <p className="problem">{t("sample.cb_failed")}</p>}
       {shownCb && (
         <dl className="facts sample-answer" role="status">
           {shownCb.min_n !== null && (

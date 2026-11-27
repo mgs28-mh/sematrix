@@ -25,6 +25,7 @@ Python sebagai orkestrator, dan Electron + React sebagai UI.
 | 18 | [Panduan pengguna](18-panduan-pengguna.md) | Panduan singkat untuk tim: alur PLS/CB-SEM, autosave, glosarium, contoh proyek |
 | 19 | [Redesign UI/UX](19-ui-ux-redesign.md) | Diagnosis tampilan generik, arah desain "naskah yang bisa dilacak", wireframe, tahapan |
 | 20 | [Status & workflow lanjutan](20-status-dan-workflow.md) | **Mulai di sini**: kondisi nyata, urutan kerja, keputusan tertunda, masalah yang diketahui |
+| 21 | [Rencana rilis publik](21-rencana-rilis-publik.md) | Gerbang P0–P5 untuk membagikan aplikasi di luar tim: lisensi, angka, installer, dokumen, beta |
 
 Urutan baca untuk developer baru: 01 → 02 → 03 → 09 → 16 → 04/05 → 11 → 15.
 Agen yang melanjutkan pekerjaan: CLAUDE.md → 20 → 17 §2–5 → 15.

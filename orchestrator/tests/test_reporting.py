@@ -413,3 +413,32 @@ def test_invariance_and_compare_appear_in_narrative_and_tables() -> None:
     assert "Model 2" in draft["text"]
     assert any(s["table"] == "cb_invariance" for s in draft["spans"])
     assert any(s["table"] == "cb_lrt" for s in draft["spans"])
+
+
+def test_report_tables_includes_cb_covariances() -> None:
+    from semora.result.report_tables import report_tables
+
+    cb_res = {
+        "result_id": "r_cb",
+        "kind": "cb.run",
+        "tables": {
+            "cb_covariances": {
+                "kind": "list",
+                "columns": [
+                    "lhs",
+                    "rhs",
+                    "est",
+                    "se",
+                    "z",
+                    "p",
+                    "std_all",
+                    "ci_lo",
+                    "ci_hi",
+                    "std_lv",
+                    "se_lv",
+                ],
+                "data": [["x1", "x2", 0.25, 0.05, 5.0, 0.0, 0.30, 0.15, 0.35, 0.25, 0.05]],
+            }
+        },
+    }
+    assert [name for name, _t, _rid in report_tables([cb_res])] == ["cb_covariances"]

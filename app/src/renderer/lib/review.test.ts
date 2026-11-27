@@ -98,10 +98,14 @@ describe("CB settings", () => {
     expect(cbSettings({ ...form, estimator: "GLS", missing: "pairwise" }, true).missing).toBe("pairwise");
   });
 
-  it("is ordinal only where lavaan can be", () => {
+  it("is ordinal only where lavaan can be and forwards information", () => {
     expect(cbSettings({ ...form, estimator: "WLSMV" }, true).ordered).toBe(true);
     expect(cbSettings({ ...form, estimator: "ULS", ordered: true }, true).ordered).toBe(true);
+    expect(cbSettings({ ...form, estimator: "DWLS", ordered: true }, true).ordered).toBe(true);
+    expect(cbSettings({ ...form, estimator: "DWLS", ordered: false }, true).ordered).toBe(false);
     expect(cbSettings({ ...form, estimator: "ML", ordered: true }, true).ordered).toBe(false);
+    expect(cbSettings({ ...form, information: "expected" }, true).information).toBe("expected");
+    expect(cbSettings({ ...form, information: "observed" }, true).information).toBe("observed");
   });
 
   it("sends LISREL's likelihood and listwise only with ML, and never std.lv with it", () => {

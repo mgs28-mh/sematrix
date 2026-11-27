@@ -35,6 +35,9 @@ test_that("cb_run matches lavaan HolzingerSwineford1939 CFA", {
   near(fm[["aic"]], 7517.490)
   expect_identical(out$meta$missing, "listwise")
   expect_true(out$meta$converged)
+  expect_identical(as.character(out$tables$cb_lv_scores$columns), c("visual", "textual", "speed"))
+  expect_length(out$tables$cb_lv_scores$index, nrow(df))
+  expect_identical(as.character(out$tables$cb_lv_scores$index)[[1]], "1")
 
   inv <- cb_invariance(list(
     data_path = path,

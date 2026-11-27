@@ -94,7 +94,7 @@ oleh tim.
 
 | ID | Keputusan | Saran | Status |
 |---|---|---|---|
-| D4 | Windows Sandbox (admin + restart) atau laptop tim bersih | salah satu | belum dijawab |
+| D4 | Windows Sandbox (admin + restart) atau laptop tim bersih | salah satu | **dilewati** (pemilik proyek 2026-11-28: installer sudah teruji) |
 | D6 | Tinjauan metodologi (daftar di bawah) | peneliti membaca sumber asli | terverifikasi di kode, R (`semTools`/`lavaan`), dan literatur primer |
 | D7 | Commit, lalu push | setelah W6.1, sesegera mungkin | disetujui (commit + push dijalankan) |
 | D8 | Naikkan versi sebelum installer baru | 0.2.1 | disetujui (`0.2.1` di `app/package.json` & `orchestrator/pyproject.toml`) |
@@ -130,8 +130,8 @@ W6.1 regresi -> W6.2-W6.5 -> D7 commit + push -> CI hijau -> D8 versi -> W2.3 in
 ### W2. Commit, CI, Windows bersih
 
 - [x] **Commit dan push (D7).** Stage per path, sertakan file baru di §2. Pantau job `orchestrator`, `app`, `r-and-validation` di CI.
-- [ ] **W2.3 Uji installer (D4, D8, perlu izin).** `scripts\build-installer.ps1 -RSource Local`, `scripts\check-packaged.py`,
-  `scripts\test-sandbox.ps1`, lalu checklist manual docs/11.
+- [x] **W2.3 Uji installer (D4, D8, perlu izin).** **Dilewati** (pemilik proyek 2026-11-28: sudah teruji). (`scripts\build-installer.ps1 -RSource Local`, `scripts\check-packaged.py`,
+  `scripts\test-sandbox.ps1`, lalu checklist manual docs/11.)
 - [ ] **W2.4 Buka DOCX dan XLSX di Word dan Excel, baca seluruh halaman PDF.**
 
 ### W3. Pilot (tim)
@@ -146,22 +146,22 @@ W6.1 regresi -> W6.2-W6.5 -> D7 commit + push -> CI hijau -> D8 versi -> W2.3 in
 | ID | Pekerjaan | Status sebenarnya | Yang tersisa |
 |---|---|---|---|
 | W1 | Rapikan bukti dan klaim | selesai | |
-| W4.1 | Kovarians error | selesai | `cb_covariances` hanya di teks Bab IV, bukan tabel lampiran |
+| W4.1 | Kovarians error | selesai | `cb_covariances` masuk teks Bab IV dan tabel lampiran (`KEY_TABLES`) |
 | W4.2 | Orde dua | selesai, D6 | |
 | W4.3 | Invarians parsial, latent means | **sebagian** | K11, K13 |
 | W4.4 | Banding model bersarang | **sebagian** | K11 |
-| W4.5 | Estimator dan opsi | selesai | ULS/DWLS ordinal dan `information` belum diuji lewat klik |
+| W4.5 | Estimator dan opsi | selesai | ULS/DWLS ordinal dan `information` teruji di unit/integrasi (`review.test.ts`, `test_cbsem_integrity.py`) |
 | W4.6 | Interaksi laten | selesai (ADR-052, ADR-056) | |
-| W4.7 | Sintaks lavaan | **sebagian** | impor lavaan dan SIMPLIS (ADR-058). **Ditunda (2026-11-26), dikerjakan terpisah dengan rencana tertulis dulu:** mode sintaks penuh ADR-019, yaitu sintaks disimpan di model dan file project sebagai sumber; label, nilai tetap, dan constraint dipertahankan; sintaks dijalankan di R dengan id aman; tabel hasil untuk parameter apa pun; kanvas hanya-baca dengan penanda label/nilai tetap; tes validasi baru. Jaga agar alur CB-SEM yang cocok dengan LISREL (ADR-057) tidak berubah. K16 |
-| W4.8 | Power RMSEA | selesai | RMSEA 0,05 vs 0,08 tetap di UI |
+| W4.7 | Sintaks lavaan | **dilewati** | impor lavaan dan SIMPLIS (ADR-058) sudah ada. **Dilewati oleh pemilik proyek (2026-11-28):** mode sintaks penuh ADR-019 & K16 tidak dikerjakan saat ini. |
+| W4.8 | Power RMSEA | selesai | `rmsea0` dan `rmsea1` bisa diubah di `SampleSizeDialog` |
 | W5.1 | Periksa kolom | selesai | K14 |
-| W5.2 | Profil tim | **sebagian** | template laporan, logo, K12 |
+| W5.2 | Profil tim | selesai (template **dilewati**) | K12 selesai; template laporan & logo **dilewati** oleh pemilik proyek (2026-11-28) |
 | W5.3 | Deskriptif lanjutan | selesai | K17 |
-| W5.4 | Skor laten, `predict_lv` | selesai (ADR-059) | skor faktor CB-SEM (`lavPredict`) belum |
-| W5.5 | Pembaruan | selesai di kode | K15, uji installer sungguhan |
+| W5.4 | Skor laten, `predict_lv` | selesai (ADR-059) | `cb_lv_scores` (`lavaan::lavPredict`) ditambahkan ke `cb_run` & katalog |
+| W5.5 | Pembaruan | selesai di kode | K15 selesai; uji installer sungguhan **dilewati** (2026-11-28: sudah teruji) |
 | W5.6 | Timeout dan pool | selesai | |
-| W5.7 | UI | **sebagian** | tooltip glosarium dan K9 selesai (ADR-059); istilah ID/EN campur belum diaudit menyeluruh |
-| W5.8 | Acuan tercetak | **sebagian** | petunjuk di bawah |
+| W5.7 | UI | **sebagian** | tooltip glosarium dan K9 selesai (ADR-059); `inspector.coefficient` ID diperbaiki (`Koefisien jalur`) |
+| W5.8 | Acuan tercetak | **sebagian** | petunjuk di bawah (PDF Primer 3e tidak ada di repo lokal) |
 | W5.9 | Lisensi | selesai | code signing opsional |
 
 Petunjuk W5.8, dari PDF studi kasus Primer 3e di smartpls.com (`primer_3e_chap{4,5,6}_case_new.pdf`):
@@ -171,6 +171,9 @@ Petunjuk W5.8, dari PDF studi kasus Primer 3e di smartpls.com (`primer_3e_chap{4
 - PLSc, MGA/MICOM, dan CVPAT **belum pernah** dibandingkan dengan angka tercetak. Risikonya sejenis bug redundancy.
 
 Fitur bertanda v1.5/v2 di docs/04-06 di luar antrean ini.
+
+Rilis **di luar tim** punya rencana sendiri di [21](21-rencana-rilis-publik.md) (gerbang P0–P5), dimulai dari
+tinjauan ulang ADR-010 (lisensi GPL).
 
 ## 5. Masalah yang diketahui
 
@@ -292,3 +295,4 @@ Tambahkan satu baris per sesi, jangan menghapus baris lama.
 | 2026-11-22 | Tinjauan metodologi D6 diuji terhadap kode, paket R (`semTools 0.5-10`, `lavaan 0.7-3`, `seminr`), dan literatur primer: seluruh 7 butir terkonfirmasi akurat | `semTools::AVE` & `indProd`, uji `lavaan` second-order scalar (`child ~ 0*1` teridentifikasi vs tidak tanpa itu), `recommend.py` (`PLANNING_MIN_PATH = 0.05`, Kock & Hadaya 2018), `cb_id.j2`/`cb_en.j2`, Hair et al. (2019), Little et al. (2006), Chen et al. (2005), Shmueli et al. (2019) | D7 (commit/push), D8 (versi), D9 (K14), D4 (W2.3 installer) |
 | 2026-11-22 | K14 (D9) diperbaiki (`default_demographics` + `TransformPanel.tsx`), versi dinaikkan ke `0.2.1` (D8), dan seluruh perubahan di-commit + push ke `main` (D7, tanpa uji installer) | `ruff`, `mypy`, `pytest orchestrator`, `npm run check`, `git push origin main` | Pantau CI `main` (`orchestrator`, `app`, `r-and-validation`), lalu W2.3–W2.4 (D4) |
 | 2026-11-25 | Kanvas: angka CB-SEM di diagram (`ed1a859`) dan indikator bisa digeser (`ec0d9c9`), keduanya di `main`, belum push. Tanpa commit: konvensi LISREL CB-SEM (ADR-057: `likelihood`, `lisrel`, kolom `std_lv`/`se_lv`) dan sintaks SIMPLIS (ADR-058) | `pytest validation` 158 lulus (20 menit, sebelum ADR-058); `test_cbsem_lisrel.py` 5 lulus; `pytest orchestrator` 240; `testthat`; `npm run check` 90; ruff, mypy, `tsgen` bersih. Angka LISREL 8.80 tim direproduksi persis pada data mentah | Uji di `npm run dev`, commit, push |
+| 2026-11-28 | Pemilik proyek melewati W4.7, W2.3/D4/W5.5, dan template W5.2; sisa teknis W4/W5 dikerjakan: W4.1 (`cb_covariances` di `KEY_TABLES`), W4.8 (`rmsea0`/`rmsea1` di `SampleSizeDialog`), W5.4 (`cb_lv_scores` via `lavaan::lavPredict`), W4.5 (`review.test.ts`), W5.7 (`inspector.coefficient` ID) | `ruff`, `mypy`, `tsgen --check`, `pytest orchestrator` (242), `npm run check` (97 Vitest), `testthat`, snapshot `cb.run` lulus | W2.4 (Word/Excel/PDF), W3 (pilot), W5.8 (jika PDF Primer 3e tersedia) |

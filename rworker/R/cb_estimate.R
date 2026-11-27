@@ -476,6 +476,18 @@ cb_run <- function(args) {
     res_mat <- res_mat[keep_rc, keep_rc, drop = FALSE]
   }
 
+  lv_scores_mat <- tryCatch({
+    fs <- lavaan::lavPredict(fit)
+    if (is.matrix(fs) && nrow(fs) > 0 && ncol(fs) > 0) {
+      idx <- lavaan::lavInspect(fit, "case.idx")
+      if (length(idx) == nrow(fs)) rownames(fs) <- as.character(idx)
+      colnames(fs) <- vapply(colnames(fs), map_name, character(1))
+      fs
+    } else {
+      matrix(numeric(0), 0, 0)
+    }
+  }, error = function(e) matrix(numeric(0), 0, 0))
+
   columns <- c("est", "se", "z", "p", "std_all", "ci_lo", "ci_hi", "std_lv", "se_lv")
   list(
     tables = list(
@@ -487,6 +499,7 @@ cb_run <- function(args) {
       cb_r2 = tbl_list(c("construct", "r2"), r2_rows),
       cb_reliability = tbl_list(c("construct", "cr", "ave"), cb_reliability(cfa_fit, orig_model)),
       cb_htmt = tbl_matrix(cb_htmt_matrix(htmt_syn, df, ordered)),
+      cb_lv_scores = tbl_matrix(lv_scores_mat),
       cb_mi = tbl_list(c("lhs", "op", "rhs", "mi", "epc", "sepc_all"), mi_rows),
       cb_residuals = tbl_matrix(res_mat)
     ),
