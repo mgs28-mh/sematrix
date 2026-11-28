@@ -104,10 +104,22 @@ export interface DocumentState {
   name: string;
 }
 
+/** One item in a native OS context menu requested by the renderer. */
+export type ContextMenuItem =
+  | { type: "separator" }
+  | {
+      type?: "normal" | "checkbox" | "radio";
+      id: string;
+      label: string;
+      enabled?: boolean;
+      checked?: boolean;
+    };
+
 /** API exposed to the renderer by the preload script. */
 export interface SemoraBridge {
   setMenuState(state: MenuState): void;
   onMenuCommand(listener: (command: MenuCommand) => void): () => void;
+  showContextMenu(items: ContextMenuItem[]): Promise<string | null>;
   call<T = unknown>(method: string, params?: Record<string, unknown>): Promise<RpcReply<T>>;
   onNotification(listener: (notification: RpcNotification) => void): () => void;
   /** .semproj passed on the command line at start (file association), once. */

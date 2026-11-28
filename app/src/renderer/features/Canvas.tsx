@@ -30,6 +30,7 @@ import "@xyflow/react/dist/style.css";
 import {
   type CSSProperties,
   type DragEvent,
+  type MouseEvent as ReactMouseEvent,
   useCallback,
   useEffect,
   useMemo,
@@ -38,6 +39,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useTranslation } from "react-i18next";
+import type { ConstructMode, ContextMenuItem } from "../../shared/rpc-types";
 import {
   IconAlign,
   IconCheck,
@@ -889,6 +891,94 @@ function Flow() {
     else if (selected) void actions.removeConstruct(selected);
   }
 
+  async function onNodeContextMenu(event: ReactMouseEvent, node: Node) {
+    event.preventDefault();
+    if (node.type !== "construct") return;
+    const construct = constructs.find((c) => c.id === node.id);
+    if (!construct) return;
+    actions.selectConstruct(node.id);
+    const items: ContextMenuItem[] = [
+      { id: "rename", label: t("context.rename") },
+      { type: "separator" },
+      {
+        type: "radio",
+        id: "mode:reflective",
+        label: t("model.mode.reflective"),
+        checked: construct.mode === "reflective",
+        enabled: !construct.higher_order,
+      },
+      {
+        type: "radio",
+        id: "mode:formative",
+        label: t("model.mode.formative"),
+        checked: construct.mode === "formative",
+        enabled: !construct.higher_order,
+      },
+      {
+        type: "radio",
+        id: "mode:single_item",
+        label: t("model.mode.single_item"),
+        checked: construct.mode === "single_item",
+        enabled: !construct.higher_order && construct.indicators.length <= 1,
+      },
+      { type: "separator" },
+      { id: "delete", label: t("context.delete_construct") },
+    ];
+    const choice = await window.semora.showContextMenu(items);
+    if (choice === "rename") actions.setEditing(node.id);
+    else if (choice === "delete") await actions.removeConstruct(node.id);
+    else if (choice?.startsWith("mode:")) {
+      await actions.setMode(node.id, choice.slice(5) as ConstructMode);
+    }
+  }
+
+  async function onEdgeContextMenu(event: ReactMouseEvent, edge: Edge) {
+    event.preventDefault();
+    if (!edge.id.startsWith("path:")) return;
+    const [from, to] = edge.id.slice(5).split(">");
+    if (!from || !to) return;
+    actions.selectPath({ from, to });
+    const choice = await window.semora.showContextMenu([
+      { id: "reverse", label: t("context.reverse_path") },
+      { id: "delete", label: t("context.delete_path") },
+    ]);
+    if (choice === "reverse" && from !== to) {
+      await actions.removePath(from, to);
+      await actions.addPath(to, from);
+    } else if (choice === "delete") {
+      await actions.removePath(from, to);
+    }
+  }
+
+  async function onPaneContextMenu(event: MouseEvent | ReactMouseEvent) {
+    event.preventDefault();
+    const { clientX, clientY } = event;
+    const choice = await window.semora.showContextMenu([
+      { id: "add", label: t("context.add_construct"), enabled: hasData },
+      { id: "group", label: t("canvas.group"), enabled: hasData },
+      { id: "tidy", label: t("canvas.tidy"), enabled: !empty },
+      { type: "separator" },
+      { id: "fit", label: t("canvas.fit"), enabled: !empty },
+      { type: "checkbox", id: "snap", label: t("canvas.snap"), checked: snap },
+    ]);
+    if (choice === "add") {
+      const point = flow.screenToFlowPosition({ x: clientX, y: clientY });
+      const id = await actions.addConstruct(t("canvas.new_name"), [], {
+        x: point.x - CONSTRUCT_W / 2,
+        y: point.y - CONSTRUCT_H / 2,
+      });
+      actions.setEditing(id);
+    } else if (choice === "group") {
+      await actions.autoGroup();
+    } else if (choice === "tidy") {
+      actions.autoLayout();
+    } else if (choice === "fit") {
+      actions.canvas("fit");
+    } else if (choice === "snap") {
+      setSnap((v) => !v);
+    }
+  }
+
   async function exportDiagram(format: "svg" | "png") {
     const svg = buildDiagramSvg(constructs, paths, layout, draw ? overlay : null, covariances, showLabels);
     if (!svg) return;
@@ -1087,6 +1177,9 @@ function Flow() {
           actions.selectConstruct(null);
           actions.selectPath(null);
         }}
+        onNodeContextMenu={(event, node) => void onNodeContextMenu(event, node)}
+        onEdgeContextMenu={(event, edge) => void onEdgeContextMenu(event, edge)}
+        onPaneContextMenu={(event) => void onPaneContextMenu(event)}
         isValidConnection={(connection) =>
           connection.source !== connection.target &&
           !String(connection.source).startsWith("ind:") &&

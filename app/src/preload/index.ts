@@ -1,6 +1,12 @@
 // Preload: the only bridge between the sandboxed renderer and the main process.
 import { type IpcRendererEvent, contextBridge, ipcRenderer } from "electron";
-import type { MenuCommand, RpcNotification, RpcReply, SemoraBridge } from "../shared/rpc-types";
+import type {
+  ContextMenuItem,
+  MenuCommand,
+  RpcNotification,
+  RpcReply,
+  SemoraBridge,
+} from "../shared/rpc-types";
 
 const bridge: SemoraBridge = {
   setMenuState: (state) => ipcRenderer.send("menu:state", state),
@@ -11,6 +17,8 @@ const bridge: SemoraBridge = {
       ipcRenderer.removeListener("menu:command", handler);
     };
   },
+  showContextMenu: (items: ContextMenuItem[]) =>
+    ipcRenderer.invoke("context-menu:show", items) as Promise<string | null>,
   call: <T>(method: string, params?: Record<string, unknown>) =>
     ipcRenderer.invoke("rpc:call", method, params ?? {}) as Promise<RpcReply<T>>,
   onNotification: (listener) => {

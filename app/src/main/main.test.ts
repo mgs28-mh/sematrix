@@ -1,8 +1,9 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { engineLaunch } from "./engine";
 import { RotatingLog } from "./log";
+import { DEFAULT_BOUNDS, MIN_HEIGHT, MIN_WIDTH, readWindowState, writeWindowState } from "./windowState";
 
 // <repo>\.cache is git-ignored, so a fresh checkout (CI) does not have it yet.
 const cacheDir = path.resolve(__dirname, "..", "..", "..", ".cache");
@@ -53,5 +54,38 @@ describe("RotatingLog", () => {
     expect(existsSync(`${file}.4`)).toBe(true);
     expect(existsSync(`${file}.5`)).toBe(false);
     expect(readFileSync(file, "utf8")).toContain("line 39");
+  });
+});
+
+describe("windowState", () => {
+  const display = [{ x: 0, y: 0, width: 1920, height: 1080 }];
+
+  it("saves and restores bounds and maximized state", () => {
+    const file = path.join(scratch, "win", "state.json");
+    writeWindowState(file, { x: 120, y: 80, width: 1440, height: 900, maximized: true });
+    expect(readWindowState(file, display)).toEqual({
+      x: 120,
+      y: 80,
+      width: 1440,
+      height: 900,
+      maximized: true,
+    });
+  });
+
+  it("falls back to defaults on missing or corrupt files", () => {
+    expect(readWindowState(path.join(scratch, "missing.json"), display)).toEqual(DEFAULT_BOUNDS);
+    const bad = path.join(scratch, "bad.json");
+    writeFileSync(bad, "{not json", "utf8");
+    expect(readWindowState(bad, display)).toEqual(DEFAULT_BOUNDS);
+  });
+
+  it("drops off-screen coordinates and clamps below minimum size", () => {
+    const file = path.join(scratch, "offscreen.json");
+    writeWindowState(file, { x: 4000, y: 3000, width: 400, height: 300, maximized: false });
+    expect(readWindowState(file, display)).toEqual({
+      width: MIN_WIDTH,
+      height: MIN_HEIGHT,
+      maximized: false,
+    });
   });
 });

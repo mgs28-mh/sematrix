@@ -3,8 +3,9 @@
 import type { TFunction } from "i18next";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { AnalysisResult, Cell, InterpretFinding } from "../../shared/rpc-types";
+import type { AnalysisResult, Cell, ContextMenuItem, InterpretFinding } from "../../shared/rpc-types";
 import { IconCheck, IconCopy, IconDownload } from "../components/Icons";
+import { Splitter, usePersistedSize } from "../components/Splitter";
 import { BootstrapIntervalChart, SimpleSlopeChart } from "../components/ResultCharts";
 import { IntervalBar } from "../components/IntervalBar";
 import { chartFor, intervalScale } from "../lib/charts";
@@ -331,6 +332,8 @@ export function ResultView() {
   const [heatmap, setHeatmap] = useState(true);
   const page = useStore((s) => s.resultsPage);
   const setPage = useStore((s) => s.setResultsPage);
+  const [leftWidth, setLeftWidth] = usePersistedSize("semora-results-left-w", 244, 180, 380);
+  const [rightWidth, setRightWidth] = usePersistedSize("semora-results-right-w", 276, 220, 420);
 
   useEffect(() => {
     if (result && !interpretations[result.result_id]) {
@@ -395,8 +398,39 @@ export function ResultView() {
     }
   }
 
+  async function openCellMenu(
+    event: React.MouseEvent,
+    cellText: string,
+    rowLabel: string,
+    rowCells: string[],
+  ) {
+    event.preventDefault();
+    const items: ContextMenuItem[] = [
+      { id: "copy-cell", label: t("context.copy_cell") },
+      { id: "copy-row", label: t("context.copy_row") },
+      { type: "separator" },
+      { id: "copy-table", label: t("context.copy_table") },
+    ];
+    const picked = await window.semora.showContextMenu(items);
+    if (picked === "copy-cell") {
+      await navigator.clipboard.writeText(cellText);
+    } else if (picked === "copy-row") {
+      await navigator.clipboard.writeText([rowLabel, ...rowCells].join("\t"));
+    } else if (picked === "copy-table") {
+      await copy();
+    }
+  }
+
   return (
-    <div className="results">
+    <div
+      className="results"
+      style={
+        {
+          "--left-rail-w": `${leftWidth}px`,
+          "--right-rail-w": `${rightWidth}px`,
+        } as React.CSSProperties
+      }
+    >
       <aside className="rail left">
         <nav className="rail-block report-nav results-pages" aria-label={t("results.pages")}>
           {(["summary", "compare"] as const).map((name) => (
@@ -450,6 +484,14 @@ export function ResultView() {
           ))}
         </nav>
       </aside>
+      <Splitter
+        side="left"
+        size={leftWidth}
+        min={180}
+        max={380}
+        setSize={setLeftWidth}
+        label={t("app.resize_left")}
+      />
 
       {page === "summary" && (
         <section className="sheet">
@@ -564,7 +606,12 @@ export function ResultView() {
                       covariances.some((c) => (c.a === lhs && c.b === rhs) || (c.a === rhs && c.b === lhs));
                     return (
                       <tr key={`${row.label}-${i}`}>
-                        <th scope="row">{row.label}</th>
+                        <th
+                          scope="row"
+                          onContextMenu={(e) => void openCellMenu(e, row.label, row.label, row.cells)}
+                        >
+                          {row.label}
+                        </th>
                         {row.cells.map((cell, j) => {
                           const shade =
                             table.kind === "matrix" && heatmap
@@ -592,6 +639,7 @@ export function ResultView() {
                               style={style}
                               className={isTraced ? `${cellClass ?? ""} traced`.trim() : cellClass}
                               aria-current={isTraced ? "true" : undefined}
+                              onContextMenu={(e) => void openCellMenu(e, cell, row.label, row.cells)}
                             >
                               <span>{cell}</span>
                               {intervals && j + keyOffset === intervals.column && (
@@ -649,7 +697,19 @@ export function ResultView() {
         )}
       </section>
 
-      {infoOpen && page === "tables" && <RunFacts result={result} />}
+      {infoOpen && page === "tables" && (
+        <>
+          <Splitter
+            side="right"
+            size={rightWidth}
+            min={220}
+            max={420}
+            setSize={setRightWidth}
+            label={t("app.resize_right")}
+          />
+          <RunFacts result={result} />
+        </>
+      )}
     </div>
   );
 }

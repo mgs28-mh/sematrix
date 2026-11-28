@@ -95,8 +95,8 @@
 
   --density-body: var(--fs-md);
   --density-control: 26px;
-  --density-bar: 42px;
-  --density-tab: 30px;
+  --density-bar: 36px;
+  --density-tab: 35px;
   --density-block: 13px 14px;
   --density-gap: 10px;
   --density-row: 5px;
@@ -140,8 +140,8 @@ html[data-theme="dark"] {
 html[data-density="compact"] {
   --density-body: var(--fs-sm);
   --density-control: 22px;
-  --density-bar: 36px;
-  --density-tab: 26px;
+  --density-bar: 32px;
+  --density-tab: 31px;
   --density-block: 9px 12px;
   --density-gap: 7px;
   --density-row: 2px;
@@ -211,7 +211,8 @@ input:not([type]) {
   height: var(--density-control);
   padding: 0 9px;
   background: var(--paper);
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--rule);
+  border-bottom-color: var(--rule-strong);
   border-radius: var(--radius-control);
 }
 
@@ -220,18 +221,18 @@ textarea {
   color: inherit;
 }
 
-/* Every enabled control shows it can be used; disabled ones say they cannot. */
+/* Native desktop controls keep the standard arrow cursor; links in the manuscript keep pointer. */
 select,
 summary,
 label:has(> input[type="checkbox"]),
 label:has(> input[type="radio"]),
 input[type="checkbox"],
 input[type="radio"] {
-  cursor: pointer;
+  cursor: default;
 }
 
 button {
-  cursor: pointer;
+  cursor: default;
   white-space: nowrap;
   user-select: none;
   transition:
@@ -381,7 +382,7 @@ input[type="radio"] {
   display: inline-block;
   padding: 0 5px;
   margin-left: 5px;
-  border-radius: 99px;
+  border-radius: 3px;
   background: var(--rail-2);
   color: var(--graphite);
   font-size: var(--fs-xs);
@@ -418,6 +419,22 @@ input[type="radio"] {
   flex-direction: column;
   height: 100%;
   background: var(--desk);
+  user-select: none;
+}
+
+input,
+textarea,
+pre,
+code,
+table.report td,
+table.report th,
+table.data-grid td,
+.narrative-editor,
+.manuscript,
+.app-dialog-body p,
+.app-dialog-body dl,
+.glossary {
+  user-select: text;
 }
 
 .topbar {
@@ -484,40 +501,20 @@ html[data-theme="dark"] .toolbar .segmented button.on:hover:not(:disabled) {
   box-shadow: none;
 }
 
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.brand-mark {
-  color: var(--pen);
-}
-
-.wordmark {
-  font: 600 var(--fs-lg) / 1 var(--ui);
-  letter-spacing: -0.02em;
-}
-
 .doc {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
-  padding-left: 10px;
-  border-left: 1px solid var(--rule);
 }
 
-.doc-pill {
+.doc-label {
   display: flex;
   align-items: center;
   gap: 6px;
-  height: var(--density-control);
   min-width: 0;
-  padding: 0 8px;
-  background: var(--paper);
-  border: 1px solid var(--rule-soft);
-  border-radius: var(--radius-control);
+  padding: 0 6px;
+  color: var(--ink);
 }
 
 @media (max-width: 1280px) {
@@ -538,12 +535,8 @@ html[data-theme="dark"] .toolbar .segmented button.on:hover:not(:disabled) {
     gap: 6px;
     padding: 0 10px;
   }
-  .wordmark,
-  .doc-pill {
+  .doc-label {
     display: none;
-  }
-  .doc {
-    padding-left: 6px;
   }
   .switch {
     margin-left: 2px;
@@ -570,9 +563,12 @@ html[data-theme="dark"] .toolbar .segmented button.on:hover:not(:disabled) {
 
 .switch {
   display: flex;
-  align-items: center;
-  gap: 4px;
+  align-items: flex-end;
+  align-self: stretch;
+  gap: 2px;
   margin-left: 6px;
+  padding-left: 8px;
+  border-left: 1px solid var(--rule);
 }
 
 .switch button {
@@ -581,8 +577,8 @@ html[data-theme="dark"] .toolbar .segmented button.on:hover:not(:disabled) {
   gap: 6px;
   height: var(--density-tab);
   padding: 0 12px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-control);
+  border: none;
+  border-radius: 3px 3px 0 0;
   background: transparent;
   color: var(--graphite);
   font-weight: 500;
@@ -593,12 +589,12 @@ html[data-theme="dark"] .toolbar .segmented button.on:hover:not(:disabled) {
   background: var(--rule-soft);
 }
 
-/* Current step: ink, weight and an underline, so the pen stays free for actions. */
+/* Current step: desktop tab flush to the bottom edge with a crisp pen bar. */
 .switch button[aria-selected="true"] {
   color: var(--ink);
   background: var(--paper);
   font-weight: 600;
-  box-shadow: inset 0 -2px 0 var(--ink);
+  box-shadow: inset 0 -2px 0 var(--pen);
 }
 
 .alert {
@@ -772,6 +768,13 @@ html[data-theme="dark"] .toolbar .segmented button.on:hover:not(:disabled) {
   transition: background-color 120ms ease;
 }
 
+.splitter.horizontal {
+  width: auto;
+  height: 4px;
+  margin: -2px 0;
+  cursor: row-resize;
+}
+
 .splitter:hover,
 .splitter:active {
   background: var(--rule-strong);
@@ -924,7 +927,7 @@ html[data-theme="dark"] .toolbar .segmented button.on:hover:not(:disabled) {
   background: var(--paper);
   border: 1px solid var(--rule-soft);
   border-radius: 4px;
-  cursor: pointer;
+  cursor: default;
   transition:
     border-color 120ms ease,
     background-color 120ms ease;
@@ -1181,7 +1184,7 @@ html[data-theme="dark"] .toolbar .segmented button.on:hover:not(:disabled) {
   align-items: center;
   gap: 6px;
   font-size: var(--fs-sm);
-  cursor: pointer;
+  cursor: default;
 }
 
 .canvas-note {
@@ -1316,8 +1319,8 @@ html[data-theme="dark"] .construct:not(.tinted):not(.empty) {
   display: inline-flex;
   align-items: baseline;
   gap: 3px;
-  padding: 0 6px;
-  border-radius: 99px;
+  padding: 0 5px;
+  border-radius: 3px;
   background: var(--paper);
   border: 1px solid var(--rule-soft);
   font-size: var(--fs-xs);
@@ -1401,8 +1404,8 @@ html[data-theme="dark"] .construct:not(.tinted):not(.empty) {
 
 .edge-label {
   position: absolute;
-  padding: 2px 7px;
-  border-radius: 99px;
+  padding: 2px 6px;
+  border-radius: 3px;
   background: var(--paper);
   font: 600 var(--fs-xs) / 1.3 var(--ui);
   font-variant-numeric: tabular-nums;
@@ -1662,7 +1665,7 @@ html[data-theme="dark"] .construct:not(.tinted):not(.empty) {
   flex: 1;
   min-width: 0;
   overflow: auto;
-  padding: 28px 36px;
+  padding: 20px 24px;
   background: var(--paper);
 }
 
@@ -1850,6 +1853,10 @@ button.btn-icon-only.on-soft {
   overflow: auto;
 }
 
+.data-scroll:focus {
+  outline: none;
+}
+
 table.data-grid {
   width: 100%;
   border-collapse: collapse;
@@ -1863,6 +1870,30 @@ table.data-grid td {
   border-right: 1px solid var(--rule-soft);
   border-bottom: 1px solid var(--rule-soft);
   white-space: nowrap;
+}
+
+table.data-grid tbody tr {
+  height: 26px;
+}
+
+html[data-density="compact"] table.data-grid tbody tr {
+  height: 22px;
+}
+
+table.data-grid tr.grid-spacer {
+  height: auto;
+}
+
+table.data-grid tr.grid-spacer td {
+  padding: 0;
+  border: none;
+  pointer-events: none;
+}
+
+table.data-grid td.selected-cell {
+  outline: 2px solid var(--pen);
+  outline-offset: -2px;
+  background: var(--pen-tint);
 }
 
 table.data-grid thead th {
@@ -1962,13 +1993,18 @@ dialog.app-dialog {
   width: min(444px, calc(100vw - 32px));
   max-height: calc(100vh - 64px);
   padding: 0;
-  overflow: auto;
+  overflow: hidden;
   background: var(--paper);
   color: var(--ink);
-  border: 1px solid var(--rule);
+  border: 1px solid var(--rule-strong);
   border-radius: var(--radius-control);
   box-shadow: var(--shadow-lift);
   font-family: var(--ui);
+}
+
+dialog.app-dialog[open] {
+  display: flex;
+  flex-direction: column;
 }
 
 dialog.app-dialog.wide {
@@ -1976,25 +2012,50 @@ dialog.app-dialog.wide {
 }
 
 dialog.app-dialog::backdrop {
-  background: rgba(27, 36, 48, 0.45);
+  background: rgba(27, 36, 48, 0.28);
 }
 
-/* Padding lives here so a click on the <dialog> element itself means "outside". */
-.app-dialog-inner {
-  padding: 20px 24px 16px;
+.app-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--rail);
+  border-bottom: 1px solid var(--rule-soft);
+  flex: none;
 }
 
 .app-dialog-title {
-  margin: 0 0 10px;
-  font-size: var(--fs-lg);
+  margin: 0;
+  font-size: var(--fs-md);
   font-weight: 600;
+}
+
+.app-dialog-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: var(--graphite);
+  border-radius: 3px;
+}
+
+.app-dialog-close:hover:not(:disabled) {
+  background: var(--rail-2);
+  color: var(--ink);
 }
 
 .app-dialog-body {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  padding: 16px 20px;
   line-height: 1.5;
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
 }
 
 .app-dialog-body h3 {
@@ -2007,7 +2068,11 @@ dialog.app-dialog::backdrop {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 18px;
+  padding: 12px 20px;
+  margin-top: 0;
+  background: var(--rail);
+  border-top: 1px solid var(--rule-soft);
+  flex: none;
 }
 
 .diag-check {
@@ -2103,7 +2168,7 @@ dialog.app-dialog::backdrop {
   display: flex;
 }
 .transform-panel {
-  width: 280px;
+  width: var(--transform-rail-w, 280px);
   flex: none;
   overflow: auto;
   padding: 12px 14px;
@@ -2141,7 +2206,7 @@ dialog.app-dialog::backdrop {
   gap: 8px;
   padding: var(--density-row) 10px;
   font-size: var(--fs-md);
-  cursor: pointer;
+  cursor: default;
 }
 .column-picker-item:hover {
   background: var(--rail-2);
@@ -2169,7 +2234,7 @@ dialog.app-dialog::backdrop {
   font-size: var(--fs-sm);
   text-decoration: underline;
   text-underline-offset: 2px;
-  cursor: pointer;
+  cursor: default;
 }
 .link-button:hover:not(:disabled) {
   color: var(--pen);
@@ -2467,6 +2532,7 @@ dialog.app-dialog::backdrop {
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   white-space: normal;
+  cursor: pointer;
 }
 
 .trace-num:hover:not(:disabled) {
@@ -2476,10 +2542,6 @@ dialog.app-dialog::backdrop {
 .trace-num.picked {
   background: var(--pen-tint);
   text-decoration-thickness: 2px;
-}
-
-.narrative-source {
-  width: 260px;
 }
 
 .source-value {
@@ -2538,4 +2600,116 @@ table.report td.traced {
   text-decoration: underline dotted var(--graphite);
   text-underline-offset: 4px;
   cursor: help;
+}
+
+/* ---- model center + bottom quick-results dock ---- */
+
+.model-center {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.dock {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  background: var(--rail);
+  border-top: 1px solid var(--rule);
+}
+
+.dock-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 10px;
+  background: var(--rail);
+  font-size: var(--fs-sm);
+}
+
+.dock-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  color: var(--ink);
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+
+.dock-toggle:hover:not(:disabled) {
+  background: var(--rail-2);
+}
+
+.dock-chevron {
+  transition: transform 120ms ease;
+}
+
+.dock-chevron.closed {
+  transform: rotate(-90deg);
+}
+
+.dock-meta {
+  font-weight: 400;
+  color: var(--graphite);
+  margin-left: 4px;
+}
+
+.dock-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.dock-tab {
+  padding: 2px 8px;
+  font-size: var(--fs-xs);
+  color: var(--graphite);
+  border-radius: 3px;
+}
+
+.dock-tab:hover:not(:disabled) {
+  background: var(--rail-2);
+  color: var(--ink);
+}
+
+.dock-tab.active {
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--pen);
+}
+
+.dock-open {
+  font-size: var(--fs-xs);
+}
+
+.dock-body {
+  overflow: auto;
+  padding: 8px 14px 12px;
+  background: var(--paper);
+  border-top: 1px solid var(--rule-soft);
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule-strong) transparent;
+}
+
+.dock-table {
+  font-size: var(--fs-sm);
+}
+
+.dock-table th,
+.dock-table td {
+  padding: 3px 12px;
+}
+
+.dock-empty {
+  padding: 8px 0;
+  font-size: var(--fs-sm);
 }

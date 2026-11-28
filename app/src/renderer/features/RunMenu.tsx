@@ -84,7 +84,15 @@ const within = (value: number, min: number, max: number) =>
   Number.isInteger(value) && value >= min && value <= max;
 
 /** `prominent`: filled on the screens where calculating is the next step, outlined elsewhere. */
-export function RunMenu({ prominent = true }: { prominent?: boolean }) {
+export function RunMenu({
+  prominent = true,
+  open: controlledOpen,
+  onOpenChange,
+}: {
+  prominent?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
   const { t } = useTranslation();
   const dataset = useStore((s) => s.dataset);
   const constructs = useStore((s) => s.constructs);
@@ -98,7 +106,12 @@ export function RunMenu({ prominent = true }: { prominent?: boolean }) {
   const run = useStore((s) => s.run);
   const current = useCurrentResults();
 
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = (next: boolean) => {
+    setInternalOpen(next);
+    onOpenChange?.(next);
+  };
   const [kind, setKind] = useState<JobKind>("pls.run");
   const team = useStore((s) => s.profile?.profile.defaults);
   const columnRoles = useStore((s) => s.columnRoles);

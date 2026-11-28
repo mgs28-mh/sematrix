@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AnalysisResult, NarrativeSpan } from "../../shared/rpc-types";
 import { IconCheck, IconCopy, IconDownload } from "../components/Icons";
+import { Splitter, usePersistedSize } from "../components/Splitter";
 import { useCurrentResults } from "../hooks";
 import { KIND_NAME } from "../lib/kinds";
 import { buildScorecard } from "../lib/scorecard";
@@ -96,6 +97,8 @@ export function NarrativeView() {
   const [copied, setCopied] = useState(false);
   const [mode, setMode] = useState<"read" | "edit">("read");
   const [rawPicked, setPicked] = useState<NarrativeSpan | null>(null);
+  const [leftWidth, setLeftWidth] = usePersistedSize("semora-narrative-left-w", 244, 180, 380);
+  const [rightWidth, setRightWidth] = usePersistedSize("semora-narrative-right-w", 276, 220, 420);
   // A new draft brings new spans; a pick from the old one no longer points anywhere.
   const picked = rawPicked && spans?.includes(rawPicked) ? rawPicked : null;
 
@@ -141,7 +144,15 @@ export function NarrativeView() {
   }
 
   return (
-    <div className="narrative-view">
+    <div
+      className="narrative-view"
+      style={
+        {
+          "--left-rail-w": `${leftWidth}px`,
+          "--right-rail-w": `${rightWidth}px`,
+        } as React.CSSProperties
+      }
+    >
       <aside className="rail left">
         <section className="rail-block">
           <h2>{t("narrative.settings")}</h2>
@@ -199,6 +210,14 @@ export function NarrativeView() {
           </section>
         )}
       </aside>
+      <Splitter
+        side="left"
+        size={leftWidth}
+        min={180}
+        max={380}
+        setSize={setLeftWidth}
+        label={t("app.resize_left")}
+      />
 
       <section className="narrative-sheet">
         <header className="sheet-head">
@@ -258,6 +277,14 @@ export function NarrativeView() {
         )}
       </section>
 
+      <Splitter
+        side="right"
+        size={rightWidth}
+        min={220}
+        max={420}
+        setSize={setRightWidth}
+        label={t("app.resize_right")}
+      />
       <aside className="rail right narrative-source">
         <section className="rail-block">
           <h2>{t("narrative.source_title")}</h2>

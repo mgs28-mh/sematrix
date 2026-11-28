@@ -1,5 +1,5 @@
 // Left rail of the model view: the data file and the indicators that are still free.
-import { type DragEvent, useMemo, useState } from "react";
+import { type DragEvent, type MouseEvent as ReactMouseEvent, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { IconGrip, IconSearch, IconX } from "../components/Icons";
 import { isIndicator } from "../lib/columns";
@@ -73,6 +73,30 @@ export function IndicatorTray() {
     const prefix = /^(.*?)[\s_.-]*\d+$/.exec(first)?.[1]?.trim();
     await addConstruct((prefix || first).toUpperCase(), picked);
     setPicked([]);
+  }
+
+  async function openTrayMenu(event: ReactMouseEvent, name: string) {
+    event.preventDefault();
+    const payload = picked.includes(name) ? picked : [name];
+    const choice = await window.semora.showContextMenu([
+      {
+        id: "add-to-construct",
+        label: selectedConstruct
+          ? t("context.add_to_construct", { name: selectedConstruct })
+          : t("context.add_to_selected"),
+        enabled: selectedConstruct !== null,
+      },
+      { id: "make-construct", label: t("context.make_construct") },
+    ]);
+    if (choice === "add-to-construct" && selectedConstruct) {
+      await addIndicators(selectedConstruct, payload);
+      if (picked.includes(name)) setPicked([]);
+    } else if (choice === "make-construct") {
+      const first = payload[0] ?? "";
+      const prefix = /^(.*?)[\s_.-]*\d+$/.exec(first)?.[1]?.trim();
+      await addConstruct((prefix || first).toUpperCase(), payload);
+      if (picked.includes(name)) setPicked([]);
+    }
   }
 
   const missingCells = dataset.columns.reduce((sum, column) => sum + column.missing, 0);
@@ -175,6 +199,7 @@ export function IndicatorTray() {
                   onDoubleClick={() => {
                     if (selectedConstruct) void addIndicators(selectedConstruct, [column.name]);
                   }}
+                  onContextMenu={(event) => void openTrayMenu(event, column.name)}
                   className={picked.includes(column.name) ? "picked" : ""}
                 >
                   <label>

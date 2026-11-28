@@ -5,6 +5,7 @@
     "dismiss": "Dismiss message",
     "resize_left": "Resize left panel",
     "resize_right": "Resize right panel",
+    "resize_bottom": "Resize quick results panel",
     "engine_stopped": "The analysis engine stopped. Your open work is still on screen; restart the engine to calculate and save.",
     "engine_restart": "Restart engine",
     "engine_restored": "The engine is running again and your work was restored.",
@@ -62,7 +63,27 @@
     "next_page": "Next page",
     "col_missing": "{{count}} missing",
     "loading": "Reading data rows…",
-    "preview_failed": "The rows could not be read. Open the data file again."
+    "preview_failed": "The rows could not be read. Open the data file again.",
+    "row_count": "{{count}} rows"
+  },
+  "context": {
+    "rename": "Rename (F2)",
+    "delete_construct": "Delete construct (Del)",
+    "reverse_path": "Reverse path direction",
+    "delete_path": "Delete path (Del)",
+    "add_construct": "New construct here",
+    "add_to_construct": "Add to {{name}}",
+    "add_to_selected": "Add to selected construct",
+    "make_construct": "Create new construct",
+    "copy_cell": "Copy cell",
+    "copy_row": "Copy row",
+    "copy_table": "Copy entire table"
+  },
+  "dock": {
+    "title": "Quick results",
+    "empty_short": "Not calculated",
+    "empty": "Run a calculation (F5 or Calculate) to inspect summary tables here.",
+    "open_results": "Open in Results"
   },
   "tray": {
     "heading": "Indicators",

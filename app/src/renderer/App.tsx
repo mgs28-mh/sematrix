@@ -2,8 +2,8 @@ import { type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useRe
 import { useTranslation } from "react-i18next";
 import type { MenuCommand, MenuLabel } from "../shared/rpc-types";
 import { AppDialog } from "./components/AppDialog";
+import { BottomDock } from "./components/BottomDock";
 import {
-  IconBrandMark,
   IconDatabase,
   IconDiagram,
   IconFileText,
@@ -12,6 +12,7 @@ import {
   IconTable,
   IconX,
 } from "./components/Icons";
+import { Splitter, usePersistedSize } from "./components/Splitter";
 import { AboutDialog } from "./features/AboutDialog";
 import { Canvas } from "./features/Canvas";
 import { ColumnsDialog } from "./features/ColumnsDialog";
@@ -86,8 +87,8 @@ const MENU_LABELS: MenuLabel[] = [
   "about",
 ];
 
-const RAIL_LIMITS = { left: [180, 400], right: [220, 440] } as const;
-const RAIL_STEP = 16;
+const LEFT_LIMITS = [180, 400] as const;
+const RIGHT_LIMITS = [220, 440] as const;
 const PANEL_KEY = "semora-model-panel";
 /** Below this the model panel starts closed. */
 const WIDE_PX = 1280;
@@ -133,7 +134,7 @@ function StepMark({ state, label }: { state: StepState; label: string }) {
  * The top bar holds only the work: the document, the four steps, and Hitung. Theme, density,
  * language, diagnostics and About live in the native View and Help menus.
  */
-function TopBar() {
+function TopBar({ runOpen, setRunOpen }: { runOpen: boolean; setRunOpen: (open: boolean) => void }) {
   const { t } = useTranslation();
   const dataset = useStore((s) => s.dataset);
   const dataPath = useStore((s) => s.dataPath);
@@ -176,10 +177,6 @@ function TopBar() {
 
   return (
     <header className="topbar">
-      <div className="brand">
-        <IconBrandMark className="brand-mark" />
-        <span className="wordmark">SEMora</span>
-      </div>
       <div className="doc">
         <button
           className="btn-icon-only"
@@ -200,7 +197,7 @@ function TopBar() {
           <IconSave />
         </button>
         {dataset && (
-          <div className="doc-pill" title={dataPath ?? dataset.file}>
+          <div className="doc-label" title={dataPath ?? dataset.file}>
             <span className="doc-name">{baseName(dataset.file)}</span>
             <span className="doc-dims">
               {dataset.rows} × {dataset.columns.length}
@@ -234,53 +231,12 @@ function TopBar() {
       </div>
       <span className="grow" />
       {/* One filled button per screen: Buka data before any data, then Hitung on Data and Model, Ekspor DOCX on Bab IV. */}
-      <RunMenu prominent={dataset !== null && (view === "data" || view === "model")} />
+      <RunMenu
+        prominent={dataset !== null && (view === "data" || view === "model")}
+        open={runOpen}
+        onOpenChange={setRunOpen}
+      />
     </header>
-  );
-}
-
-/** Keyboard-operable panel divider: arrows move it 16px, Shift+arrows 48px, Home/End to the limits. */
-function Splitter({
-  side,
-  width,
-  setWidth,
-  onDragStart,
-  label,
-}: {
-  side: "left" | "right";
-  width: number;
-  setWidth: (w: number) => void;
-  onDragStart: () => void;
-  label: string;
-}) {
-  const [min, max] = RAIL_LIMITS[side];
-  function onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
-    const step = event.shiftKey ? RAIL_STEP * 3 : RAIL_STEP;
-    // The right rail grows to the left, so its arrows are mirrored.
-    const grow = side === "left" ? "ArrowRight" : "ArrowLeft";
-    const shrink = side === "left" ? "ArrowLeft" : "ArrowRight";
-    let next: number | null = null;
-    if (event.key === grow) next = width + step;
-    else if (event.key === shrink) next = width - step;
-    else if (event.key === "Home") next = min;
-    else if (event.key === "End") next = max;
-    if (next === null) return;
-    event.preventDefault();
-    setWidth(Math.max(min, Math.min(max, next)));
-  }
-  return (
-    <div
-      className="splitter"
-      role="separator"
-      tabIndex={0}
-      aria-orientation="vertical"
-      aria-label={label}
-      aria-valuenow={width}
-      aria-valuemin={min}
-      aria-valuemax={max}
-      onMouseDown={onDragStart}
-      onKeyDown={onKeyDown}
-    />
   );
 }
 
@@ -407,42 +363,16 @@ export function App() {
   const [sampleOpen, setSampleOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [glossaryOpen, setGlossaryOpen] = useState(false);
+  const [runOpen, setRunOpen] = useState(false);
 
   const askNewProject = useCallback(() => void useStore.getState().requestNewProject(), []);
-  const [leftWidth, setLeftWidth] = useState(244);
-  const [rightWidth, setRightWidth] = useState(276);
-  const draggingRef = useRef<"left" | "right" | null>(null);
-
-  const startResize = useCallback((side: "left" | "right") => {
-    draggingRef.current = side;
-    document.body.style.cursor = "col-resize";
-    document.body.style.userSelect = "none";
-  }, []);
-
-  useEffect(() => {
-    const onMove = (e: MouseEvent) => {
-      if (!draggingRef.current) return;
-      if (draggingRef.current === "left") {
-        setLeftWidth(Math.max(RAIL_LIMITS.left[0], Math.min(RAIL_LIMITS.left[1], e.clientX)));
-      } else {
-        setRightWidth(
-          Math.max(RAIL_LIMITS.right[0], Math.min(RAIL_LIMITS.right[1], window.innerWidth - e.clientX)),
-        );
-      }
-    };
-    const onUp = () => {
-      if (!draggingRef.current) return;
-      draggingRef.current = null;
-      document.body.style.cursor = "";
-      document.body.style.userSelect = "";
-    };
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
-    return () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
-    };
-  }, []);
+  const [leftWidth, setLeftWidth] = usePersistedSize("semora-rail-left", 244, LEFT_LIMITS[0], LEFT_LIMITS[1]);
+  const [rightWidth, setRightWidth] = usePersistedSize(
+    "semora-rail-right",
+    276,
+    RIGHT_LIMITS[0],
+    RIGHT_LIMITS[1],
+  );
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
@@ -585,21 +515,38 @@ export function App() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      const target = event.target;
+      const typing =
+        target instanceof HTMLElement &&
+        (["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName) || target.isContentEditable);
       if (event.ctrlKey && event.key.toLowerCase() === "s") {
         event.preventDefault();
         void saveProject(event.shiftKey);
       } else if (event.ctrlKey && !event.shiftKey && event.key.toLowerCase() === "n") {
         event.preventDefault();
         askNewProject();
+      } else if (event.ctrlKey && !event.shiftKey && event.key.toLowerCase() === "o") {
+        event.preventDefault();
+        if (engineReady) void pickAndOpenProject();
+      } else if (event.ctrlKey && !event.shiftKey && !event.altKey && !typing && !blank) {
+        const idx = ["1", "2", "3", "4"].indexOf(event.key);
+        if (idx >= 0) {
+          event.preventDefault();
+          const step = STEPS[idx];
+          if (step) useStore.getState().setView(step.id);
+        }
+      } else if (event.key === "F5" && !blank && engineReady) {
+        event.preventDefault();
+        setRunOpen(true);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [saveProject, askNewProject]);
+  }, [saveProject, askNewProject, engineReady, blank]);
 
   return (
     <div className="app">
-      <TopBar />
+      <TopBar runOpen={runOpen} setRunOpen={setRunOpen} />
       <UpdateNotice />
       {engineFailed && (
         <div className="alert problem" role="alert">
@@ -641,19 +588,24 @@ export function App() {
         <IndicatorTray />
         <Splitter
           side="left"
-          width={leftWidth}
-          setWidth={setLeftWidth}
-          onDragStart={() => startResize("left")}
+          size={leftWidth}
+          min={LEFT_LIMITS[0]}
+          max={LEFT_LIMITS[1]}
+          setSize={setLeftWidth}
           label={t("app.resize_left")}
         />
-        <Canvas />
+        <div className="model-center">
+          <Canvas />
+          <BottomDock />
+        </div>
         {showRight ? (
           <>
             <Splitter
               side="right"
-              width={rightWidth}
-              setWidth={setRightWidth}
-              onDragStart={() => startResize("right")}
+              size={rightWidth}
+              min={RIGHT_LIMITS[0]}
+              max={RIGHT_LIMITS[1]}
+              setSize={setRightWidth}
               label={t("app.resize_right")}
             />
             <div className="inspector-slot">

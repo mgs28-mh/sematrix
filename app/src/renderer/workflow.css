@@ -11,7 +11,7 @@ select:not(:disabled),
 summary,
 label:has(input[type="checkbox"]:not(:disabled)),
 label:has(input[type="radio"]:not(:disabled)) {
-  cursor: pointer;
+  cursor: default;
 }
 
 button:disabled,
@@ -54,11 +54,11 @@ input:disabled {
   min-width: 0;
   overflow: auto;
   display: grid;
-  grid-template-columns: minmax(300px, 480px) minmax(220px, 380px);
+  grid-template-columns: minmax(300px, 460px) minmax(220px, 360px);
   align-content: center;
   justify-content: center;
-  gap: 32px 64px;
-  padding: 32px;
+  gap: 24px 48px;
+  padding: 24px;
   background: var(--paper);
 }
 
@@ -82,33 +82,39 @@ button.start-action {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 3px;
+  gap: 2px;
   width: 100%;
   height: auto;
-  padding: 14px 2px;
+  padding: 10px 12px;
   border: 0;
-  border-bottom: 1px solid var(--rule);
-  border-radius: 0;
+  border-bottom: 1px solid var(--rule-soft);
+  border-radius: 4px;
   background: none;
   text-align: left;
 }
 
 button.start-action:first-of-type {
-  margin-top: 18px;
+  margin-top: 14px;
 }
 
 button.start-action strong {
   color: var(--pen);
-  font-size: var(--fs-lg);
+  font-size: var(--fs-md);
+  font-weight: 600;
 }
 
 button.start-action span {
   color: var(--graphite);
+  font-size: var(--fs-sm);
   white-space: normal;
 }
 
+button.start-action:hover:not(:disabled) {
+  background: var(--rail-2);
+}
+
 button.start-action:hover:not(:disabled) strong {
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 button.recent-item {
@@ -263,7 +269,7 @@ dialog.app-dialog.wide:has(.run-dialog) {
 .summary {
   width: 100%;
   max-width: 960px;
-  padding: 24px 32px 40px;
+  padding: 20px 24px 32px;
 }
 
 .summary-head {

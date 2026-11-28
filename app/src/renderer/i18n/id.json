@@ -5,6 +5,7 @@
     "dismiss": "Tutup pesan",
     "resize_left": "Ubah lebar panel kiri",
     "resize_right": "Ubah lebar panel kanan",
+    "resize_bottom": "Ubah tinggi panel hasil cepat",
     "engine_stopped": "Mesin analisis berhenti. Pekerjaan yang terbuka masih ada di layar; nyalakan ulang mesin untuk menghitung dan menyimpan.",
     "engine_restart": "Nyalakan ulang mesin",
     "engine_restored": "Mesin sudah menyala lagi dan pekerjaan Anda dipulihkan.",
@@ -62,7 +63,27 @@
     "next_page": "Halaman berikutnya",
     "col_missing": "{{count}} kosong",
     "loading": "Membaca baris data…",
-    "preview_failed": "Baris data tidak bisa dibaca. Buka lagi file datanya."
+    "preview_failed": "Baris data tidak bisa dibaca. Buka lagi file datanya.",
+    "row_count": "{{count}} baris"
+  },
+  "context": {
+    "rename": "Ganti nama (F2)",
+    "delete_construct": "Hapus konstruk (Del)",
+    "reverse_path": "Balik arah jalur",
+    "delete_path": "Hapus jalur (Del)",
+    "add_construct": "Konstruk baru di sini",
+    "add_to_construct": "Tambahkan ke {{name}}",
+    "add_to_selected": "Tambahkan ke konstruk terpilih",
+    "make_construct": "Jadikan konstruk baru",
+    "copy_cell": "Salin sel",
+    "copy_row": "Salin baris",
+    "copy_table": "Salin seluruh tabel"
+  },
+  "dock": {
+    "title": "Hasil cepat",
+    "empty_short": "Belum dihitung",
+    "empty": "Jalankan perhitungan (F5 atau Hitung) untuk melihat ringkasan tabel di sini.",
+    "open_results": "Buka di Hasil"
   },
   "tray": {
     "heading": "Indikator",

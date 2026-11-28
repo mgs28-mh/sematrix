@@ -1,12 +1,13 @@
 // Electron main process: window, IPC bridge to the sidecar, file dialog.
 import { existsSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { BrowserWindow, Menu, app, dialog, ipcMain, nativeTheme, session, shell } from "electron";
+import { BrowserWindow, Menu, app, dialog, ipcMain, nativeTheme, screen, session, shell } from "electron";
 import { engineLaunch } from "./engine";
 import { RotatingLog } from "./log";
 import { CloseGuard } from "./closeGuard";
 import { Sidecar } from "./sidecar";
-import type { DocumentState, MenuCommand, MenuState } from "../shared/rpc-types";
+import { MIN_HEIGHT, MIN_WIDTH, readWindowState, writeWindowState } from "./windowState";
+import type { ContextMenuItem, DocumentState, MenuCommand, MenuState } from "../shared/rpc-types";
 
 const devUrl = process.env.SEMORA_DEV_URL;
 const smoke = process.env.SEMORA_SMOKE === "1";
@@ -45,11 +46,20 @@ let pendingProject = app.isPackaged ? projectFromArgv(process.argv) : null;
 
 function createWindow(): BrowserWindow {
   const isDark = nativeTheme.shouldUseDarkColors;
+  const statePath = path.join(app.getPath("userData"), "window-state.json");
+  const saved = smoke
+    ? { width: 1360, height: 860 }
+    : readWindowState(
+        statePath,
+        screen.getAllDisplays().map((d) => d.workArea),
+      );
   const win = new BrowserWindow({
-    width: 1360,
-    height: 860,
-    minWidth: 1000,
-    minHeight: 640,
+    x: saved.x,
+    y: saved.y,
+    width: saved.width,
+    height: saved.height,
+    minWidth: MIN_WIDTH,
+    minHeight: MIN_HEIGHT,
     title: "SEMora",
     backgroundColor: isDark ? BENCH.dark : BENCH.light,
     webPreferences: {
@@ -59,6 +69,33 @@ function createWindow(): BrowserWindow {
       sandbox: true,
     },
   });
+  if (!smoke && saved.maximized) win.maximize();
+  if (!smoke) {
+    let saveTimer: ReturnType<typeof setTimeout> | null = null;
+    const persist = () => {
+      if (win.isDestroyed()) return;
+      const bounds = win.getNormalBounds();
+      writeWindowState(statePath, {
+        x: bounds.x,
+        y: bounds.y,
+        width: bounds.width,
+        height: bounds.height,
+        maximized: win.isMaximized(),
+      });
+    };
+    const schedulePersist = () => {
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(persist, 250);
+    };
+    win.on("resize", schedulePersist);
+    win.on("move", schedulePersist);
+    win.on("maximize", persist);
+    win.on("unmaximize", persist);
+    win.on("close", () => {
+      if (saveTimer) clearTimeout(saveTimer);
+      persist();
+    });
+  }
   // The renderer never navigates away and never opens other windows.
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   if (!devUrl) win.webContents.on("will-navigate", (event) => event.preventDefault());
@@ -237,6 +274,42 @@ function registerIpc(): void {
       return picked.filePath;
     },
   );
+  ipcMain.handle("context-menu:show", (_event, rawItems: unknown) => {
+    if (!window || window.isDestroyed() || !Array.isArray(rawItems)) return Promise.resolve(null);
+    return new Promise<string | null>((resolve) => {
+      let settled = false;
+      const finish = (id: string | null) => {
+        if (settled) return;
+        settled = true;
+        resolve(id);
+      };
+      const template: Electron.MenuItemConstructorOptions[] = [];
+      for (const entry of rawItems) {
+        if (!entry || typeof entry !== "object") continue;
+        const item = entry as Partial<Extract<ContextMenuItem, { id: string }>>;
+        if ((entry as { type?: unknown }).type === "separator") {
+          template.push({ type: "separator" });
+          continue;
+        }
+        if (typeof item.id !== "string" || typeof item.label !== "string") continue;
+        const id = item.id;
+        template.push({
+          type: item.type === "checkbox" || item.type === "radio" ? item.type : "normal",
+          label: item.label,
+          enabled: item.enabled !== false,
+          checked: item.checked === true,
+          click: () => finish(id),
+        });
+      }
+      if (template.length === 0) {
+        finish(null);
+        return;
+      }
+      const menu = Menu.buildFromTemplate(template);
+      menu.popup({ window: window ?? undefined, callback: () => finish(null) });
+    });
+  });
+
   sidecar.onUnexpectedExit(() => {
     if (window && !window.isDestroyed()) window.webContents.send("engine:exit");
   });
@@ -443,7 +516,13 @@ function buildAppMenu(state: MenuState): Menu {
           registerAccelerator: false,
           click: send("new-project"),
         },
-        { label: l.open_project, enabled: ready, click: send("open-project") },
+        {
+          label: l.open_project,
+          enabled: ready,
+          accelerator: "CmdOrCtrl+O",
+          registerAccelerator: false,
+          click: send("open-project"),
+        },
         // The renderer handles Ctrl+S itself (it also works when the menu bar is hidden), so the
         // menu only shows the shortcut.
         {
