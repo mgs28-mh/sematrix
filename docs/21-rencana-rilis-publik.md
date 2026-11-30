@@ -1,8 +1,8 @@
 # 21: Rencana rilis publik
 
-Untuk pemilik proyek dan agen yang menyiapkan SEMora agar bisa dibagikan **di luar tim**. Disusun 2026-11-27.
+Untuk pemilik proyek dan agen yang menyiapkan SEMatrix agar bisa dibagikan **di luar tim**. Disusun 2026-11-27.
 
-Sampai rencana ini selesai, SEMora tetap aplikasi internal (ADR-010). Status kerja harian tetap di
+Sampai rencana ini selesai, SEMatrix tetap aplikasi internal (ADR-010). Status kerja harian tetap di
 [20](20-status-dan-workflow.md); dokumen ini hanya mengurutkan pekerjaan **tambahan** untuk rilis publik dan menunjuk ke
 ID yang sudah ada di sana (D, K, W).
 
@@ -28,7 +28,7 @@ P0 lisensi -> P1 angka -> P2 installer & distribusi -> P3 produk & dokumen -> P4
 | ID | Keputusan | Pilihan | Saran |
 |---|---|---|---|
 | R1 | Lisensi distribusi (P0) | (a) source terbuka GPL-3, (b) tulis ulang engine tanpa paket GPL | (a): cepat, sesuai ADR-009 |
-| R2 | Nama produk | tetap "SEMora" setelah cek merek, atau ganti | cek merek dulu |
+| R2 | Nama produk | tetap "SEMatrix" setelah cek merek, atau ganti | cek merek dulu |
 | R3 | Cakupan rilis pertama | semua fitur, atau hanya fitur `verified_smartpls` + yang lolos D6 | fitur `r_only` diberi label "belum diverifikasi" |
 | R4 | Sertifikat code signing | OV atau EV; siapa pemegang dan anggarannya | OV cukup untuk awal |
 | R5 | Saluran unduh dan pembaruan | GitHub Releases, situs sendiri, atau keduanya | GitHub Releases |
@@ -56,7 +56,7 @@ Bila R1 = (b), tulis ulang engine: rencana terpisah dengan estimasi ± 5–6 bul
 
 ### P1. Angka yang bisa dipertanggungjawabkan
 
-Pengguna publik akan mengutip angka SEMora di skripsi. Ini risiko reputasi terbesar.
+Pengguna publik akan mengutip angka SEMatrix di skripsi. Ini risiko reputasi terbesar.
 
 - [ ] **D6, tinjauan metodologi** oleh peneliti terhadap sumber asli (daftar di [20 §3](20-status-dan-workflow.md)).
   Termasuk ambang loading CB 0,50 dan entri pustaka yang ditulis dari ingatan agen.
@@ -72,7 +72,7 @@ Pengguna publik akan mengutip angka SEMora di skripsi. Ini risiko reputasi terbe
 
 - [ ] **W2.3:** build installer, `scripts\check-packaged.py`, Windows Sandbox atau laptop bersih (D4), checklist manual docs/11.
 - [ ] Uji Windows 10 dan Windows 11, nama user Windows non-ASCII, laptop 2 core (target bootstrap di W3).
-- [ ] **Code signing (R4):** tanda tangani installer, `SEMora.exe`, dan engine PyInstaller. Ukur ulang peringatan SmartScreen dan Defender.
+- [ ] **Code signing (R4):** tanda tangani installer, `SEMatrix.exe`, dan engine PyInstaller. Ukur ulang peringatan SmartScreen dan Defender.
 - [ ] **Saluran pembaruan publik (R5):** ganti pembacaan `latest.json` dari folder SMB dengan rilis HTTPS.
   - verifikasi **tanda tangan** installer, bukan hanya SHA-256 (K15);
   - pengecekan pembaruan bisa dimatikan, agar prinsip offline-first tetap terjaga;
@@ -89,9 +89,9 @@ Pengguna publik akan mengutip angka SEMora di skripsi. Ini risiko reputasi terbe
 - [ ] **Panduan pengguna publik:** turunan dari [18](18-panduan-pengguna.md) tanpa konsep folder bersama tim;
   isi instalasi, alur PLS dan CB-SEM pertama, FAQ, batasan yang diketahui.
 - [ ] **Pernyataan privasi:** data tidak pernah keluar dari komputer; satu-satunya koneksi keluar adalah pengecekan pembaruan, dan itu bisa dimatikan.
-- [ ] **Lapor bug (R6):** template issue, dan cara melampirkan log dari `%APPDATA%\SEMora\logs` tanpa data responden.
+- [ ] **Lapor bug (R6):** template issue, dan cara melampirkan log dari `%APPDATA%\SEMatrix\logs` tanpa data responden.
 - [ ] Profil tim: putuskan apakah tetap ada di versi publik atau disembunyikan di balik pengaturan lanjutan.
-- [ ] Halaman Tentang: lisensi aplikasi, sitasi paket R, dan cara mengutip SEMora.
+- [ ] Halaman Tentang: lisensi aplikasi, sitasi paket R, dan cara mengutip SEMatrix.
 
 ### P4. Beta terbatas
 

@@ -75,7 +75,7 @@ import { type ConstructColors, constructColors, hueAt } from "../lib/palette";
 import { useCurrentResults } from "../hooks";
 import { useStore } from "../store";
 
-export const DRAG_TYPE = "application/x-semora-indicators";
+export const DRAG_TYPE = "application/x-sematrix-indicators";
 
 type ConstructData = {
   /** The construct id: what renaming edits and what the results tables use. */
@@ -388,8 +388,8 @@ function AlignMenu({ count }: { count: number }) {
   );
 }
 
-const COLORS_KEY = "semora-canvas-colors";
-const LABELS_KEY = "semora-canvas-labels";
+const COLORS_KEY = "sematrix-canvas-colors";
+const LABELS_KEY = "sematrix-canvas-labels";
 
 function readFlag(key: string, fallback: boolean): boolean {
   try {
@@ -924,7 +924,7 @@ function Flow() {
       { type: "separator" },
       { id: "delete", label: t("context.delete_construct") },
     ];
-    const choice = await window.semora.showContextMenu(items);
+    const choice = await window.sematrix.showContextMenu(items);
     if (choice === "rename") actions.setEditing(node.id);
     else if (choice === "delete") await actions.removeConstruct(node.id);
     else if (choice?.startsWith("mode:")) {
@@ -938,7 +938,7 @@ function Flow() {
     const [from, to] = edge.id.slice(5).split(">");
     if (!from || !to) return;
     actions.selectPath({ from, to });
-    const choice = await window.semora.showContextMenu([
+    const choice = await window.sematrix.showContextMenu([
       { id: "reverse", label: t("context.reverse_path") },
       { id: "delete", label: t("context.delete_path") },
     ]);
@@ -953,7 +953,7 @@ function Flow() {
   async function onPaneContextMenu(event: MouseEvent | ReactMouseEvent) {
     event.preventDefault();
     const { clientX, clientY } = event;
-    const choice = await window.semora.showContextMenu([
+    const choice = await window.sematrix.showContextMenu([
       { id: "add", label: t("context.add_construct"), enabled: hasData },
       { id: "group", label: t("canvas.group"), enabled: hasData },
       { id: "tidy", label: t("canvas.tidy"), enabled: !empty },
@@ -983,16 +983,16 @@ function Flow() {
     const svg = buildDiagramSvg(constructs, paths, layout, draw ? overlay : null, covariances, showLabels);
     if (!svg) return;
     if (format === "svg") {
-      await window.semora.saveExportFile({
-        defaultName: "semora-model.svg",
+      await window.sematrix.saveExportFile({
+        defaultName: "sematrix-model.svg",
         ext: "svg",
         filterName: "SVG Vector",
         data: svg,
       });
     } else {
       const dataUrl = await svgToPngDataUrl(svg, 2);
-      await window.semora.saveExportFile({
-        defaultName: "semora-model.png",
+      await window.sematrix.saveExportFile({
+        defaultName: "sematrix-model.png",
         ext: "png",
         filterName: "PNG Image",
         data: dataUrl,

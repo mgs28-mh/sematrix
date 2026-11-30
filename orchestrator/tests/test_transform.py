@@ -7,9 +7,9 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from semora.data.importers import import_data
-from semora.data.transform import transform_dataset
-from semora.errors import DataError
+from sematrix.data.importers import import_data
+from sematrix.data.transform import transform_dataset
+from sematrix.errors import DataError
 
 
 @pytest.fixture()

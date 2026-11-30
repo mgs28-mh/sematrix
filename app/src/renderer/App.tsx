@@ -45,12 +45,12 @@ function baseName(filePath: string): string {
 }
 
 async function pickAndImportData(): Promise<void> {
-  const path = await window.semora.openDataFile();
+  const path = await window.sematrix.openDataFile();
   if (path) await useStore.getState().importAndReview(path);
 }
 
 async function pickAndOpenProject(): Promise<void> {
-  const path = await window.semora.openProjectFile();
+  const path = await window.sematrix.openProjectFile();
   if (path) await useStore.getState().openProject(path);
 }
 
@@ -89,7 +89,7 @@ const MENU_LABELS: MenuLabel[] = [
 
 const LEFT_LIMITS = [180, 400] as const;
 const RIGHT_LIMITS = [220, 440] as const;
-const PANEL_KEY = "semora-model-panel";
+const PANEL_KEY = "sematrix-model-panel";
 /** Below this the model panel starts closed. */
 const WIDE_PX = 1280;
 
@@ -315,11 +315,11 @@ export function App() {
   const engineReady = useStore((s) => s.engine === "ready");
   const openProject = useStore((s) => s.openProject);
   const [dark, setDark] = useState<boolean>(() => {
-    const saved = readPref("semora-theme");
+    const saved = readPref("sematrix-theme");
     if (saved) return saved === "dark";
     return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
   });
-  const [compact, setCompact] = useState<boolean>(() => readPref("semora-density") === "compact");
+  const [compact, setCompact] = useState<boolean>(() => readPref("sematrix-density") === "compact");
   const [aboutOpen, setAboutOpen] = useState(false);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const dirty = useStore((s) => s.isDirty());
@@ -366,9 +366,14 @@ export function App() {
   const [runOpen, setRunOpen] = useState(false);
 
   const askNewProject = useCallback(() => void useStore.getState().requestNewProject(), []);
-  const [leftWidth, setLeftWidth] = usePersistedSize("semora-rail-left", 244, LEFT_LIMITS[0], LEFT_LIMITS[1]);
+  const [leftWidth, setLeftWidth] = usePersistedSize(
+    "sematrix-rail-left",
+    244,
+    LEFT_LIMITS[0],
+    LEFT_LIMITS[1],
+  );
   const [rightWidth, setRightWidth] = usePersistedSize(
-    "semora-rail-right",
+    "sematrix-rail-right",
     276,
     RIGHT_LIMITS[0],
     RIGHT_LIMITS[1],
@@ -376,26 +381,26 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
-    writePref("semora-theme", dark ? "dark" : "light");
+    writePref("sematrix-theme", dark ? "dark" : "light");
   }, [dark]);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-density", compact ? "compact" : "normal");
-    writePref("semora-density", compact ? "compact" : "normal");
+    writePref("sematrix-density", compact ? "compact" : "normal");
   }, [compact]);
 
   useEffect(() => {
     document.documentElement.lang = i18n.language;
   }, [i18n.language]);
 
-  // Used by smoke screenshots (SEMORA_SMOKE_SHOTS=1) to show each view in both themes.
+  // Used by smoke screenshots (SEMATRIX_SMOKE_SHOTS=1) to show each view in both themes.
   useEffect(() => {
-    window.__semoraTheme = (theme: "light" | "dark") => {
+    window.__sematrixTheme = (theme: "light" | "dark") => {
       document.documentElement.setAttribute("data-theme", theme);
       setDark(theme === "dark");
     };
     return () => {
-      window.__semoraTheme = undefined;
+      window.__sematrixTheme = undefined;
     };
   }, []);
 
@@ -405,7 +410,7 @@ export function App() {
       MenuLabel,
       string
     >;
-    window.semora.setMenuState({
+    window.sematrix.setMenuState({
       theme: dark ? "dark" : "light",
       density: compact ? "compact" : "normal",
       language: i18n.language === "en" ? "en" : "id",
@@ -419,7 +424,7 @@ export function App() {
 
   useEffect(
     () =>
-      window.semora.onMenuCommand((command: MenuCommand) => {
+      window.sematrix.onMenuCommand((command: MenuCommand) => {
         const ready = useStore.getState().engine === "ready";
         switch (command) {
           case "new-project":
@@ -499,18 +504,18 @@ export function App() {
 
   // Main cannot wait for an answer when the window closes, so it is told in advance.
   useEffect(() => {
-    window.semora.setDocumentState({ dirty, busy, name: baseName(documentPath) });
+    window.sematrix.setDocumentState({ dirty, busy, name: baseName(documentPath) });
   }, [dirty, busy, documentPath]);
 
-  useEffect(() => window.semora.onCloseRequest(() => void requestClose()), [requestClose]);
+  useEffect(() => window.sematrix.onCloseRequest(() => void requestClose()), [requestClose]);
 
   // .semproj opened from Explorer (NSIS file association).
   useEffect(() => {
     if (!engineReady) return;
-    void window.semora.takePendingProject().then((filePath) => {
+    void window.sematrix.takePendingProject().then((filePath) => {
       if (filePath) void openProject(filePath);
     });
-    return window.semora.onOpenProject((filePath) => void openProject(filePath));
+    return window.sematrix.onOpenProject((filePath) => void openProject(filePath));
   }, [engineReady, openProject]);
 
   useEffect(() => {

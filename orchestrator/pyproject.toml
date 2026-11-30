@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "semora"
+name = "sematrix"
 version = "0.2.1"
-description = "Orchestrator for SEMora: PLS-SEM and CB-SEM via R packages"
+description = "Orchestrator for SEMatrix: PLS-SEM and CB-SEM via R packages"
 requires-python = ">=3.12"
 dependencies = [
     "pandas>=2.2",
@@ -22,10 +22,10 @@ dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11", "pandas-stubs", "jsonschema>=4.23
 build = ["pyinstaller>=6.10"]
 
 [tool.setuptools.packages.find]
-include = ["semora*"]
+include = ["sematrix*"]
 
 [tool.setuptools.package-data]
-semora = ["result/catalog/*.json", "rpc/schemas/*.json", "interpret/rules/*.yaml", "narrative/templates/*.j2", "py.typed"]
+sematrix = ["result/catalog/*.json", "rpc/schemas/*.json", "interpret/rules/*.yaml", "narrative/templates/*.j2", "py.typed"]
 
 [tool.ruff]
 line-length = 100

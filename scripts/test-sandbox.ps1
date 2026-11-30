@@ -22,7 +22,7 @@ if (-not (Test-Path $sandboxExe)) {
   throw "Windows Sandbox is not enabled. As administrator: Enable-WindowsOptionalFeature -Online -FeatureName Containers-DisposableClientVM -All (then restart)"
 }
 $installer = Join-Path $repo "build\installer"
-if (-not (Get-ChildItem $installer -Filter "SEMora-Setup-*.exe" -ErrorAction SilentlyContinue)) {
+if (-not (Get-ChildItem $installer -Filter "SEMatrix-Setup-*.exe" -ErrorAction SilentlyContinue)) {
   throw "no installer in $installer; run .\scripts\build-installer.ps1 first"
 }
 $out = Join-Path $repo ".cache\sandbox-out"
@@ -37,17 +37,17 @@ $wsb = @"
   <MemoryInMB>6144</MemoryInMB>
   <ClipboardRedirection>Disable</ClipboardRedirection>
   <MappedFolders>
-    <MappedFolder><HostFolder>$installer</HostFolder><SandboxFolder>C:\semora\installer</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder>
-    <MappedFolder><HostFolder>$(Join-Path $repo "validation\datasets")</HostFolder><SandboxFolder>C:\semora\data</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder>
-    <MappedFolder><HostFolder>$(Join-Path $PSScriptRoot "sandbox")</HostFolder><SandboxFolder>C:\semora\scripts</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder>
-    <MappedFolder><HostFolder>$out</HostFolder><SandboxFolder>C:\semora\out</SandboxFolder><ReadOnly>false</ReadOnly></MappedFolder>
+    <MappedFolder><HostFolder>$installer</HostFolder><SandboxFolder>C:\sematrix\installer</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder>
+    <MappedFolder><HostFolder>$(Join-Path $repo "validation\datasets")</HostFolder><SandboxFolder>C:\sematrix\data</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder>
+    <MappedFolder><HostFolder>$(Join-Path $PSScriptRoot "sandbox")</HostFolder><SandboxFolder>C:\sematrix\scripts</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder>
+    <MappedFolder><HostFolder>$out</HostFolder><SandboxFolder>C:\sematrix\out</SandboxFolder><ReadOnly>false</ReadOnly></MappedFolder>
   </MappedFolders>
   <LogonCommand>
-    <Command>powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "&amp; C:\semora\scripts\inside.ps1$closeCmd"</Command>
+    <Command>powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "&amp; C:\sematrix\scripts\inside.ps1$closeCmd"</Command>
   </LogonCommand>
 </Configuration>
 "@
-$wsbFile = Join-Path $repo ".cache\semora-test.wsb"
+$wsbFile = Join-Path $repo ".cache\sematrix-test.wsb"
 Set-Content -Path $wsbFile -Value $wsb -Encoding utf8
 Write-Host "starting Windows Sandbox ($wsbFile)"
 Start-Process $sandboxExe -ArgumentList "`"$wsbFile`""

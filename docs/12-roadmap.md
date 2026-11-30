@@ -21,7 +21,7 @@ Estimasi untuk 1–2 developer: **± 4,5–5 bulan sampai v1.0**, dengan rilis i
   - Corporate Reputation di seminr dibandingkan dengan angka Hair et al. (2022): loading, path, reliabilitas, HTMT, R², f²;
   - konvensi p-value bootstrap (df) terhadap tabel bootstrap Hair (ADR-014);
   - bootstrap berpotongan: determinisme 1/2/8 node, kesetaraan dengan satu panggilan, waktu 5000 subsample;
-  - kanal protokol `@@SEMORA@@` dan path non-ASCII;
+  - kanal protokol `@@SEMATRIX@@` dan path non-ASCII;
   - perilaku SmartPLS 4: initial weights, model fit saturated, default HOC, fixed seed, penghapusan blindfolding;
   - ~~cara `bootstrap_model()` seminr men-seed replikasi~~ selesai, hasil di ADR-013;
   - angka moderasi two-stage dan HOC seminr dibandingkan dengan angka SmartPLS tercetak di Hair (standardisasi product term);
@@ -44,7 +44,7 @@ Estimasi untuk 1–2 developer: **± 4,5–5 bulan sampai v1.0**, dengan rilis i
 - Fitur lanjutan sudah dijalankan (model fit saturated/estimated, Q²predict, CVPAT, HOC, MGA, MICOM, PLSc) dan deterministik,
   tetapi **tanpa angka SmartPLS pembanding**, jadi berstatus `r_only`. HOC v1 = two-stage saja (ADR-020).
 - lavaan: GFI dihitung sendiri agar sama dengan AMOS (ADR-028); DWLS butuh `ordered` eksplisit; `compRelSEM` perlu `unlist()`.
-- Kanal protokol `@@SEMORA@@` dan path berspasi, beraksen, dan CJK: **lulus** pada prototipe Python ↔ R (JSON `ensure_ascii`,
+- Kanal protokol `@@SEMATRIX@@` dan path berspasi, beraksen, dan CJK: **lulus** pada prototipe Python ↔ R (JSON `ensure_ascii`,
   Parquet nanoparquet, stdout liar tidak merusak protokol).
 - Ukuran: R 182 MB + library 271 MB (110 paket). Setelah pangkas (± 65 MB dokumentasi paket, ± 43 MB dokumentasi R) ± 345 MB,
   sehingga total terpasang diperkirakan ± 525–550 MB. Kriteria ≤ 800 MB **terpenuhi** (perkiraan, installer belum dibuat).
@@ -76,7 +76,7 @@ Estimasi untuk 1–2 developer: **± 4,5–5 bulan sampai v1.0**, dengan rilis i
 - [ ] CVPAT vs IA/LM ditunda ke v1.5 (tidak ada di seminr/cSEM, ADR-033); ~~`predict_lv`~~ (selesai, ADR-055); bootstrap "Complete" = v1.5 (ADR-030)
 - [x] Rumus one-tailed (p = setengah two-tailed, CI alpha / 1 - alpha) teruji di testthat; [ ] belum ada acuan SmartPLS
   tercetak untuk one-tailed
-- [x] Server JSON-RPC (`python -m semora`): `engine.hello`, `engine.shutdown`, `data.import` (CSV/TXT), `model.validate`,
+- [x] Server JSON-RPC (`python -m sematrix`): `engine.hello`, `engine.shutdown`, `data.import` (CSV/TXT), `model.validate`,
   `pls.run`, `pls.bootstrap`, `pls.predict`, `job.cancel`, `result.get`, `result.release`; notifikasi `job.progress`,
   `job.done`, `job.failed`. Antrean satu job per waktu pada satu R worker warm; cancel mematikan worker beserta child-nya
   lalu job berikutnya memakai worker baru. Tes lewat proses sidecar sungguhan (7 tes)
@@ -152,7 +152,7 @@ Estimasi untuk 1–2 developer: **± 4,5–5 bulan sampai v1.0**, dengan rilis i
 - [x] Panduan singkat internal + glosarium (docs/18), contoh proyek `examples/corporate-reputation.semproj` (`scripts/make-example.py`, dibuka di smoke)
 - [x] Redesign UI/UX (docs/19, ADR-042/043/046): prototipe → token & komponen → kerangka → Hasil → Bab IV sebagai halaman naskah
 - [ ] Fase 5 tersisa: uji pakai tim pada 2–3 proyek nyata
-- [x] Remote GitHub private `mgs28-mh/semora`, branch `main` (CI jalan saat push)
+- [x] Remote GitHub private `mgs28-mh/sematrix`, branch `main` (CI jalan saat push)
 ## Fase 2a — PLS inti + UI minimum (± 4 minggu)
 - PLS algorithm, quality criteria, model fit (cSEM), bootstrap berpotongan (ADR-013/014), efek, PLSpredict
 - Kanvas PLS (auto-group indikator, auto-layout, validasi live), dialog run, report ala SmartPLS, overlay kanvas, export XLSX

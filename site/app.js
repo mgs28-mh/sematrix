@@ -1,6 +1,6 @@
 /* Lightweight bilingual toggle, manuscript traceability demo, and docs search/navigation. */
 (function () {
-  const LANG_KEY = "semora_site_lang";
+  const LANG_KEY = "sematrix_site_lang";
 
   function applyLang(lang) {
     document.documentElement.lang = lang;

@@ -10,13 +10,13 @@ import pytest
 from samples import sample_result
 from test_rpc_schema import NoWorker, _call
 
-from semora.narrative.generator import generate_narrative
-from semora.rpc.server import Server
+from sematrix.narrative.generator import generate_narrative
+from sematrix.rpc.server import Server
 
 
 @pytest.fixture()
 def srv(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Server, list[dict[str, Any]]]:
-    monkeypatch.setenv("SEMORA_WORK", str(tmp_path / "work"))
+    monkeypatch.setenv("SEMATRIX_WORK", str(tmp_path / "work"))
     sent: list[dict[str, Any]] = []
     return Server(sent.append, worker_factory=NoWorker), sent  # type: ignore[arg-type]
 

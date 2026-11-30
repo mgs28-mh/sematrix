@@ -1,0 +1,1513 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sematrix/rpc/types.json",
+  "title": "SEMatrix RPC shared types (docs/09-rpc-api.md)",
+  "$defs": {
+    "Cell": {
+      "description": "One table cell. null = not applicable (not zero).",
+      "type": [
+        "string",
+        "number",
+        "boolean",
+        "null"
+      ]
+    },
+    "TableMeta": {
+      "type": "object",
+      "required": [
+        "format",
+        "source",
+        "source_fn",
+        "title",
+        "group"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "description": "Display hint only, e.g. 0.000 (ADR-021)."
+        },
+        "source": {
+          "type": "string"
+        },
+        "source_fn": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "group": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "verified_smartpls",
+            "r_only"
+          ],
+          "description": "ADR-030: compared with printed SmartPLS numbers, or checked against the R packages only."
+        },
+        "status_note": {
+          "type": "string"
+        }
+      }
+    },
+    "ListTable": {
+      "type": "object",
+      "required": [
+        "kind",
+        "columns",
+        "data",
+        "meta"
+      ],
+      "properties": {
+        "kind": {
+          "const": "list"
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Cell"
+            }
+          }
+        },
+        "meta": {
+          "$ref": "#/$defs/TableMeta"
+        }
+      }
+    },
+    "MatrixTable": {
+      "type": "object",
+      "required": [
+        "kind",
+        "index",
+        "columns",
+        "data",
+        "meta"
+      ],
+      "properties": {
+        "kind": {
+          "const": "matrix"
+        },
+        "index": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          }
+        },
+        "meta": {
+          "$ref": "#/$defs/TableMeta"
+        }
+      }
+    },
+    "ResultTable": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ListTable"
+        },
+        {
+          "$ref": "#/$defs/MatrixTable"
+        }
+      ]
+    },
+    "JobKind": {
+      "enum": [
+        "pls.run",
+        "pls.bootstrap",
+        "pls.predict",
+        "pls.plsc",
+        "pls.plsc_bootstrap",
+        "pls.mga",
+        "pls.redundancy",
+        "pls.cvpat",
+        "cb.run",
+        "cb.invariance",
+        "cb.compare",
+        "data.describe"
+      ]
+    },
+    "ResultWarning": {
+      "type": "object",
+      "required": [
+        "code",
+        "params"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+    "AnalysisResult": {
+      "type": "object",
+      "required": [
+        "result_id",
+        "kind",
+        "app_version",
+        "r_version",
+        "r_packages",
+        "settings",
+        "seed",
+        "converged",
+        "iterations",
+        "n",
+        "n_original",
+        "cells_replaced",
+        "run_info",
+        "tables",
+        "warnings"
+      ],
+      "properties": {
+        "result_id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/JobKind"
+        },
+        "app_version": {
+          "type": "string"
+        },
+        "r_version": {
+          "type": "string"
+        },
+        "r_packages": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "settings": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Cell"
+          }
+        },
+        "seed": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "converged": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "iterations": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "n": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "n_original": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "cells_replaced": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "run_info": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "tables": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/ResultTable"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ResultWarning"
+          }
+        },
+        "constructs": {
+          "description": "Measurement mode of each construct in the model that produced the result (absent in results saved before 2026-11-17).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "mode"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "reflective",
+                  "formative",
+                  "single_item"
+                ]
+              }
+            }
+          }
+        },
+        "inputs": {
+          "$ref": "#/$defs/ResultInputs"
+        },
+        "created_at": {
+          "type": "string",
+          "description": "UTC time of the run (absent before 2026-11-22)."
+        },
+        "moderation_methods": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "two_stage",
+              "product_indicator",
+              "orthogonal"
+            ]
+          }
+        },
+        "numbers_revision": {
+          "type": "integer",
+          "description": "Raised when a fix changed numbers (ADR-055); absent = 0."
+        }
+      }
+    },
+    "Hello": {
+      "type": "object",
+      "required": [
+        "app_version",
+        "protocol_version",
+        "r_version",
+        "r_packages",
+        "capabilities"
+      ],
+      "properties": {
+        "app_version": {
+          "type": "string"
+        },
+        "protocol_version": {
+          "type": "integer"
+        },
+        "r_version": {
+          "type": "string"
+        },
+        "r_packages": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "DatasetColumn": {
+      "type": "object",
+      "required": [
+        "name",
+        "type",
+        "missing"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "numeric",
+            "text"
+          ]
+        },
+        "missing": {
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "numeric",
+            "ordinal",
+            "category",
+            "id"
+          ],
+          "description": "Suggested measurement level (absent in data saved before ADR-055)."
+        }
+      }
+    },
+    "DatasetOptions": {
+      "type": "object",
+      "description": "Import options actually used; keys depend on the file type.",
+      "properties": {
+        "delimiter": {
+          "type": "string"
+        },
+        "decimal": {
+          "type": "string"
+        },
+        "sheet": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        },
+        "missing_markers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "encoding": {
+          "type": "string"
+        },
+        "header_row": {
+          "type": "integer"
+        },
+        "sheets": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "value_labels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "column_labels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "DatasetInfo": {
+      "type": "object",
+      "required": [
+        "dataset_id",
+        "file",
+        "rows",
+        "columns",
+        "options"
+      ],
+      "properties": {
+        "dataset_id": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "rows": {
+          "type": "integer"
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DatasetColumn"
+          }
+        },
+        "options": {
+          "$ref": "#/$defs/DatasetOptions"
+        },
+        "source_dataset_id": {
+          "type": "string",
+          "description": "Set on a transformed data set: the imported data set it was built from."
+        },
+        "transforms": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TransformOperation"
+          }
+        }
+      }
+    },
+    "DataPreviewResult": {
+      "type": "object",
+      "required": [
+        "total_rows",
+        "offset",
+        "limit",
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "total_rows": {
+          "type": "integer"
+        },
+        "offset": {
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DatasetColumn"
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Cell"
+            }
+          }
+        }
+      }
+    },
+    "ConstructMode": {
+      "enum": [
+        "reflective",
+        "formative",
+        "single_item"
+      ]
+    },
+    "ConstructSpec": {
+      "type": "object",
+      "required": [
+        "id",
+        "indicators",
+        "mode"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "indicators": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "mode": {
+          "$ref": "#/$defs/ConstructMode"
+        },
+        "higher_order": {
+          "type": "object",
+          "description": "Two-stage higher-order construct: its dimensions are lower-order constructs (no indicators of its own).",
+          "required": [
+            "children"
+          ],
+          "properties": {
+            "children": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "method": {
+              "const": "two_stage"
+            }
+          }
+        }
+      }
+    },
+    "PathSpec": {
+      "type": "object",
+      "required": [
+        "from",
+        "to"
+      ],
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        }
+      }
+    },
+    "Point": {
+      "type": "object",
+      "required": [
+        "x",
+        "y"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      }
+    },
+    "ModelSpec": {
+      "type": "object",
+      "description": "ModelSpec v1 (ADR-020); the parts implemented so far.",
+      "required": [
+        "constructs",
+        "paths"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "paradigm": {
+          "enum": [
+            "pls",
+            "cb"
+          ]
+        },
+        "constructs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConstructSpec"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PathSpec"
+          }
+        },
+        "layout": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Point"
+          }
+        },
+        "covariances": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CovarianceSpec"
+          }
+        },
+        "moderations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ModerationSpec"
+          }
+        },
+        "hypotheses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HypothesisSpec"
+          }
+        }
+      }
+    },
+    "CovarianceSpec": {
+      "type": "object",
+      "required": [
+        "a",
+        "b"
+      ],
+      "properties": {
+        "a": {
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        }
+      }
+    },
+    "ValidationIssue": {
+      "type": "object",
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "ValidationReport": {
+      "type": "object",
+      "required": [
+        "valid",
+        "errors"
+      ],
+      "properties": {
+        "valid": {
+          "type": "boolean"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ValidationIssue"
+          }
+        },
+        "cb_valid": {
+          "type": "boolean"
+        },
+        "cb_errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ValidationIssue"
+          }
+        }
+      }
+    },
+    "JobStarted": {
+      "type": "object",
+      "required": [
+        "job_id"
+      ],
+      "properties": {
+        "job_id": {
+          "type": "string"
+        }
+      }
+    },
+    "JobError": {
+      "type": "object",
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "detail": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "InterpretStatus": {
+      "enum": [
+        "pass",
+        "warn",
+        "fail"
+      ]
+    },
+    "InterpretFinding": {
+      "type": "object",
+      "required": [
+        "rule_id",
+        "label",
+        "row",
+        "col",
+        "key",
+        "column",
+        "value",
+        "status",
+        "hint",
+        "threshold",
+        "source"
+      ],
+      "properties": {
+        "rule_id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "row": {
+          "type": "integer"
+        },
+        "col": {
+          "type": "integer"
+        },
+        "key": {
+          "type": "string"
+        },
+        "column": {
+          "type": "string"
+        },
+        "value": {
+          "type": "number"
+        },
+        "status": {
+          "$ref": "#/$defs/InterpretStatus"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "threshold": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "descriptive": {
+          "description": "Rule describes the result (effect size, significance); not counted in the summary and not shown as a failure.",
+          "type": "boolean"
+        }
+      }
+    },
+    "InterpretSummary": {
+      "type": "object",
+      "required": [
+        "pass",
+        "warn",
+        "fail"
+      ],
+      "properties": {
+        "pass": {
+          "type": "integer"
+        },
+        "warn": {
+          "type": "integer"
+        },
+        "fail": {
+          "type": "integer"
+        }
+      }
+    },
+    "InterpretResult": {
+      "type": "object",
+      "required": [
+        "profile",
+        "summary",
+        "tables"
+      ],
+      "properties": {
+        "profile": {
+          "type": "string"
+        },
+        "summary": {
+          "$ref": "#/$defs/InterpretSummary"
+        },
+        "tables": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/InterpretFinding"
+            }
+          }
+        }
+      }
+    },
+    "NarrativeResult": {
+      "type": "object",
+      "required": [
+        "language",
+        "text"
+      ],
+      "properties": {
+        "language": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "spans": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NarrativeSpan"
+          },
+          "description": "Traceable numbers; valid only for the text as generated (dropped once the text is edited)."
+        },
+        "edited": {
+          "type": "boolean",
+          "description": "The user changed the text; it is never replaced without asking."
+        },
+        "apa_strict": {
+          "type": "boolean"
+        },
+        "source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Results the draft was written from."
+        },
+        "tables": {
+          "type": "array",
+          "description": "The tables printed with the draft, in order.",
+          "items": {
+            "type": "object",
+            "required": [
+              "result_id",
+              "table"
+            ],
+            "properties": {
+              "result_id": {
+                "type": "string"
+              },
+              "table": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "profile_key": {
+          "type": "string",
+          "description": "Which team thresholds the text was written with; empty = the built-in ones."
+        }
+      }
+    },
+    "FilePathResult": {
+      "type": "object",
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        }
+      }
+    },
+    "ProjectSaveResult": {
+      "type": "object",
+      "required": [
+        "project_uuid",
+        "revision",
+        "path"
+      ],
+      "properties": {
+        "project_uuid": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        }
+      }
+    },
+    "ProjectManifest": {
+      "type": "object",
+      "required": [
+        "format_version",
+        "project_uuid",
+        "revision",
+        "app_version",
+        "modified"
+      ],
+      "properties": {
+        "format_version": {
+          "type": "integer"
+        },
+        "project_uuid": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "app_version": {
+          "type": "string"
+        },
+        "modified": {
+          "type": "string"
+        },
+        "dataset_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "result_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ProjectModel": {
+      "type": "object",
+      "required": [
+        "constructs",
+        "paths",
+        "layout"
+      ],
+      "properties": {
+        "constructs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConstructSpec"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PathSpec"
+          }
+        },
+        "layout": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Point"
+          }
+        },
+        "covariances": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CovarianceSpec"
+          }
+        },
+        "moderations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ModerationSpec"
+          }
+        },
+        "hypotheses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HypothesisSpec"
+          }
+        },
+        "variants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ModelVariant"
+          },
+          "description": "All model variants, the active one included. Absent when the project has one model."
+        },
+        "active_variant": {
+          "type": "string",
+          "description": "id of the variant the top-level fields hold."
+        },
+        "result_variants": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "result_id -> id of the variant it was calculated from."
+        },
+        "demographics": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Columns chosen for the respondent profile; absent = the text columns."
+        },
+        "column_roles": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/ColumnSetting"
+          },
+          "description": "Confirmed level and role per column; absent = not confirmed."
+        }
+      }
+    },
+    "ProjectOpenResult": {
+      "type": "object",
+      "required": [
+        "manifest",
+        "dataset",
+        "model",
+        "results",
+        "narrative",
+        "path"
+      ],
+      "properties": {
+        "manifest": {
+          "$ref": "#/$defs/ProjectManifest"
+        },
+        "dataset": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/DatasetInfo"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "model": {
+          "$ref": "#/$defs/ProjectModel"
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AnalysisResult"
+          }
+        },
+        "narrative": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/NarrativeResult"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "path": {
+          "type": "string"
+        }
+      }
+    },
+    "DiagnosticsResult": {
+      "type": "object",
+      "required": [
+        "path",
+        "files",
+        "includes_data"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "includes_data": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ModerationMethod": {
+      "enum": [
+        "two_stage",
+        "product_indicator",
+        "orthogonal"
+      ]
+    },
+    "ModerationSpec": {
+      "type": "object",
+      "description": "Moderator on the path path[0] -> path[1] (ADR-020). The result names the term \"<iv> x <moderator>\".",
+      "required": [
+        "id",
+        "moderator",
+        "path"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "moderator": {
+          "type": "string"
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "method": {
+          "$ref": "#/$defs/ModerationMethod"
+        }
+      }
+    },
+    "HypothesisSpec": {
+      "type": "object",
+      "description": "Stated hypothesis (ADR-020). path = [from, to] (direct) or [from, m1, ..., to] (indirect); moderation = a ModerationSpec id.",
+      "required": [
+        "id",
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "direct",
+            "indirect",
+            "moderation"
+          ]
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "moderation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "direction": {
+          "enum": [
+            "positive",
+            "negative",
+            "none"
+          ]
+        }
+      }
+    },
+    "TransformOperation": {
+      "type": "object",
+      "description": "Data transformation (docs/06): reverse = (min + max) - x on columns; compute = mean/sum of columns into a new column name.",
+      "required": [
+        "op"
+      ],
+      "properties": {
+        "op": {
+          "enum": [
+            "reverse",
+            "compute"
+          ]
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "name": {
+          "type": "string"
+        },
+        "fn": {
+          "enum": [
+            "mean",
+            "sum"
+          ]
+        }
+      }
+    },
+    "ModelVariant": {
+      "type": "object",
+      "description": "A named alternative model kept in the same project (e.g. with and without a path). The top-level model fields always hold the active variant.",
+      "required": [
+        "id",
+        "name",
+        "constructs",
+        "paths",
+        "layout"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "constructs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConstructSpec"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PathSpec"
+          }
+        },
+        "layout": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Point"
+          }
+        },
+        "covariances": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CovarianceSpec"
+          }
+        },
+        "moderations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ModerationSpec"
+          }
+        },
+        "hypotheses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HypothesisSpec"
+          }
+        },
+        "narrative": {
+          "$ref": "#/$defs/NarrativeResult",
+          "description": "This variant's Chapter IV draft as last edited; the project-level narrative holds the active variant's."
+        }
+      }
+    },
+    "NarrativeSpan": {
+      "type": "object",
+      "description": "One number in the narrative text and the result table cell it was read from. start/end are UTF-16 offsets (JavaScript string indices) into NarrativeResult.text.",
+      "required": [
+        "start",
+        "end",
+        "result_id",
+        "table",
+        "row",
+        "col"
+      ],
+      "properties": {
+        "start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "result_id": {
+          "type": "string"
+        },
+        "table": {
+          "type": "string"
+        },
+        "row": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "col": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Column index in the table's columns (list) or matrix columns, as interpret findings use."
+        }
+      }
+    },
+    "ResultInputs": {
+      "type": "object",
+      "description": "What the result was computed from; a result is stale once these differ from the open model or data.",
+      "required": [
+        "dataset_id"
+      ],
+      "properties": {
+        "dataset_id": {
+          "type": "string"
+        },
+        "data_file": {
+          "type": "string"
+        },
+        "data_options": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "transforms": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TransformOperation"
+          }
+        },
+        "model": {
+          "$ref": "#/$defs/ModelSpec"
+        },
+        "model2": {
+          "$ref": "#/$defs/ModelSpec"
+        },
+        "pairs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "demographics": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ColumnSetting": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "numeric",
+            "ordinal",
+            "category",
+            "id"
+          ]
+        },
+        "role": {
+          "enum": [
+            "indicator",
+            "demographic",
+            "group",
+            "ignore"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "role"
+      ],
+      "description": "What the user confirmed for a column in the import preview (docs/06)."
+    },
+    "TeamProfile": {
+      "type": "object",
+      "properties": {
+        "format_version": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "thresholds": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "defaults": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "update_dir": {
+          "type": "string"
+        },
+        "job_timeout_minutes": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "format_version",
+        "name",
+        "thresholds",
+        "defaults",
+        "update_dir",
+        "job_timeout_minutes"
+      ]
+    },
+    "ProfileState": {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/TeamProfile"
+        },
+        "standard": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "key": {
+          "type": "string"
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "profile",
+        "standard",
+        "key",
+        "error"
+      ]
+    },
+    "UpdateInfo": {
+      "type": "object",
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "installable": {
+          "type": "boolean"
+        },
+        "current_version": {
+          "type": "string"
+        },
+        "latest_version": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "installer": {
+          "type": "string"
+        },
+        "installer_path": {
+          "type": "string"
+        },
+        "sha256_ok": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "problem": {
+          "enum": [
+            "manifest_missing",
+            "manifest_unreadable"
+          ]
+        }
+      },
+      "required": [
+        "available",
+        "installable",
+        "current_version"
+      ]
+    }
+  }
+}

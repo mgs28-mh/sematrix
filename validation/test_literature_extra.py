@@ -9,9 +9,9 @@ from typing import Any
 import pandas as pd
 import pytest
 
-from semora.analysis import run_cb_invariance, run_pls, run_pls_redundancy
-from semora.jobs.rworker_client import RWorker
-from semora.model.spec import ModelSpec
+from sematrix.analysis import run_cb_invariance, run_pls, run_pls_redundancy
+from sematrix.jobs.rworker_client import RWorker
+from sematrix.model.spec import ModelSpec
 
 pytestmark = pytest.mark.literature
 

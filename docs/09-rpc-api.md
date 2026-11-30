@@ -1,7 +1,7 @@
 # 09 — RPC API (UI ↔ Orkestrator ↔ R worker)
 
 Protokol: **JSON-RPC 2.0**, NDJSON (satu objek JSON per baris) lewat stdin/stdout sidecar Python. Log ditulis ke stderr.
-Skema sumber kebenaran: JSON Schema di `orchestrator/semora/rpc/schemas/`, lalu di-generate ke TypeScript (`app/src/shared/rpc-schema.ts`, di-re-export oleh `rpc-types.ts`).
+Skema sumber kebenaran: JSON Schema di `orchestrator/sematrix/rpc/schemas/`, lalu di-generate ke TypeScript (`app/src/shared/rpc-schema.ts`, di-re-export oleh `rpc-types.ts`).
 
 ## Konvensi
 - Method sinkron cepat (< 200 ms) langsung mengembalikan `result`.
@@ -20,7 +20,7 @@ Sudah ada: `engine.hello`, `engine.shutdown`, `data.import` (CSV/TXT/XLSX/XLS/SA
 `diagnostics.export` (ADR-027), `data.transform`, `pls.plsc`, `pls.plsc_bootstrap`, `pls.mga`, `pls.redundancy`,
 `pls.cvpat`, `cb.run`, `cb.invariance`, `model.to_lavaan`, `model.from_lavaan`, `interpret.recommend`, `app.check_update`,
 `project.autosave`, `project.recovery_list`, `project.recovery_discard` (ADR-040). Daftar lengkap = `schemas/methods.json`. Skema setiap method ada di `schemas/methods.json`; tipe TS di-generate ke
-`app/src/shared/rpc-schema.ts` dengan `python -m semora.rpc.tsgen` (ADR-032). Perbedaan dari tabel di bawah:
+`app/src/shared/rpc-schema.ts` dengan `python -m sematrix.rpc.tsgen` (ADR-032). Perbedaan dari tabel di bawah:
 - `data.import` saat ini sinkron dan mengembalikan `dataset_id`, `rows`, `columns[{name, type, missing}]`, `options`.
 - `job.progress` membawa `{job_id, fraction, eta_seconds}`.
 - `job.failed` membawa `error {code, message, detail}`; job yang dibatalkan berkode `JOB_CANCELLED`.
@@ -123,7 +123,7 @@ UI tidak pernah berbicara langsung dengan R. Orkestrator mengirim satu request p
 ```
 Tidak ada `cores` di request. Jumlah core dan pembagian potongan adalah urusan worker dan tidak memengaruhi angka (ADR-013).
 
-Setiap baris balasan R diawali penanda `@@SEMORA@@ ` (ADR-017). R membalas:
+Setiap baris balasan R diawali penanda `@@SEMATRIX@@ ` (ADR-017). R membalas:
 - `{"id": 17, "type": "progress", "fraction": 0.4}` (bila tersedia);
 - `{"id": 17, "type": "result", "tables": {...}, "large_tables": {"lv_scores": "out_dir/lv_scores.parquet"}, "warnings": [...], "versions": {...}}`;
 - `{"id": 17, "type": "error", "code": "R_PKG_ERROR", "message": "...", "call": "..."}`.

@@ -14,15 +14,15 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from semora.analysis import run_pls, run_pls_bootstrap
-from semora.data.importers import import_data
-from semora.jobs.rworker_client import RWorker
-from semora.model.spec import ModelSpec
-from semora.narrative.generator import generate_narrative
-from semora.paths import rscript_path, rworker_dir
-from semora.project import release_lock, save_project
-from semora.result.provenance import job_inputs, stamp
-from semora.settings import BootstrapSettings
+from sematrix.analysis import run_pls, run_pls_bootstrap
+from sematrix.data.importers import import_data
+from sematrix.jobs.rworker_client import RWorker
+from sematrix.model.spec import ModelSpec
+from sematrix.narrative.generator import generate_narrative
+from sematrix.paths import rscript_path, rworker_dir
+from sematrix.project import release_lock, save_project
+from sematrix.result.provenance import job_inputs, stamp
+from sematrix.settings import BootstrapSettings
 
 REPO = Path(__file__).resolve().parents[1]
 DATA = REPO / "validation" / "datasets" / "corp_rep.csv"

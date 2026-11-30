@@ -8,18 +8,18 @@ import electron from "electron";
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repo = path.resolve(appDir, "..");
-const outDir = process.env.SEMORA_SMOKE_OUT ?? path.join(repo, ".cache", "smoke");
+const outDir = process.env.SEMATRIX_SMOKE_OUT ?? path.join(repo, ".cache", "smoke");
 mkdirSync(outDir, { recursive: true });
 const report = path.join(outDir, "report.json");
 rmSync(report, { force: true });
 
 const env = {
   ...process.env,
-  SEMORA_SMOKE: "1",
-  SEMORA_SMOKE_OUT: outDir,
-  SEMORA_SMOKE_DATA: path.join(repo, "validation", "datasets", "corp_rep.csv"),
+  SEMATRIX_SMOKE: "1",
+  SEMATRIX_SMOKE_OUT: outDir,
+  SEMATRIX_SMOKE_DATA: path.join(repo, "validation", "datasets", "corp_rep.csv"),
   // Built by scripts/make-example.py; skipped when absent.
-  SEMORA_SMOKE_EXAMPLE: path.join(repo, "examples", "corporate-reputation.semproj"),
+  SEMATRIX_SMOKE_EXAMPLE: path.join(repo, "examples", "corporate-reputation.semproj"),
 };
 // Terminals inside VS Code set this, which makes Electron behave like plain Node.
 delete env.ELECTRON_RUN_AS_NODE;

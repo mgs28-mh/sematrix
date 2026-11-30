@@ -2,8 +2,8 @@
 
 ## Isi installer (Windows)
 ```
-SEMora/
-  SEMora.exe                 # Electron
+SEMatrix/
+  SEMatrix.exe                 # Electron
   resources/
     app.asar                 # UI
     orchestrator/            # PyInstaller one-folder (Python + dependensi)
@@ -27,7 +27,7 @@ SEMora/
 ## Distribusi & update (ADR-026)
 **Keputusan v1:** installer berversi di folder bersama tim, plus `latest.json` di folder yang sama:
 ```json
-{"version": "1.0.0", "file": "SEMora-Setup-1.0.0.exe", "sha256": "…", "notes": "…"}
+{"version": "1.0.0", "file": "SEMatrix-Setup-1.0.0.exe", "sha256": "…", "notes": "…"}
 ```
 Path folder diatur di team-profile. Saat start, app membaca `latest.json` (tanpa internet) dan menampilkan "Versi baru tersedia"
 bersama tombol yang membuka installer setelah SHA-256 dicek. Tanpa `electron-updater` di v1.
@@ -48,9 +48,9 @@ Setiap Result mencatat versi app, versi R, dan versi paket.
 | Aspek | Keputusan |
 |---|---|
 | Target OS | Windows 10 22H2 & Windows 11, x64. Diuji di VM Windows bersih (tanpa R/Python). |
-| Lokasi instalasi | `%LOCALAPPDATA%\Programs\SEMora` (per-user, tanpa admin) |
-| Data app | `%APPDATA%\SEMora` (setting, team-profile, `logs\` dengan rotasi 5 × 10 MB); `%LOCALAPPDATA%\SEMora\tmp` (file job, dibersihkan saat start); `%LOCALAPPDATA%\SEMora\work` (direktori kerja proyek, ADR-025) |
-| Asosiasi file | `.semproj` dan `.semmodel` dibuka dengan SEMora (didaftarkan oleh NSIS) |
+| Lokasi instalasi | `%LOCALAPPDATA%\Programs\SEMatrix` (per-user, tanpa admin) |
+| Data app | `%APPDATA%\SEMatrix` (setting, team-profile, `logs\` dengan rotasi 5 × 10 MB); `%LOCALAPPDATA%\SEMatrix\tmp` (file job, dibersihkan saat start); `%LOCALAPPDATA%\SEMatrix\work` (direktori kerja proyek, ADR-025) |
+| Asosiasi file | `.semproj` dan `.semmodel` dibuka dengan SEMatrix (didaftarkan oleh NSIS) |
 | Path non-ASCII / spasi | R 4.2+ memakai UTF-8 di Windows. Tetap diuji dengan nama user seperti `C:\Users\Budi Santoso\` dan karakter non-ASCII. Path dioper ke R lewat JSON (bukan argumen command line). |
 | Long path | Folder job dibuat pendek (`tmp\<job-id-8-char>\`) agar aman dari batas 260 karakter |
 | Paralelisme R | PSOCK cluster (tanpa fork), dibuat oleh seminr pada setiap panggilan `bootstrap_model` (± 3–5 detik). Karena itu bootstrap dibatasi paling banyak 5 potongan. Jumlah core tidak memengaruhi angka (ADR-013) |

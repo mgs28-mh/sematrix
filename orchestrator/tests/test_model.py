@@ -7,14 +7,14 @@ from typing import Any
 
 import pytest
 
-from semora.adapters.pls_seminr import estimate_request
-from semora.errors import ModelError, ResultError, SemoraError
-from semora.model.ids import IdMap
-from semora.model.spec import ModelSpec
-from semora.model.validate import validate_pls
-from semora.result.catalog import load_catalog
-from semora.result.normalize import normalize_table
-from semora.settings import PlsSettings
+from sematrix.adapters.pls_seminr import estimate_request
+from sematrix.errors import ModelError, ResultError, SematrixError
+from sematrix.model.ids import IdMap
+from sematrix.model.spec import ModelSpec
+from sematrix.model.validate import validate_pls
+from sematrix.result.catalog import load_catalog
+from sematrix.result.normalize import normalize_table
+from sematrix.settings import PlsSettings
 
 
 def model(
@@ -161,9 +161,9 @@ def test_safe_ids_hide_original_names() -> None:
 
 
 def test_settings_reject_unknown_values() -> None:
-    with pytest.raises(SemoraError):
+    with pytest.raises(SematrixError):
         PlsSettings(weighting="centroid")  # type: ignore[arg-type]
-    with pytest.raises(SemoraError):
+    with pytest.raises(SematrixError):
         PlsSettings(stop=0)
 
 
@@ -240,7 +240,7 @@ def test_moderation_ids_and_paths() -> None:
 
 def test_mediation_classification() -> None:
     """Zhao et al. (2010); Hair et al. (2022, ch. 7)."""
-    from semora.result.mediation import classify
+    from sematrix.result.mediation import classify
 
     assert classify(0.01, 0.01, 0.2, 0.05) == "complementary"
     assert classify(0.01, 0.01, -0.2, 0.05) == "competitive"

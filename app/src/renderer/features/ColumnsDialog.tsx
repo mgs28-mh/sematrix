@@ -24,7 +24,7 @@ function Review({ dataset, onClose }: { dataset: DatasetInfo; onClose: () => voi
 
   useEffect(() => {
     let cancelled = false;
-    void window.semora
+    void window.sematrix
       .call<DataPreviewResult>("data.preview", { dataset_id: dataset.dataset_id, limit: SAMPLE_ROWS })
       .then((reply) => {
         if (!cancelled) setRows(reply.ok ? reply.result.rows : []);

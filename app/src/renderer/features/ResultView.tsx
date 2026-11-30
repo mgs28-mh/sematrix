@@ -168,7 +168,7 @@ function RunFacts({ result }: { result: AnalysisResult }) {
       <section className="rail-block">
         <h2>{t("results.versions")}</h2>
         <dl className="facts">
-          <dt>SEMora</dt>
+          <dt>SEMatrix</dt>
           <dd>{result.app_version}</dd>
           <dt>R</dt>
           <dd>{result.r_version}</dd>
@@ -251,7 +251,7 @@ function matrixShade(
   return { style: { backgroundColor: `color-mix(in srgb, var(--graphite) ${percent}%, transparent)` } };
 }
 
-const INFO_KEY = "semora.results.info";
+const INFO_KEY = "sematrix.results.info";
 
 /** The run facts rail starts closed on narrow windows, so the table keeps its columns. */
 function initialInfoOpen(): boolean {
@@ -332,8 +332,8 @@ export function ResultView() {
   const [heatmap, setHeatmap] = useState(true);
   const page = useStore((s) => s.resultsPage);
   const setPage = useStore((s) => s.setResultsPage);
-  const [leftWidth, setLeftWidth] = usePersistedSize("semora-results-left-w", 244, 180, 380);
-  const [rightWidth, setRightWidth] = usePersistedSize("semora-results-right-w", 276, 220, 420);
+  const [leftWidth, setLeftWidth] = usePersistedSize("sematrix-results-left-w", 244, 180, 380);
+  const [rightWidth, setRightWidth] = usePersistedSize("sematrix-results-right-w", 276, 220, 420);
 
   useEffect(() => {
     if (result && !interpretations[result.result_id]) {
@@ -411,7 +411,7 @@ export function ResultView() {
       { type: "separator" },
       { id: "copy-table", label: t("context.copy_table") },
     ];
-    const picked = await window.semora.showContextMenu(items);
+    const picked = await window.sematrix.showContextMenu(items);
     if (picked === "copy-cell") {
       await navigator.clipboard.writeText(cellText);
     } else if (picked === "copy-row") {
@@ -546,8 +546,8 @@ export function ResultView() {
                 </h1>
                 <p className="quiet">
                   {KIND_NAME[result.kind]}, {t("results.source")}{" "}
-                  {table.meta.source === "semora"
-                    ? t("results.source_semora", { engine: engineOf(result.kind) })
+                  {table.meta.source === "sematrix"
+                    ? t("results.source_sematrix", { engine: engineOf(result.kind) })
                     : table.meta.source}
                 </p>
               </div>

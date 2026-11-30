@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import pytest
 
-from semora.errors import ModelError
-from semora.model.spec import ModelSpec
-from semora.model.validate import validate_plsc
-from semora.result.hypotheses import hypothesis_table
-from semora.result.mediation import mediation_table
+from sematrix.errors import ModelError
+from sematrix.model.spec import ModelSpec
+from sematrix.model.validate import validate_plsc
+from sematrix.result.hypotheses import hypothesis_table
+from sematrix.result.mediation import mediation_table
 
 
 def test_validate_plsc_rejects_moderation_and_hoc() -> None:

@@ -35,5 +35,5 @@ test_that("constant column and n < 8 give no Cramer-von Mises p; one column skip
 })
 
 test_that("no columns is a stable error", {
-  expect_semora_error(describe_df(data.frame()), "DATA_NO_COLUMNS")
+  expect_sematrix_error(describe_df(data.frame()), "DATA_NO_COLUMNS")
 })

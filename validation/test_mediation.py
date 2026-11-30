@@ -14,10 +14,10 @@ from typing import Any
 import pandas as pd
 import pytest
 
-from semora.analysis import run_pls, run_pls_bootstrap
-from semora.jobs.rworker_client import RWorker
-from semora.model.spec import ModelSpec
-from semora.settings import BootstrapSettings
+from sematrix.analysis import run_pls, run_pls_bootstrap
+from sematrix.jobs.rworker_client import RWorker
+from sematrix.model.spec import ModelSpec
+from sematrix.settings import BootstrapSettings
 
 pytestmark = pytest.mark.literature
 

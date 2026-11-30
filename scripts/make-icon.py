@@ -1,4 +1,4 @@
-"""Draw the SEMora app icon (no dependencies): app/build-resources/icon.ico + icon.png.
+"""Draw the SEMatrix app icon (no dependencies): app/build-resources/icon.ico + icon.png.
 
 The mark is a small path model: two latent constructs (ovals, as SEM diagrams draw them) with
 arrows into a third, in white on the brand teal (#0e6b5f, styles.css --teal), on a rounded

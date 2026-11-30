@@ -28,7 +28,7 @@ export function GroupPicker({ value, onChange }: { value: Groups; onChange: (nex
   useEffect(() => {
     if (!id || !value.variable) return;
     let cancelled = false;
-    void window.semora
+    void window.sematrix
       .call<Levels>("data.levels", { dataset_id: id, column: value.variable })
       .then((reply) => {
         if (!cancelled) setFound({ key: `${id}:${value.variable}`, data: reply.ok ? reply.result : null });

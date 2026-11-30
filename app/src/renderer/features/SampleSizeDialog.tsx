@@ -56,7 +56,7 @@ export function SampleSizeDialog({ open, onClose }: { open: boolean; onClose: ()
   useEffect(() => {
     if (!open || !ready || !valid) return;
     let cancelled = false;
-    void window.semora.call<MinN>("sample.min_n", { min_path: path }).then((reply) => {
+    void window.sematrix.call<MinN>("sample.min_n", { min_path: path }).then((reply) => {
       if (!cancelled && reply.ok) setAnswer({ path, min: reply.result });
     });
     return () => {
@@ -67,7 +67,7 @@ export function SampleSizeDialog({ open, onClose }: { open: boolean; onClose: ()
   useEffect(() => {
     if (!open || !ready || !dfValid || !rmseaValid) return;
     let cancelled = false;
-    void window.semora
+    void window.sematrix
       .call<CbPower>("sample.cb_power", {
         df: dfVal,
         rmsea0,

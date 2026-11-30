@@ -1,4 +1,4 @@
-# CLAUDE.md — SEMora (nama kerja)
+# CLAUDE.md — SEMatrix (dulu SEMora, ADR-060)
 
 Aplikasi **desktop internal tim, khusus Windows 10/11 x64** (ADR-011; macOS/Linux di luar cakupan) untuk analisis **PLS-SEM** dan **CB-SEM**. Targetnya setara
 SmartPLS 4 dan LISREL/AMOS (belum tercapai, lihat docs/20), ditambah interpretasi otomatis berbahasa Indonesia, narasi Bab IV, dan tabel APA.
@@ -46,11 +46,11 @@ SmartPLS 4 dan LISREL/AMOS (belum tercapai, lihat docs/20), ditambah interpretas
 6. **Satu matriks data, satu sumber per tabel** (ADR-015). Missing ditangani sekali di `prepare_data()`. seminr adalah sumber
    utama, cSEM hanya untuk tabel yang tidak ada di seminr, dan selisih keduanya memunculkan `ENGINE_MISMATCH`.
 7. **R tidak pernah melihat nama kolom asli** (ADR-016). Kirim id aman `i0001`/`c001`, lalu petakan balik saat normalisasi.
-8. **Stdout hanya untuk protokol** (ADR-017). Baris R diberi penanda `@@SEMORA@@`, dan stdout Python diarahkan ke stderr.
+8. **Stdout hanya untuk protokol** (ADR-017). Baris R diberi penanda `@@SEMATRIX@@`, dan stdout Python diarahkan ke stderr.
 9. **Offline-first.** Data tidak pernah keluar dari komputer user.
 10. **UI tidak menghitung statistik.**
 11. **Windows-aware.** Path harus aman untuk spasi dan karakter non-ASCII (nama user Windows), file sementara disimpan di
-   `%LOCALAPPDATA%\SEMora\tmp`, dan proses R dihentikan beserta child-nya (`taskkill /T`). Script build memakai PowerShell.
+   `%LOCALAPPDATA%\SEMatrix\tmp`, dan proses R dihentikan beserta child-nya (`taskkill /T`). Script build memakai PowerShell.
 
 ## Stack
 | Lapisan | Teknologi |
@@ -64,7 +64,7 @@ SmartPLS 4 dan LISREL/AMOS (belum tercapai, lihat docs/20), ditambah interpretas
 ## Struktur repo (target)
 ```
 app/          Electron main + React renderer
-orchestrator/ Python package `semora` (rpc, jobs, adapters, interpret, narrative, export)
+orchestrator/ Python package `sematrix` (rpc, jobs, adapters, interpret, narrative, export)
 rworker/      R: worker loop + modul analisis per paket, renv.lock
 validation/   dataset referensi, expected (buku Hair, paket R), tes adapter & regresi
 docs/         spesifikasi & keputusan desain
@@ -78,12 +78,12 @@ Detail: [docs/03-repo-structure.md](docs/03-repo-structure.md).
 - **R:** gaya tidyverse, `lintr`, `testthat`. Setiap fungsi analisis menerima `list(data_path, model, settings)` dan
   mengembalikan list bernama yang di-serialize oleh `jsonlite` (tanpa auto-unbox ambigu; skema tetap).
 - **TypeScript:** strict, oxlint + Prettier (ADR-031: typescript-eslint belum mendukung TypeScript 7). Tipe RPC di-generate dari
-  JSON Schema di `orchestrator/semora/rpc/schemas/` (`python -m semora.rpc.tsgen`). Jangan sunting `rpc-schema.ts`.
+  JSON Schema di `orchestrator/sematrix/rpc/schemas/` (`python -m sematrix.rpc.tsgen`). Jangan sunting `rpc-schema.ts`.
 - **Aturan interpretasi, narasi, dan export** hanya boleh membaca tabel yang ada di katalog. `tests/test_reporting.py` memeriksanya,
   karena aturan yang menyebut tabel tak dikenal dilewati tanpa pesan.
 - **Nama tabel hasil** mengikuti istilah literatur: `outer_loadings`, `rho_a`, `rho_c`, `ave`, `htmt`, `f_squared`, `srmr`.
-  Setiap tabel wajib terdaftar di katalog `orchestrator/semora/result/catalog/` ([docs/16-result-tables.md](docs/16-result-tables.md)).
-- **Format angka** hanya di `semora/export/format.py` (narasi, export) dan `app/src/renderer/lib/format.ts` (layar) (ADR-021).
+  Setiap tabel wajib terdaftar di katalog `orchestrator/sematrix/result/catalog/` ([docs/16-result-tables.md](docs/16-result-tables.md)).
+- **Format angka** hanya di `sematrix/export/format.py` (narasi, export) dan `app/src/renderer/lib/format.ts` (layar) (ADR-021).
   Jangan memformat angka di template atau komponen UI secara ad hoc.
 
 ## Perintah (akan diisi saat scaffolding)
@@ -99,7 +99,7 @@ python -m venv .venv; .venv\Scripts\python -m pip install --no-cache-dir -e "orc
 # tes literatur & protokol (menyalakan R worker; butuh r\ dan rworker\renv\library)
 .venv\Scripts\python -m pytest validation
 # lint & tipe (dari folder orchestrator)
-cd orchestrator; ..\.venv\Scripts\python -m ruff check semora tests ..\validation; ..\.venv\Scripts\python -m mypy semora
+cd orchestrator; ..\.venv\Scripts\python -m ruff check sematrix tests ..\validation; ..\.venv\Scripts\python -m mypy sematrix
 # app (dot-source dev-env dulu agar cache tidak ke drive C)
 . .\scripts\dev-env.ps1; cd app
 npm install            # sekali
@@ -108,17 +108,17 @@ npm run check          # typecheck + oxlint + prettier --check + vitest (npm run
 npm run smoke          # build, lalu uji end-to-end Electron -> Python -> R; laporan + screenshot di .cache\smoke
 # tes R (dari folder rworker)
 cd rworker; ..\r\R-4.4.3\bin\x64\Rscript.exe tests\testthat.R
-# setelah mengubah orchestrator/semora/rpc/schemas/*.json
-.venv\Scripts\python -m semora.rpc.tsgen
+# setelah mengubah orchestrator/sematrix/rpc/schemas/*.json
+.venv\Scripts\python -m sematrix.rpc.tsgen
 # setelah dependensi Python/npm/R berubah (daftar lisensi di About)
 .venv\Scripts\python scripts\generate-licenses.py
-# installer: build\installer\SEMora-Setup-<versi>.exe + latest.json (R portable, engine PyInstaller, NSIS, cek pasca-build)
+# installer: build\installer\SEMatrix-Setup-<versi>.exe + latest.json (R portable, engine PyInstaller, NSIS, cek pasca-build)
 .\scripts\build-installer.ps1 -RSource Local      # Local = salin r\R-4.4.3; Download = installer CRAN + cek SHA-256
 # uji installer di Windows Sandbox (sekali, sebagai admin, lalu restart:
 #   Enable-WindowsOptionalFeature -Online -FeatureName Containers-DisposableClientVM -All)
 .\scripts\test-sandbox.ps1                        # laporan di .cache\sandbox-out; -KeepOpen untuk checklist manual (docs/11)
 ```
-Log dev ada di `.cache\logs` (`app.log`, `engine.log`). Aplikasi terpasang menulis log ke `%APPDATA%\SEMora\logs`.
+Log dev ada di `.cache\logs` (`app.log`, `engine.log`). Aplikasi terpasang menulis log ke `%APPDATA%\SEMatrix\logs`.
 
 ## Indeks dokumen
 - [docs/20-status-dan-workflow.md](docs/20-status-dan-workflow.md): **mulai di sini bila melanjutkan pekerjaan** (status, urutan kerja, masalah yang diketahui)

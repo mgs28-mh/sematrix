@@ -1,15 +1,15 @@
-# 18 — Panduan Singkat SEMora (untuk anggota tim)
+# 18 — Panduan Singkat SEMatrix (untuk anggota tim)
 
-Panduan ini untuk anggota tim yang memakai SEMora dalam penelitian. Panduan ini tidak membahas cara kerja kode.
+Panduan ini untuk anggota tim yang memakai SEMatrix dalam penelitian. Panduan ini tidak membahas cara kerja kode.
 Bila ada istilah yang asing, lihat **Glosarium** di akhir dokumen.
 
 ## 1. Memasang dan memperbarui
-1. Jalankan `SEMora-Setup-<versi>.exe` dari folder bersama tim. Pemasangan per pengguna, tanpa hak admin, dan tidak perlu
+1. Jalankan `SEMatrix-Setup-<versi>.exe` dari folder bersama tim. Pemasangan per pengguna, tanpa hak admin, dan tidak perlu
    memasang R atau Python sendiri karena keduanya sudah dibundel.
 2. Windows mungkin menampilkan peringatan **SmartScreen** ("Windows protected your PC"), karena installer belum ditandatangani
    secara digital. Pilih **More info → Run anyway**. Installer resmi hanya diambil dari folder bersama tim.
 3. Isi **Folder pembaruan** di **File > Profil tim** dengan folder rilis tim. Bila ada versi baru, muncul pemberitahuan
-   dengan tombol **Buka installer**. SEMora mencocokkan SHA-256 dan menanyakan pekerjaan yang belum disimpan sebelum
+   dengan tombol **Buka installer**. SEMatrix mencocokkan SHA-256 dan menanyakan pekerjaan yang belum disimpan sebelum
    membukanya. Pasang versi baru di atas versi lama; proyek Anda tidak terhapus.
 4. File `.semproj` bisa dibuka langsung dengan klik ganda di Explorer.
 
@@ -59,10 +59,10 @@ Tombol **Hitung** (kanan atas) membuka dialog. Pilih analisis di kiri, atur sett
 Analisis yang belum bisa dijalankan diberi keterangan sebabnya.
 
 Bila model atau data berubah, hasil lama ditandai **usang**: angkanya hilang dari kanvas dan tidak dipakai Bab IV.
-Hitung ulang. Proyek dari SEMora 0.1.0 juga perlu dihitung ulang satu kali.
+Hitung ulang. Proyek dari SEMatrix 0.1.0 juga perlu dihitung ulang satu kali.
 
 **Hasil dari build 0.2.0 sebelum perbaikan ADR-055 yang jangan dipakai:** Redundancy analysis (semua), CB Invariance,
-CB Compare, serta CB-SEM dengan MLR, moderasi, atau konstruk orde dua. SEMora menandainya usang. Periksa juga laporan
+CB Compare, serta CB-SEM dengan MLR, moderasi, atau konstruk orde dua. SEMatrix menandainya usang. Periksa juga laporan
 yang sudah telanjur ditulis dari hasil itu.
 
 | Pilihan | Untuk apa | Catatan |
@@ -128,7 +128,7 @@ mana pun (teruji identik lintas 1–3 core).
 - **CB Compare (LRT)** hanya menerima dua varian dengan indikator sama dan salah satunya bersarang di yang lain.
 - **Invarians parsial:** di dialog CB Invariance, centang loading atau intersep yang dibebaskan.
 - GFI dan AGFI memakai rumus AMOS, dan kosong bila FIML atau WLSMV dipakai.
-- **Hasil CB-SEM dari SEMora 0.1.0 jangan dipakai**: CR, AVE, GFI, HTMT, SE MLR/WLSMV, dan invariance bisa salah.
+- **Hasil CB-SEM dari SEMatrix 0.1.0 jangan dipakai**: CR, AVE, GFI, HTMT, SE MLR/WLSMV, dan invariance bisa salah.
   Hitung ulang di versi ini.
 - **CB Invariance** menguji invarians Configural → Metric → Scalar antar kelompok. Lihat ΔCFI (≤ 0,01 berarti invarian)
   dan uji Δχ².
@@ -140,27 +140,27 @@ mana pun (teruji identik lintas 1–3 core).
 - **Help > Ikuti tur** mengulang tur singkat. **Help > Glosarium** mencari istilah.
 
 ## 4. Menyimpan, autosave, dan bekerja bersama
-- **File > Proyek baru (Ctrl+N)** menutup proyek yang terbuka dan mulai dari kosong. Bila ada pekerjaan terbuka, SEMora
+- **File > Proyek baru (Ctrl+N)** menutup proyek yang terbuka dan mulai dari kosong. Bila ada pekerjaan terbuka, SEMatrix
   bertanya dulu: **Simpan dulu**, **Jangan simpan**, atau **Batal**. Pertanyaan yang sama muncul saat menutup aplikasi
   dan saat membuka proyek lain. Status **Belum disimpan** tampil di bilah bawah.
 - **Simpan proyek (Ctrl+S)** menyimpan data, semua varian model, hasil, dan narasi ke satu file `.semproj`.
 - **Ganti data** dengan file lain melepas hasil lama, dan Simpan meminta nama file baru agar proyek lama tidak tertimpa.
 - **Autosave** berjalan setiap 2 menit bila ada perubahan, juga sebelum dan sesudah setiap perhitungan. Simpanan ini disimpan terpisah, bukan di file proyek Anda. Bila
-  SEMora tertutup tidak normal (listrik mati, crash), saat dibuka lagi muncul dialog **Pulihkan pekerjaan yang belum
+  SEMatrix tertutup tidak normal (listrik mati, crash), saat dibuka lagi muncul dialog **Pulihkan pekerjaan yang belum
   tersimpan?**:
   - **Pulihkan** membuka simpanan itu. Setelah itu tekan **Simpan** untuk menulisnya ke file asli.
   - **Buang** menghapus simpanan.
-  - **Nanti** menunda pertanyaan sampai SEMora dibuka berikutnya.
+  - **Nanti** menunda pertanyaan sampai SEMatrix dibuka berikutnya.
 - **Folder bersama:** simpan proyek di NAS/SMB tim. Bila orang lain sedang membuka proyek yang sama, muncul pemberitahuan file
-  kunci. Bila file di disk berubah sejak Anda membukanya, SEMora menawarkan **Simpan sebagai salinan** atau **Timpa**.
+  kunci. Bila file di disk berubah sejak Anda membukanya, SEMatrix menawarkan **Simpan sebagai salinan** atau **Timpa**.
   Folder sinkronisasi cloud (Google Drive, OneDrive, Dropbox) tidak dianjurkan.
 
 ## 5. Bila ada masalah
 - **Mesin analisis berhenti:** klik **Nyalakan ulang mesin** di banner merah. Data dan hasil yang terbuka dipulihkan.
 - **Ukuran sampel:** menu **Help > Kalkulator ukuran sampel**.
 - Menu **Help > Paket diagnostik** membuat **paket diagnostik** ZIP berisi log dan informasi versi. Data
-  responden **tidak** ikut, kecuali Anda mencentangnya. Kirim ZIP itu ke pengelola SEMora di tim.
-- Log ada di `%APPDATA%\SEMora\logs`.
+  responden **tidak** ikut, kecuali Anda mencentangnya. Kirim ZIP itu ke pengelola SEMatrix di tim.
+- Log ada di `%APPDATA%\SEMatrix\logs`.
 - Bila angka berbeda dari SmartPLS untuk data yang sama, cek dulu: (1) setting (weighting, jumlah subsample, seed, satu
   atau dua sisi), (2) penanganan missing, (3) jenis pengukuran setiap konstruk. Bila tetap berbeda, laporkan beserta paket
   diagnostik.

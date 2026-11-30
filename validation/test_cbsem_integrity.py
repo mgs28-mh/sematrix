@@ -12,11 +12,11 @@ from typing import Any
 import pandas as pd
 import pytest
 
-from semora.analysis import run_cb_compare, run_cb_invariance, run_cb_sem
-from semora.errors import SemoraError
-from semora.jobs.rworker_client import RWorker
-from semora.model.spec import ModelSpec
-from semora.settings import CbSettings
+from sematrix.analysis import run_cb_compare, run_cb_invariance, run_cb_sem
+from sematrix.errors import SematrixError
+from sematrix.jobs.rworker_client import RWorker
+from sematrix.model.spec import ModelSpec
+from sematrix.settings import CbSettings
 
 HERE = Path(__file__).parent
 
@@ -171,7 +171,7 @@ def test_two_mediators_in_a_chain(worker: RWorker, complete: pd.DataFrame) -> No
 def test_what_cb_cannot_fit_is_refused(
     worker: RWorker, complete: pd.DataFrame, change: dict[str, Any], code: str
 ) -> None:
-    with pytest.raises(SemoraError) as caught:
+    with pytest.raises(SematrixError) as caught:
         run_cb_sem(worker, complete, _spec(**change))
     assert caught.value.code == code
 
@@ -194,7 +194,7 @@ def test_bollen_stine_reports_its_own_p(worker: RWorker, complete: pd.DataFrame)
 
 
 def test_bollen_stine_refuses_missing_data_clearly(worker: RWorker, corp_rep: pd.DataFrame) -> None:
-    with pytest.raises(SemoraError) as caught:
+    with pytest.raises(SematrixError) as caught:
         run_cb_sem(worker, corp_rep, _spec(), CbSettings(bollen_stine=True, bootstrap=50))
     assert caught.value.code == "CB_BOLLEN_MISSING"
 
@@ -400,7 +400,7 @@ def test_cb_moderation_indprod(worker: RWorker, complete: pd.DataFrame) -> None:
 
 def test_parse_lavaan_via_r(worker: RWorker) -> None:
     """Parse constructs, paths, covariances, and second-order via lavParseModelString (W4.7)."""
-    from semora.model.syntax import parse_lavaan_via_r
+    from sematrix.model.syntax import parse_lavaan_via_r
 
     spec = parse_lavaan_via_r(
         worker,

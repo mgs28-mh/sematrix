@@ -5,32 +5,40 @@ import { BrowserWindow, Menu, app, dialog, ipcMain, nativeTheme, screen, session
 import { engineLaunch } from "./engine";
 import { RotatingLog } from "./log";
 import { CloseGuard } from "./closeGuard";
+import { LEGACY_NAME, migrateLegacyData } from "./legacyData";
 import { Sidecar } from "./sidecar";
 import { MIN_HEIGHT, MIN_WIDTH, readWindowState, writeWindowState } from "./windowState";
 import type { ContextMenuItem, DocumentState, MenuCommand, MenuState } from "../shared/rpc-types";
 
-const devUrl = process.env.SEMORA_DEV_URL;
-const smoke = process.env.SEMORA_SMOKE === "1";
+const devUrl = process.env.SEMATRIX_DEV_URL;
+const smoke = process.env.SEMATRIX_SMOKE === "1";
 const repoRoot = path.resolve(app.getAppPath(), "..");
 const devCache = path.join(repoRoot, ".cache");
 
 // In development keep Chromium's profile and the engine's job files inside the repo (.cache is
-// git-ignored), so nothing accumulates on drive C. The installed app uses %APPDATA%\SEMora and
-// %LOCALAPPDATA%\SEMora\tmp (docs/13).
+// git-ignored), so nothing accumulates on drive C. The installed app uses %APPDATA%\SEMatrix and
+// %LOCALAPPDATA%\SEMatrix\tmp (docs/13).
 if (!app.isPackaged) {
   // The smoke test switches theme and writes storage: it gets its own profile.
   app.setPath("userData", path.join(devCache, smoke ? "userdata-smoke" : "userdata"));
 }
-// ADR-027: %APPDATA%\SEMora\logs when installed, <repo>\.cache\logs in development.
+// ADR-027: %APPDATA%\SEMatrix\logs when installed, <repo>\.cache\logs in development.
 const logDir = app.isPackaged
-  ? path.join(app.getPath("appData"), "SEMora", "logs")
+  ? path.join(app.getPath("appData"), "SEMatrix", "logs")
   : path.join(devCache, "logs");
 const mainLog = new RotatingLog(logDir);
+if (app.isPackaged) {
+  // ADR-060: before the engine starts, because it reads the team profile.
+  const localAppData = process.env.LOCALAPPDATA ?? path.join(app.getPath("home"), "AppData", "Local");
+  for (const copied of migrateLegacyData(app.getPath("appData"), localAppData)) {
+    mainLog.write("info", `copied from ${LEGACY_NAME}: ${copied}`);
+  }
+}
 const sidecar = new Sidecar(
   engineLaunch({ packaged: app.isPackaged, smoke, repoRoot, resourcesPath: process.resourcesPath, logDir }),
   (level, message) => mainLog.write(level, message),
 );
-mainLog.write("info", `SEMora ${app.getVersion()} starting (packaged: ${app.isPackaged})`);
+mainLog.write("info", `SEMatrix ${app.getVersion()} starting (packaged: ${app.isPackaged})`);
 process.on("uncaughtException", (error) =>
   mainLog.write("error", `uncaught: ${error.stack ?? error.message}`),
 );
@@ -60,7 +68,7 @@ function createWindow(): BrowserWindow {
     height: saved.height,
     minWidth: MIN_WIDTH,
     minHeight: MIN_HEIGHT,
-    title: "SEMora",
+    title: "SEMatrix",
     backgroundColor: isDark ? BENCH.dark : BENCH.light,
     webPreferences: {
       preload: path.join(__dirname, "..", "preload", "index.js"),
@@ -141,7 +149,7 @@ function registerIpc(): void {
     closeGuard.update(state);
     if (!window) return;
     const name = typeof state.name === "string" ? state.name : "";
-    window.setTitle([state.dirty ? "*" : "", name, name ? " - " : "", "SEMora"].join(""));
+    window.setTitle([state.dirty ? "*" : "", name, name ? " - " : "", "SEMatrix"].join(""));
   });
   ipcMain.on("app:confirm-close", () => {
     closeGuard.allow();
@@ -173,7 +181,7 @@ function registerIpc(): void {
     if (!window) return null;
     const picked = await dialog.showOpenDialog(window, {
       properties: ["openFile"],
-      filters: [{ name: "SEMora Project", extensions: ["semproj"] }],
+      filters: [{ name: "SEMatrix Project", extensions: ["semproj"] }],
     });
     return picked.canceled ? null : (picked.filePaths[0] ?? null);
   });
@@ -182,12 +190,12 @@ function registerIpc(): void {
     defaultName: string,
     filters: { name: string; extensions: string[] }[],
   ): Promise<string | null> {
-    if (smoke) return path.join(process.env.SEMORA_SMOKE_OUT ?? app.getPath("temp"), defaultName);
+    if (smoke) return path.join(process.env.SEMATRIX_SMOKE_OUT ?? app.getPath("temp"), defaultName);
     if (!window) return null;
     const picked = await dialog.showSaveDialog(window, { defaultPath: defaultName, filters });
     return picked.canceled ? null : (picked.filePath ?? null);
   }
-  const profileFilter = [{ name: "SEMora Team Profile", extensions: ["zip"] }];
+  const profileFilter = [{ name: "SEMatrix Team Profile", extensions: ["zip"] }];
   ipcMain.handle("dialog:open-profile", async () => {
     if (!window) return null;
     const picked = await dialog.showOpenDialog(window, { properties: ["openFile"], filters: profileFilter });
@@ -210,10 +218,10 @@ function registerIpc(): void {
     return { code: "UPDATE_START_FAILED", message: failure };
   });
   ipcMain.handle("dialog:save-project", (_event, defaultName?: string) =>
-    pickSavePath(defaultName || "project.semproj", [{ name: "SEMora Project", extensions: ["semproj"] }]),
+    pickSavePath(defaultName || "project.semproj", [{ name: "SEMatrix Project", extensions: ["semproj"] }]),
   );
   ipcMain.handle("dialog:save-docx", (_event, defaultName?: string) =>
-    pickSavePath(defaultName || "bab4-semora.docx", [{ name: "Word Document", extensions: ["docx"] }]),
+    pickSavePath(defaultName || "bab4-sematrix.docx", [{ name: "Word Document", extensions: ["docx"] }]),
   );
   ipcMain.handle("app:example-path", () => {
     const file = path.join(
@@ -245,13 +253,13 @@ function registerIpc(): void {
     if (!window) return null;
     const stamp = new Date().toISOString().slice(0, 10);
     const picked = await dialog.showSaveDialog(window, {
-      defaultPath: `semora-diagnostik-${stamp}.zip`,
+      defaultPath: `sematrix-diagnostik-${stamp}.zip`,
       filters: [{ name: "ZIP", extensions: ["zip"] }],
     });
     return picked.canceled ? null : (picked.filePath ?? null);
   });
   ipcMain.handle("dialog:save-xlsx", (_event, defaultName?: string) =>
-    pickSavePath(defaultName || "hasil-semora.xlsx", [{ name: "Excel Workbook", extensions: ["xlsx"] }]),
+    pickSavePath(defaultName || "hasil-sematrix.xlsx", [{ name: "Excel Workbook", extensions: ["xlsx"] }]),
   );
   ipcMain.handle(
     "dialog:save-export",
@@ -318,7 +326,7 @@ function registerIpc(): void {
   });
 }
 
-/** UI review screenshots (SEMORA_SMOKE_SHOTS=1): every main view, light and dark, two window sizes. */
+/** UI review screenshots (SEMATRIX_SMOKE_SHOTS=1): every main view, light and dark, two window sizes. */
 async function captureViews(win: BrowserWindow, outDir: string): Promise<void> {
   const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
   const sizes: [number, number][] = [
@@ -329,7 +337,7 @@ async function captureViews(win: BrowserWindow, outDir: string): Promise<void> {
   for (const theme of ["light", "dark"] as const) {
     // The app keeps its own theme (View > Theme, saved in localStorage), so switch that one; the
     // OS theme alone would leave a saved choice on screen.
-    await win.webContents.executeJavaScript(`window.__semoraTheme(${JSON.stringify(theme)})`, true);
+    await win.webContents.executeJavaScript(`window.__sematrixTheme(${JSON.stringify(theme)})`, true);
     const applied: unknown = await win.webContents.executeJavaScript(
       "document.documentElement.dataset.theme",
       true,
@@ -339,7 +347,7 @@ async function captureViews(win: BrowserWindow, outDir: string): Promise<void> {
     for (const [w, h] of sizes) {
       win.setContentSize(w, h);
       for (const view of ["data", "model", "results", "narrative"]) {
-        await win.webContents.executeJavaScript(`window.__semoraView(${JSON.stringify(view)})`, true);
+        await win.webContents.executeJavaScript(`window.__sematrixView(${JSON.stringify(view)})`, true);
         await pause(900);
         const shot = await win.webContents.capturePage();
         writeFileSync(path.join(outDir, `ui-${theme}-${w}-${view}.png`), shot.toPNG());
@@ -349,20 +357,20 @@ async function captureViews(win: BrowserWindow, outDir: string): Promise<void> {
 }
 
 async function runSmoke(win: BrowserWindow): Promise<void> {
-  const outDir = process.env.SEMORA_SMOKE_OUT ?? app.getPath("temp");
+  const outDir = process.env.SEMATRIX_SMOKE_OUT ?? app.getPath("temp");
   let report: Record<string, unknown>;
   try {
-    const dataPath = JSON.stringify(process.env.SEMORA_SMOKE_DATA ?? "");
-    const example = process.env.SEMORA_SMOKE_EXAMPLE ?? "";
+    const dataPath = JSON.stringify(process.env.SEMATRIX_SMOKE_DATA ?? "");
+    const example = process.env.SEMATRIX_SMOKE_EXAMPLE ?? "";
     const examplePath = JSON.stringify(example && existsSync(example) ? example : "");
     const summary: unknown = await win.webContents.executeJavaScript(
-      `window.__semoraSmoke(${dataPath}, ${examplePath})`,
+      `window.__sematrixSmoke(${dataPath}, ${examplePath})`,
       true,
     );
     await new Promise((resolve) => setTimeout(resolve, 500));
     const image = await win.webContents.capturePage();
     writeFileSync(path.join(outDir, "screenshot.png"), image.toPNG());
-    if (process.env.SEMORA_SMOKE_SHOTS === "1") await captureViews(win, outDir);
+    if (process.env.SEMATRIX_SMOKE_SHOTS === "1") await captureViews(win, outDir);
     report = { ok: true, summary };
   } catch (error) {
     report = { ok: false, error: error instanceof Error ? error.message : String(error) };
@@ -410,7 +418,7 @@ const DEFAULT_MENU_STATE: MenuState = {
     glossary: "Glossary…",
     tour: "Take the tour",
     diagnostics: "Diagnostic package…",
-    about: "About SEMora",
+    about: "About SEMatrix",
   },
 };
 

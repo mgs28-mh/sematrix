@@ -9,9 +9,9 @@ from typing import Any
 import pytest
 from test_rpc_schema import NoWorker, _call
 
-from semora.autosave import discard_autosave, list_autosaves, write_autosave
-from semora.errors import SemoraError
-from semora.rpc.server import Server
+from sematrix.autosave import discard_autosave, list_autosaves, write_autosave
+from sematrix.errors import SematrixError
+from sematrix.rpc.server import Server
 
 MODEL = {
     "constructs": [{"id": "X", "indicators": ["x1", "x2"], "mode": "reflective"}],
@@ -23,7 +23,7 @@ MODEL = {
 @pytest.fixture()
 def work(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     root = tmp_path / "work"
-    monkeypatch.setenv("SEMORA_WORK", str(root))
+    monkeypatch.setenv("SEMATRIX_WORK", str(root))
     return root
 
 
@@ -51,7 +51,7 @@ def test_snapshot_round_trip(work: Path) -> None:
 
 
 def test_key_must_be_a_plain_name(work: Path) -> None:
-    with pytest.raises(SemoraError):
+    with pytest.raises(SematrixError):
         discard_autosave("..\\evil")
 
 

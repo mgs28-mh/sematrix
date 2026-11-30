@@ -11,10 +11,10 @@ from typing import Any
 
 import pytest
 
-from semora.errors import RWorkerError
-from semora.jobs.queue import JobManager, pool_size
-from semora.jobs.rworker_client import job_timeout
-from semora.rpc.server import Server
+from sematrix.errors import RWorkerError
+from sematrix.jobs.queue import JobManager, pool_size
+from sematrix.jobs.rworker_client import job_timeout
+from sematrix.rpc.server import Server
 
 WAIT = 5.0
 
@@ -199,16 +199,16 @@ def test_the_calculator_does_not_block_the_engine() -> None:
 def test_a_bad_timeout_setting_falls_back(
     monkeypatch: pytest.MonkeyPatch, raw: str, seconds: float
 ) -> None:
-    monkeypatch.setenv("SEMORA_JOB_TIMEOUT", raw)
+    monkeypatch.setenv("SEMATRIX_JOB_TIMEOUT", raw)
     assert job_timeout() == seconds
 
 
 def test_clean_tmp_removes_job_and_update_folders(tmp_path: Path) -> None:
-    from semora.paths import clean_tmp
+    from sematrix.paths import clean_tmp
 
     (tmp_path / "deadbeef").mkdir()
     (tmp_path / "update").mkdir()
-    (tmp_path / "update" / "SEMora-Setup.exe").write_bytes(b"x")
+    (tmp_path / "update" / "SEMatrix-Setup.exe").write_bytes(b"x")
     (tmp_path / "keep_me").mkdir()
     removed = clean_tmp(tmp_path)
     assert removed == 2

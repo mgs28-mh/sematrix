@@ -2,7 +2,7 @@
 // inlined so no icon library ships with the app. Why this set: its rounded terminals match Segoe UI
 // at 13px, and it has literal glyphs for this domain (a tree for the model, a table for
 // results, a document for Chapter IV). Each icon names its action: it sits next to a text label,
-// or its button has an aria-label and a tooltip. No icon is decorative. IconBrandMark is SEMora's
+// or its button has an aria-label and a tooltip. No icon is decorative. IconBrandMark is SEMatrix's
 // own mark (scripts/make-icon.py).
 import type { SVGProps } from "react";
 
@@ -30,7 +30,7 @@ function Glyph({ d, size, className }: { d: readonly string[]; size: number; cla
 
 export function IconBrandMark(props: IconProps) {
   return (
-    // Official SEMora mark (matches scripts/make-icon.py): two constructs with arrows into a third.
+    // Official SEMatrix mark (matches scripts/make-icon.py): two constructs with arrows into a third.
     <svg
       width="20"
       height="20"

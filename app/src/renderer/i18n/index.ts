@@ -3,7 +3,7 @@ import { initReactI18next } from "react-i18next";
 import en from "./en.json";
 import id from "./id.json";
 
-const STORAGE_KEY = "semora.lang";
+const STORAGE_KEY = "sematrix.lang";
 
 function getInitialLanguage(): "id" | "en" {
   try {

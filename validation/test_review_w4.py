@@ -11,12 +11,12 @@ from typing import Any
 import pandas as pd
 import pytest
 
-from semora import analysis
-from semora.errors import SemoraError
-from semora.jobs.rworker_client import RWorker
-from semora.model.spec import ModelSpec
-from semora.model.syntax import parse_lavaan_via_r
-from semora.settings import CbSettings, PredictSettings
+from sematrix import analysis
+from sematrix.errors import SematrixError
+from sematrix.jobs.rworker_client import RWorker
+from sematrix.model.spec import ModelSpec
+from sematrix.model.syntax import parse_lavaan_via_r
+from sematrix.settings import CbSettings, PredictSettings
 
 
 def _construct(name: str, prefix: str, n: int = 3) -> dict[str, Any]:
@@ -53,7 +53,7 @@ def _rows(result: dict[str, Any], table: str) -> list[dict[str, Any]]:
 
 
 def _code(call: Any) -> str:
-    with pytest.raises(SemoraError) as caught:
+    with pytest.raises(SematrixError) as caught:
         call()
     return caught.value.code
 

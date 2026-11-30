@@ -23,7 +23,7 @@ function Editor({ onClose }: { onClose: () => void }) {
     if (constructs.length === 0) return;
     let cancelled = false;
     const model = toModelSpec(constructs, paths, moderations, hypotheses, covariances);
-    void window.semora.call<{ syntax: string }>("model.to_lavaan", { model, dialect }).then((reply) => {
+    void window.sematrix.call<{ syntax: string }>("model.to_lavaan", { model, dialect }).then((reply) => {
       if (cancelled) return;
       if (reply.ok) {
         const before = shown.current;

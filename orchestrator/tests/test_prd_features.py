@@ -8,12 +8,12 @@ import pandas as pd
 import pytest
 from samples import sample_result as _sample_result
 
-from semora.data.importers import import_data
-from semora.errors import SemoraError
-from semora.export.docx_export import export_docx
-from semora.interpret.engine import evaluate_result
-from semora.narrative.generator import generate_narrative
-from semora.project import open_project, save_project
+from sematrix.data.importers import import_data
+from sematrix.errors import SematrixError
+from sematrix.export.docx_export import export_docx
+from sematrix.interpret.engine import evaluate_result
+from sematrix.narrative.generator import generate_narrative
+from sematrix.project import open_project, save_project
 
 
 def test_import_xlsx(tmp_path: Path) -> None:
@@ -93,7 +93,7 @@ def test_project_save_open_and_conflict(tmp_path: Path) -> None:
     )
     assert saved2["revision"] != saved1["revision"]
 
-    with pytest.raises(SemoraError) as exc:
+    with pytest.raises(SematrixError) as exc:
         save_project(
             proj,
             project_uuid=saved1["project_uuid"],

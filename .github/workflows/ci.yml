@@ -29,8 +29,8 @@ jobs:
       - name: Lint and types
         working-directory: orchestrator
         run: |
-          python -m ruff check semora tests ..\validation
-          python -m mypy semora
+          python -m ruff check sematrix tests ..\validation
+          python -m mypy sematrix
       - name: Unit tests (no R)
         run: python -m pytest orchestrator -q
 
@@ -78,7 +78,7 @@ jobs:
       - name: Validation (protocol, RPC, literature)
         shell: pwsh
         run: |
-          $env:SEMORA_RSCRIPT = (Get-Command Rscript).Source
+          $env:SEMATRIX_RSCRIPT = (Get-Command Rscript).Source
           python -m pytest validation -q
 
   installer:
@@ -109,7 +109,7 @@ jobs:
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-installer.ps1 -RSource Download
       - uses: actions/upload-artifact@v4
         with:
-          name: semora-installer
+          name: sematrix-installer
           path: |
-            build/installer/SEMora-Setup-*.exe
+            build/installer/SEMatrix-Setup-*.exe
             build/installer/latest.json

@@ -5,10 +5,10 @@ import type {
   MenuCommand,
   RpcNotification,
   RpcReply,
-  SemoraBridge,
+  SematrixBridge,
 } from "../shared/rpc-types";
 
-const bridge: SemoraBridge = {
+const bridge: SematrixBridge = {
   setMenuState: (state) => ipcRenderer.send("menu:state", state),
   onMenuCommand: (listener) => {
     const handler = (_event: IpcRendererEvent, command: MenuCommand) => listener(command);
@@ -73,4 +73,4 @@ const bridge: SemoraBridge = {
   saveExportFile: (options) => ipcRenderer.invoke("dialog:save-export", options) as Promise<string | null>,
 };
 
-contextBridge.exposeInMainWorld("semora", bridge);
+contextBridge.exposeInMainWorld("sematrix", bridge);

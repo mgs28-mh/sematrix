@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pandas as pd
 
-from semora.analysis import run_pls, run_pls_cvpat, run_pls_plsc, run_pls_redundancy
-from semora.jobs.rworker_client import RWorker
-from semora.model.spec import ModelSpec
-from semora.settings import PredictSettings
+from sematrix.analysis import run_pls, run_pls_cvpat, run_pls_plsc, run_pls_redundancy
+from sematrix.jobs.rworker_client import RWorker
+from sematrix.model.spec import ModelSpec
+from sematrix.settings import PredictSettings
 
 SPEC_BASE = {
     "constructs": [
@@ -87,7 +87,7 @@ def test_lv_scores_keep_the_row_numbers_of_the_data(
     worker: RWorker, corp_rep: pd.DataFrame, tmp_path: Path
 ) -> None:
     """W5.4: one row per case, numbered as in the data file, also after casewise deletion."""
-    from semora.settings import PlsSettings
+    from sematrix.settings import PlsSettings
 
     spec = ModelSpec.from_dict(SPEC_BASE)
     items = [i for c in SPEC_BASE["constructs"] for i in c["indicators"]]  # type: ignore[union-attr]

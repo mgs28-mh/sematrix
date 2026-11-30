@@ -12,18 +12,18 @@ import pytest
 from samples import sample_result
 from test_rpc_schema import NoWorker
 
-from semora import analysis
-from semora.data.importers import import_data
-from semora.data.jobdata import write_job_data
-from semora.errors import DataError, SemoraError
-from semora.interpret import recommend
-from semora.interpret.engine import evaluate_result
-from semora.model.ids import IdMap
-from semora.model.spec import ModelSpec
-from semora.model.validate import validate_cvpat
-from semora.narrative.generator import generate_narrative
-from semora.result.normalize import build_result
-from semora.rpc.server import Server
+from sematrix import analysis
+from sematrix.data.importers import import_data
+from sematrix.data.jobdata import write_job_data
+from sematrix.errors import DataError, SematrixError
+from sematrix.interpret import recommend
+from sematrix.interpret.engine import evaluate_result
+from sematrix.model.ids import IdMap
+from sematrix.model.spec import ModelSpec
+from sematrix.model.validate import validate_cvpat
+from sematrix.narrative.generator import generate_narrative
+from sematrix.result.normalize import build_result
+from sematrix.rpc.server import Server
 
 SPEC = ModelSpec.from_dict(
     {
@@ -268,7 +268,7 @@ def test_cvpat_refuses_what_csem_would_drop() -> None:
             "moderations": [{"id": "M1", "moderator": "W", "path": ["X", "Y"]}],
         }
     )
-    with pytest.raises(SemoraError) as caught:
+    with pytest.raises(SematrixError) as caught:
         validate_cvpat(spec)
     assert caught.value.code == "MODEL_UNSUPPORTED"
 

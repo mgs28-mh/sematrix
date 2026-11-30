@@ -7,11 +7,11 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from semora.analysis import run_pls_mga
-from semora.errors import DataError
-from semora.jobs.rworker_client import RWorker
-from semora.model.spec import ModelSpec
-from semora.settings import BootstrapSettings
+from sematrix.analysis import run_pls_mga
+from sematrix.errors import DataError
+from sematrix.jobs.rworker_client import RWorker
+from sematrix.model.spec import ModelSpec
+from sematrix.settings import BootstrapSettings
 
 SPEC_MGA = {
     "constructs": [

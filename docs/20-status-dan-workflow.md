@@ -1,6 +1,6 @@
 # 20: Status dan workflow lanjutan
 
-Untuk agen AI atau developer yang melanjutkan SEMora **tanpa riwayat percakapan**. Status per **2026-11-22**, sesudah
+Untuk agen AI atau developer yang melanjutkan SEMatrix **tanpa riwayat percakapan**. Status per **2026-11-22**, sesudah
 review W4/W5 (ADR-055) dan pemeriksaan ulang saat serah-terima.
 
 Dokumen ini satu-satunya sumber **status dan urutan kerja**. Bila bertentangan dengan centang di [12](12-roadmap.md),
@@ -10,7 +10,7 @@ status di [17](17-handoff-agen.md), atau kata "selesai" di ADR dan log §8, ikut
 
 1. **Semua hasil sesi terakhir ada di working tree dan belum di-commit:** 96 file berubah dan 23 file baru milik proyek.
    Jangan `reset`, `checkout`, `restore`, `stash`, atau `clean`.
-2. **`main` = `origin/main` = `4192c15` memuat angka salah.** Installer `build\installer\SEMora-Setup-0.2.0.exe` juga.
+2. **`main` = `origin/main` = `4192c15` memuat angka salah.** Installer `build\installer\SEMatrix-Setup-0.2.0.exe` juga.
    Jangan build dari sana dan jangan membagikannya.
 3. **Regresi K10 sudah diperbaiki (ADR-056):** interaksi laten CB-SEM dengan konstruk satu indikator kini teridentifikasi
    (5 kasus di `test_interaction_with_single_item_is_identified`, `multi × multi` tetap χ² 190,84).
@@ -66,7 +66,7 @@ glosarium, dan daftar lisensi di About.
 |---|---|
 | Repo | `main` di `4192c15`, tidak ada yang di-stage, tidak ada stash |
 | Jangan ikut di-commit | `.agents/`, `.claude/`, `skills-lock.json` |
-| File baru yang **wajib** ikut di-commit | lihat `git status --short`: `app/src/renderer/{assets/licenses.json,components,features,lib}`, `orchestrator/semora/{profile.py,data/columns.py}`, `orchestrator/tests`, `validation/` |
+| File baru yang **wajib** ikut di-commit | lihat `git status --short`: `app/src/renderer/{assets/licenses.json,components,features,lib}`, `orchestrator/sematrix/{profile.py,data/columns.py}`, `orchestrator/tests`, `validation/` |
 | Versi | 0.2.0, sama dengan installer yang salah angka (D8) |
 | CI GitHub | **belum pernah dilihat**, `gh` tidak terpasang |
 | Hasil proyek lama | `numbers_revision` + `hasWrongNumbers()` di `lib/currency.ts` menandai sebagian usang (batasnya K17) |
@@ -223,7 +223,7 @@ Model berinteraksi juga begitu. Perhitungannya tidak terpengaruh.
 **K17 (selesai kecuali DOCX lama, ADR-059). Penanda usang tidak lengkap.** Hasil lama `data.describe` (polikorik, daftar Mahalanobis) dan `pls.predict`
 (`predict_lv` kosong) tetap dianggap berlaku. Angka tabel lainnya benar. DOCX yang sudah diekspor tidak bisa ditandai.
 
-**K3. docs/16 adalah rancangan, bukan katalog terpasang.** Sumber benar: `orchestrator/semora/result/catalog/*.json`.
+**K3. docs/16 adalah rancangan, bukan katalog terpasang.** Sumber benar: `orchestrator/sematrix/result/catalog/*.json`.
 
 **K5. Status verifikasi terbatas.** 19 dari 90 tabel `verified_smartpls`, 71 `r_only`, semuanya pada satu dataset acuan.
 Jangan menulis "identik SmartPLS".
@@ -288,7 +288,7 @@ Tambahkan satu baris per sesi, jangan menghapus baris lama.
 | 2026-11-22 | W1.1–W1.7 selesai (tanpa commit): parser lavaan tolak `MODEL_SYNTAX_UNSUPPORTED`, AVE ±0,001, `check-packaged.py`, 11 snapshot regresi, determinisme `cores` 1/2/3, perbaikan klaim docs, rebuild installer `0.2.0` | `tsgen --check`, `ruff`, `mypy`, `pytest orchestrator` (176), `pytest validation` (102), `testthat`, `npm run check` (78 Vitest), `npm run smoke`, `build-installer.ps1` + `check-packaged.py` lulus | D2–D6 (W2: commit/PR, uji Windows bersih) |
 | 2026-11-22 | W4.1 Kovarians error selesai (ADR-047, tanpa commit): `ModelSpec.covariances`, validasi, `cb_measurement_syntax`, `cb_covariances`, tombol MI di `ResultView`, panel Inspector, narasi CB | `tsgen --check`, `ruff`, `mypy`, `pytest orchestrator` (178), `test_cbsem_integrity` + `cb` snapshots (22), `npm run check` (78 Vitest) lulus; PoliticalDemocracy χ² 38,125 / df 35 / CFI 0,995 | W4.2+ (CB-SEM lanjutan) |
 | 2026-11-22 | W4.2–W4.7 selesai (ADR-048–053, tanpa commit): second-order CB-SEM, partial invariance + `cb_latent_means`, `cb.compare` (`lavTestLRT`), estimator MLM/GLS/ULS/WLS/DWLS + `mimic`/`std_lv`/`pairwise`/`bca.simple`/`information` (tutup K6), interaksi laten `semTools::indProd`, dan `lavParseModelString` | `tsgen --check`, `ruff`, `mypy`, `pytest orchestrator` (179), `testthat`, `npm run check` (78 Vitest), `npm run smoke`, `test_cbsem_integrity` + `test_snapshots` lulus | W4.8 (`semPower`), W5, W2 (commit/PR & uji installer manual) |
-| 2026-11-22 | W4.8 (`cb_power` / `sample.cb_power`), W5.2 dasar (`validate_profile_file`, `setNumberLocale`), W5.3 (Shapiro, korelasi indikator, Mahalanobis, Likert), W5.4 (`lv_descriptives`, `lv_covariances`, `predict_lv`), W5.5 (cek SHA-256), W5.6 (`SEMORA_JOB_TIMEOUT`), W5.9 (`generate-licenses.py`), K7 (demografi), lalu commit `70eddc5` + push ke `main` | `npm run check` (78 Vitest), `testthat`, snapshot `data.describe`/`pls.run`/`pls.predict`, `ruff`, `mypy`, `test_rpc_schema` (6) lulus; `main` di `70eddc5` | Pantau CI `main`, W2.3–W2.4 (rebuild/uji installer & ekspor), W3 (pilot), D5–D6, dan sisa W5 (W5.1, UI W5.2/W5.5/W5.7, pool W5.6, acuan W5.8) |
+| 2026-11-22 | W4.8 (`cb_power` / `sample.cb_power`), W5.2 dasar (`validate_profile_file`, `setNumberLocale`), W5.3 (Shapiro, korelasi indikator, Mahalanobis, Likert), W5.4 (`lv_descriptives`, `lv_covariances`, `predict_lv`), W5.5 (cek SHA-256), W5.6 (`SEMATRIX_JOB_TIMEOUT`), W5.9 (`generate-licenses.py`), K7 (demografi), lalu commit `70eddc5` + push ke `main` | `npm run check` (78 Vitest), `testthat`, snapshot `data.describe`/`pls.run`/`pls.predict`, `ruff`, `mypy`, `test_rpc_schema` (6) lulus; `main` di `70eddc5` | Pantau CI `main`, W2.3–W2.4 (rebuild/uji installer & ekspor), W3 (pilot), D5–D6, dan sisa W5 (W5.1, UI W5.2/W5.5/W5.7, pool W5.6, acuan W5.8) |
 | 2026-11-22 | Review W4/W5 + sisa W5 (ADR-055, tanpa commit, tanpa push, tanpa uji installer): angka redundancy, MLR, latent means, orde dua, interaksi, LRT dikoreksi; engine beku dan what-if diperbaiki; W4.3/W4.7 dan W5 disambung ke UI; bug ekspor XLSX/df | awal: validasi 1 gagal/111 lulus. Akhir: §2 | D7 (commit/push), naikkan versi, W2.3, Word/Excel, D6, W3 |
 | 2026-11-22 | Serah-terima: klaim sesi review diuji ulang, dokumen ini ditulis ulang, kode tidak diubah. **Koreksi baris di atas:** regresi K10 ditemukan, W4.3/W4.4/W4.7/W5.2/W5.4/W5.7 ternyata sebagian | K10-K16 direproduksi, `predict_lv` cocok dengan loop seminr independen | W6.1, lalu D7 |
 | 2026-11-22 | W6.1–W6.4 & W6.5 (K15) selesai (ADR-056, tanpa push & tanpa uji installer): K10 interaksi satu indikator, K11 `cb.invariance`/`cb.compare` di Bab IV/DOCX/PDF, K12 `interpret.hints.*`, K13 `unmap_safe_ids` & tolak `A×B`+`B×A`, K15 `clean_tmp` | `ruff`, `mypy`, `tsgen --check`, `pytest orchestrator`, `npm run check`, `testthat`, `test_review_w4.py -k interaction` lulus | D7 (commit/push), D8 (versi), D9 (K14), D4 (W2.3 installer) |

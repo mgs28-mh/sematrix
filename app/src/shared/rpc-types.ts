@@ -1,5 +1,5 @@
 // Types of the JSON-RPC contract (docs/09-rpc-api.md). The contract itself is generated from the
-// JSON Schemas in orchestrator/semora/rpc/schemas/ into ./rpc-schema.ts; this file adds the
+// JSON Schemas in orchestrator/sematrix/rpc/schemas/ into ./rpc-schema.ts; this file adds the
 // transport types of the preload bridge and short aliases used by the UI.
 import type { ConstructSpec, PathSpec, RpcMethods, RpcNotification } from "./rpc-schema";
 
@@ -116,7 +116,7 @@ export type ContextMenuItem =
     };
 
 /** API exposed to the renderer by the preload script. */
-export interface SemoraBridge {
+export interface SematrixBridge {
   setMenuState(state: MenuState): void;
   onMenuCommand(listener: (command: MenuCommand) => void): () => void;
   showContextMenu(items: ContextMenuItem[]): Promise<string | null>;

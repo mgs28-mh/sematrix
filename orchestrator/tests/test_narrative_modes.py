@@ -6,9 +6,9 @@ from typing import Any
 
 from samples import sample_result
 
-from semora.interpret.engine import evaluate_result
-from semora.narrative.generator import generate_narrative
-from semora.result.modes import construct_modes
+from sematrix.interpret.engine import evaluate_result
+from sematrix.narrative.generator import generate_narrative
+from sematrix.result.modes import construct_modes
 
 
 def _list(columns: list[str], data: list[list[Any]]) -> dict[str, Any]:

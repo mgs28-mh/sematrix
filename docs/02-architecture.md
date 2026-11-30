@@ -12,7 +12,7 @@
 └───────────────┬───────────────────────────────────────────────────┘
                 │ JSON-RPC 2.0 NDJSON via stdio
 ┌───────────────▼───────────────────────────────────────────────────┐
-│ Orkestrator Python `semora` (PyInstaller)                         │
+│ Orkestrator Python `sematrix` (PyInstaller)                         │
 │  rpc/        server, dispatcher, schema                           │
 │  jobs/       antrean, progress, cancel, R worker pool             │
 │  data/       import (csv/xlsx/sav), cache Parquet, transformasi   │
@@ -63,7 +63,7 @@
 
 ## Kanal protokol (ADR-017)
 - Python menduplikasi fd 1 khusus untuk protokol, lalu mengarahkan stdout biasa ke stderr. `print` liar tidak merusak NDJSON.
-- R menulis setiap baris protokol dengan penanda `@@SEMORA@@ `. Baris stdout tanpa penanda dicatat sebagai `rworker.stray_stdout`.
+- R menulis setiap baris protokol dengan penanda `@@SEMATRIX@@ `. Baris stdout tanpa penanda dicatat sebagai `rworker.stray_stdout`.
 - JSON dari Python ke R memakai `ensure_ascii=True`. R membaca stdin sebagai UTF-8.
 
 ## Data ke R (ADR-015, ADR-016)
@@ -80,5 +80,5 @@
 - Fitur "Run R script" (v1.5, ADR-026) berjalan di R worker terpisah yang khusus untuk script user.
 
 ## Log & diagnostik (ADR-027)
-- Log di `%APPDATA%\SEMora\logs\` dengan rotasi 5 × 10 MB per komponen (electron, orchestrator, rworker).
+- Log di `%APPDATA%\SEMatrix\logs\` dengan rotasi 5 × 10 MB per komponen (electron, orchestrator, rworker).
 - Menu Bantuan → "Export paket diagnostik" membuat ZIP berisi log, versi, ModelSpec, settings, dan error. Data hanya ikut bila dicentang.

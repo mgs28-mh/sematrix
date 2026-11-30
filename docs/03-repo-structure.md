@@ -26,7 +26,7 @@ sem/
 │           └─ r-console/            # opsional: Run R script
 ├─ orchestrator/
 │  ├─ pyproject.toml
-│  └─ semora/
+│  └─ sematrix/
 │     ├─ __main__.py
 │     ├─ analysis.py                 # titik masuk analisis (run_pls, ...) untuk RPC dan tes validasi
 │     ├─ errors.py  paths.py         # error berkode stabil; lokasi Rscript, rworker, tmp
@@ -51,7 +51,7 @@ sem/
 │  ├─ renv.lock                      # versi paket terkunci
 │  ├─ worker.R                       # loop NDJSON stdin/stdout, dispatch ke fungsi
 │  ├─ R/
-│  │  ├─ io.R                        # baca Parquet (nanoparquet), tulis hasil, penanda protokol @@SEMORA@@
+│  │  ├─ io.R                        # baca Parquet (nanoparquet), tulis hasil, penanda protokol @@SEMATRIX@@
 │  │  ├─ prepare.R                   # prepare_data(): satu-satunya perlakuan missing (ADR-015)
 │  │  ├─ resample.R                  # bootstrap berpotongan + statistik ringkas (ADR-013/014)
 │  │  ├─ tables.R                    # helper: matriks/df → tabel standar

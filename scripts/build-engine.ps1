@@ -31,27 +31,27 @@ if (Test-Path $dist) { Remove-Item -Recurse -Force $dist }
 Step "PyInstaller one-folder -> $dist"
 & $python -m PyInstaller `
   --noconfirm --clean --onedir --console `
-  --name semora-engine `
+  --name sematrix-engine `
   --distpath $OutDir `
   --workpath $work `
   --specpath $work `
   --paths (Join-Path $repo "orchestrator") `
-  --collect-data semora `
+  --collect-data sematrix `
   --collect-data docx `
-  --collect-submodules semora `
+  --collect-submodules sematrix `
   --hidden-import pyreadstat._readstat_writer `
   --exclude-module tkinter `
   --exclude-module matplotlib `
   --exclude-module IPython `
   --exclude-module pytest `
-  (Join-Path $PSScriptRoot "engine\semora_engine.py")
+  (Join-Path $PSScriptRoot "engine\sematrix_engine.py")
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed ($LASTEXITCODE)" }
-Move-Item (Join-Path $OutDir "semora-engine") $dist
+Move-Item (Join-Path $OutDir "sematrix-engine") $dist
 
 Step "check: frozen engine answers model.validate"
-$exe = Join-Path $dist "semora-engine.exe"
+$exe = Join-Path $dist "sematrix-engine.exe"
 $request = '{"jsonrpc":"2.0","id":1,"method":"model.validate","params":{"model":{"constructs":[{"id":"A","indicators":["a1","a2"],"mode":"reflective"},{"id":"B","indicators":["b1"],"mode":"single_item"}],"paths":[{"from":"A","to":"B"}]}}}'
-$env:SEMORA_LOG_DIR = Join-Path $repo ".cache\logs"
+$env:SEMATRIX_LOG_DIR = Join-Path $repo ".cache\logs"
 # Windows PowerShell 5.1 re-encodes piped strings; feed the request from an ASCII file instead.
 $reqFile = Join-Path $repo ".cache\tmp\engine-check.ndjson"
 New-Item -ItemType Directory -Force (Split-Path $reqFile) | Out-Null

@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from semora import __version__
-from semora.update_check import check_shared_update
+from sematrix import __version__
+from sematrix.update_check import check_shared_update
 
 
 def test_version_matches_package_json() -> None:
@@ -30,7 +30,7 @@ def test_update_manifest_as_the_build_script_writes_it(tmp_path: Path) -> None:
     """PowerShell 5.1 wrote a BOM, and the installer's name is under `file` (ADR-026)."""
     import hashlib
 
-    installer = tmp_path / "SEMora-Setup-0.2.0.exe"
+    installer = tmp_path / "SEMatrix-Setup-0.2.0.exe"
     installer.write_bytes(b"fake-installer")
     sha = hashlib.sha256(b"fake-installer").hexdigest()
     latest = tmp_path / "latest.json"

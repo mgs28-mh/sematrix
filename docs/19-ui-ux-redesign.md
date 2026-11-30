@@ -3,12 +3,12 @@
 Status (2026-11-22): **Tahap 0 sampai 4 selesai** (ADR-042/043/046): fondasi, langkah berstatus, panel yang bisa dilipat, kartu skor, dan Bab IV sebagai halaman dengan tabel APA. Belum: batang CI di dalam sel (sekarang grafik di bawah tabel), rich text saat menyunting, palet perintah (Ctrl+K).
 
 ## 1. Diagnosis: kenapa terasa generik
-Dari screenshot audit (`SEMORA_SMOKE_SHOTS=1 npm run smoke`, `.cache\smoke\ui-*.png`):
+Dari screenshot audit (`SEMATRIX_SMOKE_SHOTS=1 npm run smoke`, `.cache\smoke\ui-*.png`):
 
 | Ciri | Di mana | Kenapa bermasalah |
 |---|---|---|
 | Label HURUF KAPITAL berjarak di atas setiap blok | DATA, INDIKATOR, MODEL, HIPOTESIS, PENGATURAN NARASI, RINGKASAN EVALUASI, REVERSE CODE | Ciri template paling umum; label tidak menambah informasi karena isinya sudah jelas |
-| Teks meta disambung titik tengah | "Bootstrapping · sumber SEMora", "4 konstruk · 5 jalur", "R 4.4.3 · seminr 2.6.0" | Pola template; informasinya bisa ditata sebagai fakta yang terbaca |
+| Teks meta disambung titik tengah | "Bootstrapping · sumber SEMatrix", "4 konstruk · 5 jalur", "R 4.4.3 · seminr 2.6.0" | Pola template; informasinya bisa ditata sebagai fakta yang terbaca |
 | Semua tombol bergaya sama (bingkai tipis abu) | toolbar kanvas, header, panel | Tidak ada hierarki: aksi utama (Hitung, Ekspor DOCX) setara dengan aksi kecil |
 | Tiga kolom rail di setiap layar | Data, Model, Hasil, Bab IV | Tata letak sama untuk tugas yang berbeda; layar terasa seperti satu template diulang |
 | Bab IV berupa textarea polos | Bab IV | Hasil akhir yang paling penting bagi pengguna (naskah skripsi) justru tampil paling mentah |
@@ -29,7 +29,7 @@ Satu tempat untuk berani, sisanya tenang:
 
 **Elemen yang diingat:** Bab IV tampil sebagai **halaman naskah A4** (bukan textarea). Setiap angka di naskah adalah tautan:
 diklik → tabel dan sel asalnya menyala, dan tooltip menampilkan setting (bootstrap 5000, seed 1234, dua sisi). Ini yang
-membedakan SEMora dari SmartPLS: pengguna melihat naskahnya, bukan hanya tabel.
+membedakan SEMatrix dari SmartPLS: pengguna melihat naskahnya, bukan hanya tabel.
 
 **Sisanya tenang dan rapi:** antarmuka kerja yang padat seperti alat profesional (mis. aplikasi analisis data desktop), tanpa
 dekorasi.
@@ -50,7 +50,7 @@ dekorasi.
 > Tombol header dan toolbar kanvas tidak bergaris sampai di-hover, alat terpilih tampil sebagai segmen terangkat, dan
 > tautan tidak bergaris bawah. Mica tidak dipakai: efek itu butuh latar halaman transparan di seluruh aplikasi dan tidak
 > ada di Windows 10 (ADR-011). Font antarmuka kembali ke Segoe UI Variable agar sama dengan title bar, menu, dan dialog
-> Windows (Segoe UI di Windows 10); Literata tetap untuk diagram dan naskah karena itu ciri SEMora. File Plex dihapus.
+> Windows (Segoe UI di Windows 10); Literata tetap untuk diagram dan naskah karena itu ciri SEMatrix. File Plex dihapus.
 > Diagram model: satu warna per konstruk (`lib/palette.ts`, OKLCH dengan kecerahan sama) dan label variabel
 > (`ConstructSpec.label`), keduanya diatur dari menu **Tampilan** di toolbar kanvas. Gambar ekspor tetap hitam-putih.
 
@@ -78,7 +78,7 @@ Alur kerjanya memang berurutan, jadi header memakai **langkah bernomor** (bukan 
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────────────┐
-│ SEMora   corp_rep.csv (344)   ① Data ✓ ─ ② Model ✓ ─ ③ Hitung ● ─ ④ Hasil ─ ⑤ Bab IV  [Hitung ▸] │
+│ SEMatrix   corp_rep.csv (344)   ① Data ✓ ─ ② Model ✓ ─ ③ Hitung ● ─ ④ Hasil ─ ⑤ Bab IV  [Hitung ▸] │
 └──────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -149,7 +149,7 @@ Catatan teknis:
 - Angka yang bisa dilacak membutuhkan narasi yang menyertakan referensi sumber per angka (tabel, baris, kolom). Ini perubahan
   di `narrative/generator.py` dan template (keluaran terstruktur, bukan hanya teks).
 - Font dibundel lokal (prinsip offline); lisensi OFL dicatat di About.
-- Smoke screenshot (`SEMORA_SMOKE_SHOTS=1`) dipakai sebagai pembanding sebelum/sesudah setiap tahap.
+- Smoke screenshot (`SEMATRIX_SMOKE_SHOTS=1`) dipakai sebagai pembanding sebelum/sesudah setiap tahap.
 
 ## 5. Cara kerja untuk agen (baca sebelum menyentuh UI)
 Bagian ini untuk agen AI atau developer yang melanjutkan redesign. Aturan umum ada di CLAUDE.md dan docs/17. Yang di bawah
@@ -172,7 +172,7 @@ khusus untuk pekerjaan UI.
    dan tabel Result. Bila butuh angka baru, tambahkan di engine (Python/R) beserta tes dan katalog tabel.
 2. **Offline:** font dibundel sebagai file lokal (woff2 di `app/src/renderer/assets/fonts/`), tidak boleh memuat dari CDN.
    CSP di `app/src/main/index.ts` melarang sumber luar. Catat lisensi font (OFL) di dialog About.
-3. **Angka hanya lewat `lib/format.ts`** (layar) dan `semora/export/format.py` (narasi/DOCX). Narasi Indonesia memakai koma
+3. **Angka hanya lewat `lib/format.ts`** (layar) dan `sematrix/export/format.py` (narasi/DOCX). Narasi Indonesia memakai koma
    desimal (ADR-041); jangan memformat angka di komponen.
 4. **Semua teks lewat i18n**, ID dan EN sekaligus.
 5. **Jangan mengubah nama tabel, kolom, atau istilah SmartPLS** di tabel hasil (ADR-012/030); yang boleh diubah adalah
@@ -186,7 +186,7 @@ khusus untuk pekerjaan UI.
 ### 5.3 Langkah kerja per tahap
 1. **Ambil screenshot "sebelum":**
    ```powershell
-   . .\scripts\dev-env.ps1; cd app; $env:SEMORA_SMOKE_SHOTS='1'; npm run smoke
+   . .\scripts\dev-env.ps1; cd app; $env:SEMATRIX_SMOKE_SHOTS='1'; npm run smoke
    ```
    Hasilnya `.cache\smoke\ui-{light,dark}-{1600,1366}-{data,model,results,narrative}.png` (16 file). Simpan salinan untuk
    pembanding.
@@ -197,7 +197,7 @@ khusus untuk pekerjaan UI.
    pemilik proyek dengan screenshot. Satu tahap = satu commit (commit hanya bila diminta).
 4. **Tahap 4 (Bab IV yang bisa dilacak) menyentuh engine:** generator narasi harus mengembalikan potongan teks terstruktur
    (teks + referensi `{result_id, table, row, column}` per angka) selain teks biasa. Ubah skema `NarrativeResult` di
-   `orchestrator/semora/rpc/schemas/types.json`, jalankan `python -m semora.rpc.tsgen`, tambah tes di
+   `orchestrator/sematrix/rpc/schemas/types.json`, jalankan `python -m sematrix.rpc.tsgen`, tambah tes di
    `orchestrator/tests/`, dan pastikan ekspor DOCX tetap sama. Catat sebagai ADR baru.
 5. **Setelah setiap tahap:** perbarui status di docs/17 §1, centang docs/12, dan bila ada keputusan desain final, tulis ADR
    (nomor berikutnya ada di docs/17 §3).

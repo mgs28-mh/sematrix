@@ -15,15 +15,15 @@ import pytest
 from openpyxl import load_workbook
 from samples import sample_result as _sample_result
 
-from semora.data.importers import import_data
-from semora.errors import SemoraError
-from semora.export import docx_export
-from semora.export.xlsx_export import export_xlsx
-from semora.interpret.engine import evaluate_result, load_profile
-from semora.narrative.generator import generate_narrative
-from semora.project import open_project
-from semora.result.catalog import load_catalog
-from semora.result.report_tables import KEY_TABLES
+from sematrix.data.importers import import_data
+from sematrix.errors import SematrixError
+from sematrix.export import docx_export
+from sematrix.export.xlsx_export import export_xlsx
+from sematrix.interpret.engine import evaluate_result, load_profile
+from sematrix.narrative.generator import generate_narrative
+from sematrix.project import open_project
+from sematrix.result.catalog import load_catalog
+from sematrix.result.report_tables import KEY_TABLES
 
 NARRATIVE_TABLES = [
     "outer_loadings",
@@ -137,14 +137,14 @@ def test_import_xlsx_non_ascii_path(tmp_path: Path) -> None:
 def test_open_project_rejects_broken_file(tmp_path: Path) -> None:
     broken = tmp_path / "rusak.semproj"
     broken.write_bytes(b"not a zip")
-    with pytest.raises(SemoraError) as exc:
+    with pytest.raises(SematrixError) as exc:
         open_project(broken)
     assert exc.value.code == "DATA_PARSE_ERROR"
 
     no_manifest = tmp_path / "kosong.semproj"
     with zipfile.ZipFile(no_manifest, "w") as zf:
         zf.writestr("models/default.json", "{}")
-    with pytest.raises(SemoraError):
+    with pytest.raises(SematrixError):
         open_project(no_manifest)
 
 
@@ -189,8 +189,8 @@ def test_narrative_bands_match_rule_levels() -> None:
 
 
 def test_band_and_threshold_formatting() -> None:
-    from semora.export.format import format_threshold
-    from semora.narrative.generator import band
+    from sematrix.export.format import format_threshold
+    from sematrix.narrative.generator import band
 
     r2 = load_profile("hair2022")["narrative"]["r2_bands"]
     assert [band(v, r2) for v in (0.80, 0.75, 0.56, 0.30, 0.10)] == [
@@ -211,7 +211,7 @@ def test_band_and_threshold_formatting() -> None:
 
 
 def test_hypothesis_decisions_follow_direction() -> None:
-    from semora.result.hypotheses import decide
+    from sematrix.result.hypotheses import decide
 
     assert decide(0.01, 0.30, "positive", 0.05) == "supported"
     assert decide(0.01, -0.30, "positive", 0.05) == "not_supported"  # wrong sign
@@ -223,8 +223,8 @@ def test_hypothesis_decisions_follow_direction() -> None:
 
 
 def test_hypothesis_table_and_narrative_sections() -> None:
-    from semora.model.spec import ModelSpec
-    from semora.result.hypotheses import hypothesis_table
+    from sematrix.model.spec import ModelSpec
+    from sematrix.result.hypotheses import hypothesis_table
 
     res = _boot_result(0.05, 2)
     spec = ModelSpec.from_dict(
@@ -363,8 +363,8 @@ def test_verified_tables_are_the_ones_with_literature_tests() -> None:
 
 
 def test_invariance_and_compare_appear_in_narrative_and_tables() -> None:
-    from semora.narrative.generator import generate_narrative
-    from semora.result.report_tables import report_tables
+    from sematrix.narrative.generator import generate_narrative
+    from sematrix.result.report_tables import report_tables
 
     inv = {
         "result_id": "r_inv",
@@ -416,7 +416,7 @@ def test_invariance_and_compare_appear_in_narrative_and_tables() -> None:
 
 
 def test_report_tables_includes_cb_covariances() -> None:
-    from semora.result.report_tables import report_tables
+    from sematrix.result.report_tables import report_tables
 
     cb_res = {
         "result_id": "r_cb",

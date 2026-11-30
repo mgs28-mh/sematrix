@@ -1,4 +1,4 @@
-SEMora Third-Party Dependencies & Licenses
+SEMatrix Third-Party Dependencies & Licenses
 ==========================================
 
 [R]

@@ -19,9 +19,9 @@ New-Item -ItemType Directory -Force $env:TMPDIR | Out-Null
 $env:npm_config_update_notifier = "false"
 $env:npm_config_fund = "false"
 # Engine job files and pytest temp folders (defaults are under %LOCALAPPDATA% on C).
-$env:SEMORA_TMP = Join-Path $cache "tmp"
+$env:SEMATRIX_TMP = Join-Path $cache "tmp"
 # Autosave / recovery working directory (ADR-025, ADR-040).
-$env:SEMORA_WORK = Join-Path $cache "work"
+$env:SEMATRIX_WORK = Join-Path $cache "work"
 # Generic temp for tools that ignore the settings above (electron-builder elevate staging, etc.).
 $env:TEMP = Join-Path $cache "tmp"
 $env:TMP = $env:TEMP

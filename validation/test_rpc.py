@@ -1,4 +1,4 @@
-"""The sidecar as Electron will use it: `python -m semora` over stdin/stdout (docs/09)."""
+"""The sidecar as Electron will use it: `python -m sematrix` over stdin/stdout (docs/09)."""
 
 from __future__ import annotations
 
@@ -16,8 +16,8 @@ import jsonschema
 import pytest
 from conftest import CORE_PATHS, REFLECTIVE
 
-from semora.result.catalog import load_catalog
-from semora.rpc.schema import bundle, methods, notifications
+from sematrix.result.catalog import load_catalog
+from sematrix.rpc.schema import bundle, methods, notifications
 
 pytestmark = pytest.mark.protocol
 
@@ -40,7 +40,7 @@ class Sidecar:
 
     def __init__(self) -> None:
         self.proc = subprocess.Popen(
-            [sys.executable, "-m", "semora"],
+            [sys.executable, "-m", "sematrix"],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
@@ -96,7 +96,7 @@ class Sidecar:
     ) -> Any:
         reply = self.call(method, params, timeout)
         assert "error" not in reply, reply
-        # Every real reply must match the contract in orchestrator/semora/rpc/schemas (docs/09).
+        # Every real reply must match the contract in orchestrator/sematrix/rpc/schemas (docs/09).
         jsonschema.validate(reply["result"], bundle(methods()[method]["result"]))
         return reply["result"]
 

@@ -14,9 +14,9 @@ jebakan yang sudah ditemukan, dan backlog berurutan. Status per 2026-11-22.
   dibaca UI atau `recommend.py` wajib dicek ke katalog; cocokkan CB-SEM pada model struktural dengan konstruk satu indikator,
   bukan hanya CFA. `npm run smoke` memakai profil `.cache\userdata-smoke`. Belum diuji di Windows bersih.
   Tes akhir: 169 pytest, 91 validasi, testthat, 78 Vitest, smoke (termasuk PDF), 69 cek klik Electron.
-  Installer `build\installer\SEMora-Setup-0.2.0.exe` sudah dibangun dan engine bekunya diuji; `test-sandbox.ps1` belum
+  Installer `build\installer\SEMatrix-Setup-0.2.0.exe` sudah dibangun dan engine bekunya diuji; `test-sandbox.ps1` belum
   dijalankan karena Windows Sandbox tidak terpasang di mesin ini. Semua perubahan belum di-commit.
-  Cek pembaruan hanya aktif bila env `SEMORA_UPDATE_JSON` menunjuk `latest.json`; belum ada setting-nya di aplikasi.
+  Cek pembaruan hanya aktif bila env `SEMATRIX_UPDATE_JSON` menunjuk `latest.json`; belum ada setting-nya di aplikasi.
 - **PLS-SEM v1 lengkap end-to-end:** import CSV/XLSX (pilih sheet & baris header)/SAV (value & column labels) → kanvas →
   PLS / Bootstrapping (percentile + BCa) / PLSpredict / PLSc (`pls.plsc`, `pls.plsc_bootstrap`) / MGA & MICOM (`pls.mga`) /
   Redundancy analysis (`pls.redundancy`) / HTMT2 / CVPAT dua model (`pls.cvpat`).
@@ -33,16 +33,16 @@ jebakan yang sudah ditemukan, dan backlog berurutan. Status per 2026-11-22.
   sinkron, `testthat.R` lulus seluruh suite, `validation/` **63** lulus (± 22 menit, termasuk `test_cbsem_literature.py`),
   `npm run check` (`tsc`, `oxlint`, `prettier`, **32** Vitest termasuk `i18n.test.ts`) lulus, dan `smoke.mjs` lulus
   (`ok: true`; PLS, bootstrap, kanvas, CB-SEM, interpretasi, narasi, DOCX, XLSX, simpan/buka, contoh proyek).
-- **Installer terbaru sudah dibangun (2026-11-16 23:19, setelah ADR-039/040):** `build\installer\SEMora-Setup-0.1.0.exe`
+- **Installer terbaru sudah dibangun (2026-11-16 23:19, setelah ADR-039/040):** `build\installer\SEMatrix-Setup-0.1.0.exe`
   (283 MB, SHA-256 `5e29371c9c8dab116fc22b08ddb2faea382bc05105b1e8e53dc59be0a12b2418`), lolos `scripts\check-packaged.py`
   (`engine 0.1.0, R 4.4.3, seminr 2.6.0`). Catatan rilis: belum ada code-signing certificate; tabel fitur baru berstatus
   `r_only` (ADR-030); uji instalasi di mesin Windows bersih tanpa R/Python disarankan sebelum distribusi luas.
 - **Git:** repo sendiri di `D:\project\sem` (dibuat pemilik proyek 2026-11-16), branch `main`, remote private
-  `origin` = github.com/mgs28-mh/semora (push pertama 2026-11-16); `ci.yml` jalan di setiap push ke `main`. Commit dan push
+  `origin` = github.com/mgs28-mh/sematrix (push pertama 2026-11-16); `ci.yml` jalan di setiap push ke `main`. Commit dan push
   hanya bila diminta.
 - **2026-11-16 (lanjutan):** CB-SEM dicocokkan dengan angka tercetak lavaan (ADR-039; 4 bug diperbaiki: FIML pada data
   lengkap, indeks naif untuk MLR/WLSMV, `ordered` tidak dikirim, Δχ² manual). Smoke diperluas ke CB-SEM, narasi, DOCX, XLSX,
-  dan simpan/buka proyek (dialog simpan menjawab sendiri saat `SEMORA_SMOKE=1`). `.semproj.lock` kini dilepas saat
+  dan simpan/buka proyek (dialog simpan menjawab sendiri saat `SEMATRIX_SMOKE=1`). `.semproj.lock` kini dilepas saat
   proyek ditutup atau engine berhenti. Autosave 2 menit + dialog pemulihan saat start (ADR-040). `id.json`/`en.json` dulu
   punya dua blok `project` (yang kedua menimpa yang pertama), sudah digabung dan dijaga `i18n.test.ts`. Proyek tanpa layout
   kini ditata otomatis saat dibuka. Panduan pengguna: docs/18.
@@ -51,7 +51,7 @@ jebakan yang sudah ditemukan, dan backlog berurutan. Status per 2026-11-22.
   R², Q²) tampil netral. UI: ikon aplikasi (`scripts/make-icon.py` → `app/build-resources/icon.ico`), daftar centang kolom
   di tab Data, Min/Maks reverse code wajib diisi, panel "Perhitungan ini" bisa ditutup (tertutup di < 1500 px), label
   setting yang bisa dibaca, jam sesuai bahasa, toolbar kanvas satu baris di 1366 px. Screenshot audit:
-  `SEMORA_SMOKE_SHOTS=1 npm run smoke` → `.cache\smoke\ui-*.png`. Installer di `build\installer` belum memuat perubahan ini.
+  `SEMATRIX_SMOKE_SHOTS=1 npm run smoke` → `.cache\smoke\ui-*.png`. Installer di `build\installer` belum memuat perubahan ini.
 - **2026-11-17 (lanjutan):** job CI `installer` gagal karena Rtools di runner menaruh file `cmd` (bukan exe) di depan PATH;
   `build-engine.ps1` kini memanggil `$env:ComSpec`. Sudah di-push, **belum terbukti lulus di CI** (jalankan workflow `ci`
   manual dengan opsi installer). `npm run dev` diperbaiki untuk TypeScript 7 (`dev.mjs`, commit `64d437c`, belum di-push).
@@ -62,7 +62,7 @@ jebakan yang sudah ditemukan, dan backlog berurutan. Status per 2026-11-22.
   - **Font & Palet:** font antarmuka **Segoe UI Variable** bawaan Windows (sejak 2026-11-27, sebelumnya IBM Plex Sans) dan font OFL **Literata** (diagram, naskah Bab IV) dibundel di `app/src/renderer/assets/fonts/` (lisensi dicatat di `AboutDialog.tsx`). Palet Kobalt & Slate (`#f4f6fa`/`#1d4ed8` terang, `#11151c`/`#7aa2f7` gelap) + toggle Mode Terang/Gelap & Kerapatan (`Normal`/`Padat`) di `App.tsx` (`localStorage`).
   - **Material UI** sempat dipasang di Tahap 1, lalu dilepas (ADR-042): dialog memakai `<dialog>` native, ikon berupa SVG inline.
   - **Desktop native Windows:** titlebar bawaan OS + Menu Bar native (`File`, `Edit`, `View`, `Help` lewat `buildAppMenu()` di `app/src/main/index.ts`), panel *edge-to-edge* dengan *resizable splitters* kiri/kanan di `App.tsx`, kontrol padat `26px`, `.menu` `RunMenu` dengan `max-height` + `overscroll-behavior: contain` + `flex-wrap` + scrollbar tersembunyi, `.topbar` responsif hingga `1000px`, serta `text-transform: uppercase` dan ` · ` di `app/src/renderer/` bersih (`0` sisa).
-  - **Verifikasi 2026-11-21:** `npm run check` (`tsc`, `oxlint` 0 warning/0 error pada 42 file, `prettier`, 32 Vitest) dan `SEMORA_SMOKE_SHOTS=1 npm run smoke` (`ok: true`, `BypassSandbox: true`, 582 modul) lulus.
+  - **Verifikasi 2026-11-21:** `npm run check` (`tsc`, `oxlint` 0 warning/0 error pada 42 file, `prettier`, 32 Vitest) dan `SEMATRIX_SMOKE_SHOTS=1 npm run smoke` (`ok: true`, `BypassSandbox: true`, 582 modul) lulus.
   - **Workflow lanjutan untuk agen berikutnya:**
     1. **Lanjutan UI (`docs/19` Tahap 2–4):** bila pemilik proyek meminta fitur lanjutan, tambahkan *bottom results dock* di layar Model, kartu skor pengukuran + batang CI inline di `ResultView.tsx`, lalu Bab IV interaktif (halaman A4 + referensi sel `{result_id, table, row, column}` di `narrative/generator.py` + `tsgen`).
     2. **Dokumentasi & Rilis:** ADR-042 dan docs/18 sudah ditulis (2026-11-21). Berikutnya bangun ulang installer (`build-installer.ps1 -RSource Local`) dan uji di Windows Sandbox (`test-sandbox.ps1`).
@@ -88,14 +88,14 @@ mediasi (`result/mediation.py`), deskriptif (`rworker/R/describe.R`).
 2. **R worker** (`rworker/R/*.R`): fungsi menerima `list(data_path, model, settings)`, memanggil paket R, mengembalikan
    `list(tables = ..., meta = ...)` lewat `tbl_list()` / `tbl_matrix()`. Fungsi baru didaftarkan di `REGISTRY` (`worker.R`).
    Hitungan tambahan non-paket wajib punya docstring berisi rumus + sumber, dan tes. Warning berkode: `warning("[KODE] teks")`.
-3. **Katalog tabel** (`orchestrator/semora/result/catalog/*.json`): setiap tabel baru wajib terdaftar (kolom, `id_columns`,
+3. **Katalog tabel** (`orchestrator/sematrix/result/catalog/*.json`): setiap tabel baru wajib terdaftar (kolom, `id_columns`,
    `source`, `source_fn`, `status`). `status = "verified_smartpls"` **hanya** bila ada tes yang membandingkan dengan angka
    SmartPLS tercetak, dan daftar di `tests/test_reporting.py::test_verified_tables_are_the_ones_with_literature_tests`
    harus ikut diubah.
 4. **Python**: ModelSpec (`model/spec.py`) + validasi (`model/validate.py`, kode error stabil `MODEL_*`), id aman
    (`model/ids.py`, R tidak pernah melihat nama asli), adapter (`adapters/pls_seminr.py`), entry point (`analysis.py`), RPC
    (`rpc/server.py`). Tabel turunan non-statistik (keputusan, klasifikasi) dibuat di `result/*.py`.
-5. **Kontrak RPC**: ubah `rpc/schemas/types.json` / `methods.json`, lalu jalankan `.venv\Scripts\python -m semora.rpc.tsgen`.
+5. **Kontrak RPC**: ubah `rpc/schemas/types.json` / `methods.json`, lalu jalankan `.venv\Scripts\python -m sematrix.rpc.tsgen`.
    Jangan menyunting `app/src/shared/rpc-schema.ts`. Tes memastikan file TS mutakhir dan output nyata cocok dengan skema.
 6. **Interpretasi/narasi** (bila relevan): aturan di `interpret/rules/hair2022.yaml` (pakai `where:` untuk memilih baris),
    pita narasi di bagian `narrative:` YAML, template `narrative/templates/{id,en}.j2`. Ambang **tidak boleh** ditulis
@@ -113,8 +113,8 @@ mediasi (`result/mediation.py`), deskriptif (`rworker/R/describe.R`).
 ## 4. Checklist sebelum menyatakan selesai
 ```
 . .\scripts\dev-env.ps1
-.venv\Scripts\python -m semora.rpc.tsgen --check
-cd orchestrator; ..\.venv\Scripts\python -m ruff check semora tests ..\validation ..\scripts; ..\.venv\Scripts\python -m mypy semora; cd ..
+.venv\Scripts\python -m sematrix.rpc.tsgen --check
+cd orchestrator; ..\.venv\Scripts\python -m ruff check sematrix tests ..\validation ..\scripts; ..\.venv\Scripts\python -m mypy sematrix; cd ..
 .venv\Scripts\python -m pytest orchestrator -q
 cd rworker; ..\r\R-4.4.3\bin\x64\Rscript.exe tests\testthat.R; cd ..
 .venv\Scripts\python -m pytest validation -q          # ± 12 menit, jalankan di background
@@ -158,7 +158,7 @@ ulang seluruh repo. Format TS: `npx prettier --write src` (lebar 110). Laporkan 
 
 **B. UI, rilis, dan utang kecil**
 1. ~~Dialog konflik `PROJECT_CONFLICT`, `.semproj.lock`, migrasi `format_version`, versi R/paket di manifest~~ — selesai.
-2. ~~Satu sumber nomor versi (`app/package.json` ↔ `semora.__version__`), About + lisensi + sitasi~~ — selesai.
+2. ~~Satu sumber nomor versi (`app/package.json` ↔ `sematrix.__version__`), About + lisensi + sitasi~~ — selesai.
 3. ~~Cek `latest.json` di folder bersama saat start (`app.check_update`, ADR-026)~~ — selesai.
 4. ~~Pilih sheet/baris header XLSX di UI; value labels & column labels SPSS~~ — selesai.
 5. ~~Chart bootstrap CI & simple slope (SVG) + blok "Kode R (seminr)" read-only~~ — selesai.

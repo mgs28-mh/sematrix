@@ -6,7 +6,7 @@ import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from semora.project import _lock_path, _read_and_touch_lock, release_lock
+from sematrix.project import _lock_path, _read_and_touch_lock, release_lock
 
 
 def _foreign_lock(path: Path, opened_at: datetime) -> None:

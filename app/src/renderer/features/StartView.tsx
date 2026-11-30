@@ -24,17 +24,17 @@ export function StartView() {
   const [example, setExample] = useState<string | null>(null);
 
   useEffect(() => {
-    void window.semora.examplePath().then(setExample);
+    void window.sematrix.examplePath().then(setExample);
   }, []);
 
   async function pickData() {
-    const path = await window.semora.openDataFile();
+    const path = await window.sematrix.openDataFile();
     if (!path) return;
     await importAndReview(path);
   }
 
   async function pickProject() {
-    const path = await window.semora.openProjectFile();
+    const path = await window.sematrix.openProjectFile();
     if (path) await openProject(path);
   }
 

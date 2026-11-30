@@ -7,9 +7,9 @@ from typing import Any
 import jsonschema
 from samples import sample_result
 
-from semora.export.format import format_num
-from semora.narrative.generator import generate_narrative
-from semora.rpc.schema import bundle
+from sematrix.export.format import format_num
+from sematrix.narrative.generator import generate_narrative
+from sematrix.rpc.schema import bundle
 
 
 def _cell(result: dict[str, Any], span: dict[str, Any]) -> Any:

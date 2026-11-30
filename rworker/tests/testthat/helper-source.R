@@ -6,8 +6,8 @@ local({
   }
 })
 
-expect_semora_error <- function(expr, code) {
-  err <- tryCatch(expr, semora_error = function(e) e)
-  testthat::expect_s3_class(err, "semora_error")
+expect_sematrix_error <- function(expr, code) {
+  err <- tryCatch(expr, sematrix_error = function(e) e)
+  testthat::expect_s3_class(err, "sematrix_error")
   testthat::expect_identical(err$code, code)
 }

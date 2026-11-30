@@ -6,8 +6,8 @@ from pathlib import Path
 
 import jsonschema
 
-from semora.project import open_project, save_project
-from semora.rpc.schema import bundle
+from sematrix.project import open_project, save_project
+from sematrix.rpc.schema import bundle
 
 COMP = {"id": "COMP", "indicators": ["comp_1", "comp_2"], "mode": "reflective"}
 CUSA = {"id": "CUSA", "indicators": ["cusa"], "mode": "single_item"}

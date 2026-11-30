@@ -9,10 +9,10 @@ import pandas as pd
 import pytest
 from conftest import lookup
 
-from semora.analysis import run_pls
-from semora.errors import DataError, RWorkerError
-from semora.jobs.rworker_client import RWorker
-from semora.model.spec import ModelSpec
+from sematrix.analysis import run_pls
+from sematrix.errors import DataError, RWorkerError
+from sematrix.jobs.rworker_client import RWorker
+from sematrix.model.spec import ModelSpec
 
 pytestmark = pytest.mark.protocol
 

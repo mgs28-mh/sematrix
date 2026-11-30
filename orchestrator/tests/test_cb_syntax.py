@@ -6,10 +6,10 @@ from typing import Any
 
 import pytest
 
-from semora.errors import ModelError
-from semora.model.spec import ModelSpec
-from semora.model.syntax import hide_names, parse_lavaan_via_r, to_lavaan_syntax
-from semora.model.validate import validate_cb, validate_pls
+from sematrix.errors import ModelError
+from sematrix.model.spec import ModelSpec
+from sematrix.model.syntax import hide_names, parse_lavaan_via_r, to_lavaan_syntax
+from sematrix.model.validate import validate_cb, validate_pls
 
 F = {"id": "F", "indicators": ["x1", "x2", "x3"], "mode": "reflective"}
 G = {"id": "G", "indicators": ["y1", "y2", "y3"], "mode": "reflective"}
@@ -97,7 +97,7 @@ def test_validate_covariances_rules() -> None:
 
 
 def test_validate_rejects_symmetric_duplicate_moderations() -> None:
-    from semora.model.spec import ModelSpec
+    from sematrix.model.spec import ModelSpec
 
     spec = ModelSpec.from_dict(
         {

@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { engineLaunch } from "./engine";
+import { APP_NAME, LEGACY_NAME, migrateLegacyData } from "./legacyData";
 import { RotatingLog } from "./log";
 import { DEFAULT_BOUNDS, MIN_HEIGHT, MIN_WIDTH, readWindowState, writeWindowState } from "./windowState";
 
@@ -14,33 +15,33 @@ afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 describe("engineLaunch", () => {
   const base = {
     repoRoot: "D:\\repo",
-    resourcesPath: "C:\\Users\\Budi Santoso\\AppData\\Local\\Programs\\SEMora\\resources",
+    resourcesPath: "C:\\Users\\Budi Santoso\\AppData\\Local\\Programs\\SEMatrix\\resources",
     logDir: "L:\\logs",
   };
 
   it("runs the venv Python with job files in the repo cache during development", () => {
     const launch = engineLaunch({ ...base, packaged: false }, {});
     expect(launch.command).toBe(path.join("D:\\repo", ".venv", "Scripts", "python.exe"));
-    expect(launch.args).toEqual(["-m", "semora"]);
-    expect(launch.env.SEMORA_TMP).toBe(path.join("D:\\repo", ".cache", "tmp"));
-    expect(launch.env.SEMORA_LOG_DIR).toBe("L:\\logs");
-    expect(launch.env.SEMORA_WORK).toBe(path.join("D:\\repo", ".cache", "work"));
-    expect(launch.env.SEMORA_CONFIG).toBe(path.join("D:\\repo", ".cache", "config"));
+    expect(launch.args).toEqual(["-m", "sematrix"]);
+    expect(launch.env.SEMATRIX_TMP).toBe(path.join("D:\\repo", ".cache", "tmp"));
+    expect(launch.env.SEMATRIX_LOG_DIR).toBe("L:\\logs");
+    expect(launch.env.SEMATRIX_WORK).toBe(path.join("D:\\repo", ".cache", "work"));
+    expect(launch.env.SEMATRIX_CONFIG).toBe(path.join("D:\\repo", ".cache", "config"));
     expect(launch.env.R_LIBS).toBeUndefined();
   });
 
   it("uses the bundled engine, R and library only, when installed", () => {
     const launch = engineLaunch({ ...base, packaged: true }, {});
     const res = base.resourcesPath;
-    expect(launch.command).toBe(path.join(res, "orchestrator", "semora-engine.exe"));
+    expect(launch.command).toBe(path.join(res, "orchestrator", "sematrix-engine.exe"));
     expect(launch.args).toEqual([]);
-    expect(launch.env.SEMORA_RSCRIPT).toBe(path.join(res, "r", "bin", "x64", "Rscript.exe"));
-    expect(launch.env.SEMORA_RWORKER_DIR).toBe(path.join(res, "rworker"));
+    expect(launch.env.SEMATRIX_RSCRIPT).toBe(path.join(res, "r", "bin", "x64", "Rscript.exe"));
+    expect(launch.env.SEMATRIX_RWORKER_DIR).toBe(path.join(res, "rworker"));
     for (const key of ["R_LIBS", "R_LIBS_USER", "R_LIBS_SITE"]) {
       expect(launch.env[key]).toBe(path.join(res, "r", "library"));
     }
-    expect(launch.env.SEMORA_R_VANILLA).toBe("1");
-    expect(launch.env.SEMORA_TMP).toBeUndefined(); // the engine defaults to %LOCALAPPDATA%\SEMora\tmp
+    expect(launch.env.SEMATRIX_R_VANILLA).toBe("1");
+    expect(launch.env.SEMATRIX_TMP).toBeUndefined(); // the engine defaults to %LOCALAPPDATA%\SEMatrix\tmp
   });
 });
 
@@ -87,5 +88,45 @@ describe("windowState", () => {
       height: MIN_HEIGHT,
       maximized: false,
     });
+  });
+});
+
+describe("migrateLegacyData (ADR-060)", () => {
+  function setup(name: string): { appData: string; local: string } {
+    const root = path.join(scratch, name);
+    const appData = path.join(root, "Roaming");
+    const local = path.join(root, "Local");
+    mkdirSync(path.join(appData, LEGACY_NAME), { recursive: true });
+    mkdirSync(path.join(local, LEGACY_NAME, "work", "abc"), { recursive: true });
+    writeFileSync(path.join(appData, LEGACY_NAME, "team-profile.json"), '{"v":1}');
+    writeFileSync(path.join(appData, LEGACY_NAME, "window-state.json"), '{"width":1200}');
+    writeFileSync(path.join(local, LEGACY_NAME, "work", "abc", "autosave.semproj"), "x");
+    return { appData, local };
+  }
+
+  it("copies the profile, window state and work folder once, leaving the old ones", () => {
+    const { appData, local } = setup("fresh");
+    const copied = migrateLegacyData(appData, local);
+    expect(copied).toHaveLength(3);
+    expect(readFileSync(path.join(appData, APP_NAME, "team-profile.json"), "utf8")).toBe('{"v":1}');
+    expect(existsSync(path.join(appData, APP_NAME, "window-state.json"))).toBe(true);
+    expect(existsSync(path.join(local, APP_NAME, "work", "abc", "autosave.semproj"))).toBe(true);
+    expect(existsSync(path.join(appData, LEGACY_NAME, "team-profile.json"))).toBe(true);
+    expect(migrateLegacyData(appData, local)).toEqual([]);
+  });
+
+  it("never overwrites what the new app already wrote", () => {
+    const { appData, local } = setup("existing");
+    mkdirSync(path.join(appData, APP_NAME), { recursive: true });
+    writeFileSync(path.join(appData, APP_NAME, "team-profile.json"), '{"v":2}');
+    mkdirSync(path.join(local, APP_NAME, "work"), { recursive: true });
+    expect(migrateLegacyData(appData, local)).toEqual([]);
+    expect(readFileSync(path.join(appData, APP_NAME, "team-profile.json"), "utf8")).toBe('{"v":2}');
+    expect(existsSync(path.join(local, APP_NAME, "work", "abc"))).toBe(false);
+  });
+
+  it("does nothing without a SEMora install", () => {
+    const root = path.join(scratch, "none");
+    expect(migrateLegacyData(path.join(root, "Roaming"), path.join(root, "Local"))).toEqual([]);
   });
 });

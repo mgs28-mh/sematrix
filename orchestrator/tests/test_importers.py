@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from semora.data.importers import detect_decimal, detect_delimiter, import_csv
-from semora.errors import DataError
+from sematrix.data.importers import detect_decimal, detect_delimiter, import_csv
+from sematrix.errors import DataError
 
 
 def write(tmp_path: Path, text: str, name: str = "data.csv") -> Path:

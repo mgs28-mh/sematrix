@@ -9,12 +9,12 @@ import pandas as pd
 import pytest
 from conftest import lookup
 
-from semora.analysis import run_pls, run_pls_plsc, run_pls_plsc_bootstrap
-from semora.errors import ModelError
-from semora.jobs.rworker_client import RWorker
-from semora.model.spec import ModelSpec
-from semora.result.catalog import load_catalog
-from semora.settings import BootstrapSettings
+from sematrix.analysis import run_pls, run_pls_plsc, run_pls_plsc_bootstrap
+from sematrix.errors import ModelError
+from sematrix.jobs.rworker_client import RWorker
+from sematrix.model.spec import ModelSpec
+from sematrix.result.catalog import load_catalog
+from sematrix.settings import BootstrapSettings
 
 SPEC_MIXED = {
     "constructs": [

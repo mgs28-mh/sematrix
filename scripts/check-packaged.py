@@ -34,19 +34,19 @@ def resources_dir() -> Path:
 
 def engine_env(res: Path) -> dict[str, str]:
     lib = str(res / "r" / "library")
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("R_", "SEMORA_", "RENV_"))}
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("R_", "SEMATRIX_", "RENV_"))}
     env.update(
         {
-            "SEMORA_RSCRIPT": str(res / "r" / "bin" / "x64" / "Rscript.exe"),
-            "SEMORA_RWORKER_DIR": str(res / "rworker"),
+            "SEMATRIX_RSCRIPT": str(res / "r" / "bin" / "x64" / "Rscript.exe"),
+            "SEMATRIX_RWORKER_DIR": str(res / "rworker"),
             "R_LIBS": lib,
             "R_LIBS_USER": lib,
             "R_LIBS_SITE": lib,
-            "SEMORA_R_VANILLA": "1",
+            "SEMATRIX_R_VANILLA": "1",
             # Keep this check off drive C (the installed app uses %APPDATA% / %LOCALAPPDATA%).
-            "SEMORA_LOG_DIR": str(CACHE / "logs-packaged"),
-            "SEMORA_TMP": str(CACHE / "tmp"),
-            "SEMORA_WORK": str(CACHE / "work"),
+            "SEMATRIX_LOG_DIR": str(CACHE / "logs-packaged"),
+            "SEMATRIX_TMP": str(CACHE / "tmp"),
+            "SEMATRIX_WORK": str(CACHE / "work"),
         }
     )
     return env
@@ -54,7 +54,7 @@ def engine_env(res: Path) -> dict[str, str]:
 
 class Engine:
     def __init__(self, res: Path) -> None:
-        exe = res / "orchestrator" / "semora-engine.exe"
+        exe = res / "orchestrator" / "sematrix-engine.exe"
         if not exe.is_file():
             raise SystemExit(f"engine not found: {exe}")
         self.proc = subprocess.Popen(

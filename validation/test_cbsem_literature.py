@@ -14,10 +14,10 @@ import pandas as pd
 import pytest
 from conftest import lookup
 
-from semora.analysis import run_cb_invariance, run_cb_sem
-from semora.jobs.rworker_client import RWorker
-from semora.model.spec import ModelSpec
-from semora.settings import CbSettings
+from sematrix.analysis import run_cb_invariance, run_cb_sem
+from sematrix.jobs.rworker_client import RWorker
+from sematrix.model.spec import ModelSpec
+from sematrix.settings import CbSettings
 
 HERE = Path(__file__).parent
 EXPECTED: dict[str, Any] = json.loads(

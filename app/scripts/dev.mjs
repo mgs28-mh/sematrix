@@ -18,7 +18,7 @@ await server.listen();
 const url = server.resolvedUrls?.local[0];
 if (!url) throw new Error("Vite did not report a local URL");
 
-const env = { ...process.env, SEMORA_DEV_URL: url };
+const env = { ...process.env, SEMATRIX_DEV_URL: url };
 // Terminals inside VS Code set this, which makes Electron behave like plain Node.
 delete env.ELECTRON_RUN_AS_NODE;
 

@@ -1,4 +1,4 @@
-# SEMora R worker: reads one JSON request per line from stdin, writes marked JSON lines
+# SEMatrix R worker: reads one JSON request per line from stdin, writes marked JSON lines
 # to stdout (ADR-017). Started by the orchestrator with the working directory set to rworker/.
 
 options(warn = 1)
@@ -43,8 +43,8 @@ REGISTRY <- list(
 
 handle <- function(req) {
   warnings <- list()
-  assign(".semora_request_id", req$id, envir = globalenv())
-  on.exit(assign(".semora_request_id", NULL, envir = globalenv()), add = TRUE)
+  assign(".sematrix_request_id", req$id, envir = globalenv())
+  on.exit(assign(".sematrix_request_id", NULL, envir = globalenv()), add = TRUE)
   out <- tryCatch(
     withCallingHandlers(
       {

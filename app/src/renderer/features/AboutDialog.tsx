@@ -1,4 +1,4 @@
-// Help > About SEMora: versions, R package citations, third-party licenses.
+// Help > About SEMatrix: versions, R package citations, third-party licenses.
 import { useTranslation } from "react-i18next";
 import { AppDialog } from "../components/AppDialog";
 import licenses from "../assets/licenses.json";
@@ -26,7 +26,7 @@ export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => v
       open={open}
       onClose={onClose}
       wide
-      title={`SEMora ${hello?.app_version ?? ""}`}
+      title={`SEMatrix ${hello?.app_version ?? ""}`}
       actions={
         <button type="button" className="btn-primary" onClick={onClose}>
           {t("about.close")}

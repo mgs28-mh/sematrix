@@ -2,7 +2,7 @@
 
 Every numeric cell is compared within 1e-9 so any R package or adapter drift fails immediately.
 To regenerate snapshots after an intentional change:
-    SEMORA_UPDATE_SNAPSHOTS=1 .venv\\Scripts\\python -m pytest validation\\test_snapshots.py
+    SEMATRIX_UPDATE_SNAPSHOTS=1 .venv\\Scripts\\python -m pytest validation\\test_snapshots.py
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ import pandas as pd
 import pytest
 from conftest import CORE_PATHS, REFLECTIVE
 
-from semora.analysis import (
+from sematrix.analysis import (
     run_cb_compare,
     run_cb_invariance,
     run_cb_sem,
@@ -30,9 +30,9 @@ from semora.analysis import (
     run_pls_predict,
     run_pls_redundancy,
 )
-from semora.jobs.rworker_client import RWorker
-from semora.model.spec import ModelSpec
-from semora.settings import BootstrapSettings, CbSettings, PredictSettings
+from sematrix.jobs.rworker_client import RWorker
+from sematrix.model.spec import ModelSpec
+from sematrix.settings import BootstrapSettings, CbSettings, PredictSettings
 
 SNAPSHOT_DIR = Path(__file__).parent / "expected" / "snapshots"
 
@@ -57,7 +57,7 @@ def _canonical_tables(result: dict[str, Any]) -> dict[str, Any]:
 def _assert_matches_snapshot(kind: str, result: dict[str, Any]) -> None:
     path = SNAPSHOT_DIR / f"{kind}.json"
     actual = _canonical_tables(result)
-    if os.environ.get("SEMORA_UPDATE_SNAPSHOTS") == "1":
+    if os.environ.get("SEMATRIX_UPDATE_SNAPSHOTS") == "1":
         SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(actual, indent=2) + "\n", encoding="utf-8")
         return

@@ -140,7 +140,7 @@ export function narrativeActions(
       if (ids.length === 0 || draftIsStale(get(), ids)) {
         if ((await ask({ kind: "stale_export" })) === "cancel") return;
       }
-      const path = await window.semora.saveDocxFile();
+      const path = await window.sematrix.saveDocxFile();
       if (!path) return;
       const { narrativeText, narrativeLang, narrativeApa } = get();
       const res = await call<{ path: string }>("export.docx", {
@@ -160,7 +160,7 @@ export function narrativeActions(
         if ((await ask({ kind: "stale_export" })) === "cancel") return;
       }
       // The page on screen is printed; print rules in styles.css leave only the manuscript.
-      const saved = await window.semora.savePdfFile("bab4-semora.pdf");
+      const saved = await window.sematrix.savePdfFile("bab4-sematrix.pdf");
       if (saved === "failed") set({ error: { code: "PDF_FAILED", message: "" } });
       else if (saved) set({ notice: "narrative.exported_pdf" });
     },

@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from semora.errors import ModelError
-from semora.model.ids import IdMap
-from semora.model.spec import ModelSpec
-from semora.model.validate import validate_mga
+from sematrix.errors import ModelError
+from sematrix.model.ids import IdMap
+from sematrix.model.spec import ModelSpec
+from sematrix.model.validate import validate_mga
 
 
 def test_model_spec_and_idmap_groups() -> None:

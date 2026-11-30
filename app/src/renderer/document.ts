@@ -214,13 +214,13 @@ export function documentActions(
       const key = get().autosaveKey;
       const how = await leave();
       if (!how) return;
-      const failed = await window.semora.installUpdate();
+      const failed = await window.sematrix.installUpdate();
       if (failed) {
         set({ error: failed });
         return;
       }
       if (how === "discard") await dropSnapshot(key);
-      window.semora.confirmClose();
+      window.sematrix.confirmClose();
     },
 
     requestClose: async () => {
@@ -235,7 +235,7 @@ export function documentActions(
         if (!how) return;
         if (how === "discard") await dropSnapshot(key);
       }
-      window.semora.confirmClose();
+      window.sematrix.confirmClose();
     },
 
     requestNewProject: async () => {
@@ -301,11 +301,11 @@ export function documentActions(
 
     saveProject: async (saveAs = false, forceOverwrite = false) => {
       const { projectPath, projectUuid, projectRevision, autosaveKey } = get();
-      const target = !saveAs && projectPath ? projectPath : await window.semora.saveProjectFile();
+      const target = !saveAs && projectPath ? projectPath : await window.sematrix.saveProjectFile();
       if (!target) return false;
       // Taken before the call: an edit made while saving is still unsaved afterwards.
       const content = projectContent(get());
-      const reply = await window.semora.call<ProjectSaveResult>("project.save", {
+      const reply = await window.sematrix.call<ProjectSaveResult>("project.save", {
         path: target,
         project_uuid: projectUuid,
         expected_revision: projectRevision,
@@ -345,14 +345,14 @@ export function documentActions(
         // Undone back to what is on disk: the snapshot would only offer a useless recovery.
         if (s.snapshotPath) {
           set({ snapshotPath: null, lastAutosave: s.savedContent });
-          await window.semora.call("project.recovery_discard", { autosave_key: s.autosaveKey });
+          await window.sematrix.call("project.recovery_discard", { autosave_key: s.autosaveKey });
         }
         return;
       }
       const content = projectContent(s);
       const signature = JSON.stringify(content);
       if (signature === s.lastAutosave) return;
-      const reply = await window.semora.call<{ autosave_path: string }>("project.autosave", {
+      const reply = await window.sematrix.call<{ autosave_path: string }>("project.autosave", {
         autosave_key: s.autosaveKey,
         project_path: s.projectPath,
         base_revision: s.projectRevision,
@@ -366,8 +366,8 @@ export function documentActions(
 
     restartEngine: async () => {
       set({ engine: "starting", error: null });
-      await window.semora.restartEngine();
-      const hello = await window.semora.call<Hello>("engine.hello");
+      await window.sematrix.restartEngine();
+      const hello = await window.sematrix.call<Hello>("engine.hello");
       if (!hello.ok) {
         set({ engine: "failed", error: { code: "ENGINE_STOPPED", message: hello.error.message } });
         return;
@@ -375,12 +375,12 @@ export function documentActions(
       set({ engine: "ready", hello: hello.result });
       const { dataset, results, snapshotPath, projectPath } = get();
       if (!dataset && results.length === 0) return;
-      let restored = await window.semora.call<{ dataset_ids: string[] }>("session.restore", {
+      let restored = await window.sematrix.call<{ dataset_ids: string[] }>("session.restore", {
         path: snapshotPath ?? projectPath,
         results,
       });
       // The file is gone or unreadable: at least give the results back.
-      if (!restored.ok) restored = await window.semora.call("session.restore", { path: null, results });
+      if (!restored.ok) restored = await window.sematrix.call("session.restore", { path: null, results });
       const back = restored.ok && (!dataset || restored.result.dataset_ids.includes(dataset.dataset_id));
       if (back) set({ notice: "app.engine_restored" });
       else set({ error: { code: "ENGINE_DATA_LOST", message: "" } });

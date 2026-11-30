@@ -1,8 +1,8 @@
 {
-  "name": "semora-app",
+  "name": "sematrix-app",
   "version": "0.2.1",
   "private": true,
-  "description": "SEMora desktop shell (Electron + React)",
+  "description": "SEMatrix desktop shell (Electron + React)",
   "main": "dist-electron/main/index.js",
   "scripts": {
     "dev": "node scripts/dev.mjs",
@@ -38,5 +38,5 @@
     "vite": "^8.3.8",
     "vitest": "^5.1.0"
   },
-  "author": "SEMora team"
+  "author": "SEMatrix team"
 }

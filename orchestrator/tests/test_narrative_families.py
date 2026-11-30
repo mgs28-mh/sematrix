@@ -7,8 +7,8 @@ from typing import Any
 import pytest
 from samples import sample_result
 
-from semora.interpret.engine import evaluate_result
-from semora.narrative.generator import generate_narrative
+from sematrix.interpret.engine import evaluate_result
+from sematrix.narrative.generator import generate_narrative
 
 
 def _tbl(columns: list[str], data: list[list[Any]]) -> dict[str, Any]:

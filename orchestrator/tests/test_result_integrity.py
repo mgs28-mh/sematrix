@@ -12,10 +12,10 @@ from docx import Document
 from samples import sample_result
 from test_rpc_schema import NoWorker, _call
 
-from semora.autosave import list_autosaves
-from semora.export.docx_export import export_docx
-from semora.narrative.generator import generate_narrative
-from semora.rpc.server import Server
+from sematrix.autosave import list_autosaves
+from sematrix.export.docx_export import export_docx
+from sematrix.narrative.generator import generate_narrative
+from sematrix.rpc.server import Server
 
 MODEL: dict[str, Any] = {
     "constructs": [
@@ -55,7 +55,7 @@ def _describe() -> dict[str, Any]:
 
 @pytest.fixture()
 def srv(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Server, list[dict[str, Any]]]:
-    monkeypatch.setenv("SEMORA_WORK", str(tmp_path / "work"))
+    monkeypatch.setenv("SEMATRIX_WORK", str(tmp_path / "work"))
     sent: list[dict[str, Any]] = []
     return Server(sent.append, worker_factory=NoWorker), sent  # type: ignore[arg-type]
 
@@ -119,7 +119,7 @@ def test_job_result_records_its_inputs(
     dataset = _call(srv, "data.import", {"path": str(csv), "missing_markers": ["-99"]})
     jobs: list[Any] = []
     monkeypatch.setattr(server._jobs, "submit", lambda kind, fn: jobs.append(fn) or "j_test")
-    monkeypatch.setattr("semora.rpc.server.run_pls", lambda *a, **k: {"tables": {}})
+    monkeypatch.setattr("sematrix.rpc.server.run_pls", lambda *a, **k: {"tables": {}})
     _call(srv, "pls.run", {"dataset_id": dataset["dataset_id"], "model": MODEL})
 
     result = jobs[0](None, lambda message: None)

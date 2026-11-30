@@ -1,5 +1,5 @@
 // Recently opened or saved projects, per Windows user. A convenience: losing it loses nothing.
-const KEY = "semora.recent";
+const KEY = "sematrix.recent";
 const LIMIT = 6;
 
 export function readRecent(): string[] {

@@ -13,11 +13,11 @@ import pandas as pd
 import pytest
 from conftest import lookup
 
-from semora.analysis import run_pls, run_pls_bootstrap, run_pls_predict
-from semora.errors import SemoraError
-from semora.jobs.rworker_client import RWorker
-from semora.model.spec import ModelSpec
-from semora.settings import BootstrapSettings, PredictSettings
+from sematrix.analysis import run_pls, run_pls_bootstrap, run_pls_predict
+from sematrix.errors import SematrixError
+from sematrix.jobs.rworker_client import RWorker
+from sematrix.model.spec import ModelSpec
+from sematrix.settings import BootstrapSettings, PredictSettings
 
 BOOT_TABLES = (
     "boot_path_coefficients",
@@ -101,7 +101,7 @@ def test_bootstrap_original_equals_algorithm(
 
 
 def test_invalid_settings_are_rejected() -> None:
-    with pytest.raises(SemoraError) as info:
+    with pytest.raises(SematrixError) as info:
         BootstrapSettings(ci="studentized")  # type: ignore[arg-type]
     assert info.value.code == "SETTING_INVALID"
 

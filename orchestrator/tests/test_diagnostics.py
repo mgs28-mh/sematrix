@@ -11,26 +11,26 @@ from pathlib import Path
 
 import pytest
 
-from semora import diagnostics
-from semora.data.importers import import_data
-from semora.diagnostics import RECENT, export_diagnostics, log_dir, setup_logging
+from sematrix import diagnostics
+from sematrix.data.importers import import_data
+from sematrix.diagnostics import RECENT, export_diagnostics, log_dir, setup_logging
 
 
 def test_log_dir_only_on_request_or_when_installed(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("SEMORA_LOG_DIR", raising=False)
+    monkeypatch.delenv("SEMATRIX_LOG_DIR", raising=False)
     monkeypatch.delattr(sys, "frozen", raising=False)
     assert log_dir() is None  # dev and tests: stderr only, nothing on drive C
 
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setenv("APPDATA", r"X:\Users\Budi Santoso\AppData\Roaming")
-    assert log_dir() == Path(r"X:\Users\Budi Santoso\AppData\Roaming") / "SEMora" / "logs"
+    assert log_dir() == Path(r"X:\Users\Budi Santoso\AppData\Roaming") / "SEMatrix" / "logs"
 
-    monkeypatch.setenv("SEMORA_LOG_DIR", r"Y:\logs")
+    monkeypatch.setenv("SEMATRIX_LOG_DIR", r"Y:\logs")
     assert log_dir() == Path(r"Y:\logs")
 
 
 def test_setup_logging_rotates_5_x_10_mb(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("SEMORA_LOG_DIR", str(tmp_path / "logs"))
+    monkeypatch.setenv("SEMATRIX_LOG_DIR", str(tmp_path / "logs"))
     root = logging.getLogger()
     before = list(root.handlers)
     try:
@@ -40,7 +40,7 @@ def test_setup_logging_rotates_5_x_10_mb(tmp_path: Path, monkeypatch: pytest.Mon
         assert len(files) == 1
         assert files[0].maxBytes == 10 * 1024 * 1024
         assert files[0].backupCount + 1 == 5
-        logging.getLogger("semora.test").warning("disk penuh")
+        logging.getLogger("sematrix.test").warning("disk penuh")
         files[0].flush()
         assert "disk penuh" in (tmp_path / "logs" / diagnostics.LOG_FILE).read_text("utf-8")
     finally:
@@ -57,7 +57,7 @@ def test_export_leaves_data_out_unless_asked(tmp_path: Path) -> None:
     csv = tmp_path / "rahasia.csv"
     csv.write_text("x1,x2\n1,2\n", encoding="utf-8")
     ds = import_data(csv)
-    record = {"name": "semora.jobs", "levelname": "WARNING", "msg": "oops"}
+    record = {"name": "sematrix.jobs", "levelname": "WARNING", "msg": "oops"}
     RECENT.emit(logging.makeLogRecord(record))
 
     out = export_diagnostics(
@@ -92,17 +92,17 @@ def test_export_leaves_data_out_unless_asked(tmp_path: Path) -> None:
 
 
 def test_rworker_vanilla_only_when_installed(monkeypatch: pytest.MonkeyPatch) -> None:
-    from semora.jobs.rworker_client import rworker_command
+    from sematrix.jobs.rworker_client import rworker_command
 
     rscript = Path(r"C:\Program Files\R\bin\x64\Rscript.exe")
-    monkeypatch.delenv("SEMORA_R_VANILLA", raising=False)
+    monkeypatch.delenv("SEMATRIX_R_VANILLA", raising=False)
     assert rworker_command(rscript) == [str(rscript), "worker.R"]
-    monkeypatch.setenv("SEMORA_R_VANILLA", "1")
+    monkeypatch.setenv("SEMATRIX_R_VANILLA", "1")
     assert rworker_command(rscript) == [str(rscript), "--vanilla", "worker.R"]
 
 
 def test_clean_tmp_removes_only_job_folders(tmp_path: Path) -> None:
-    from semora.paths import clean_tmp
+    from sematrix.paths import clean_tmp
 
     (tmp_path / "a1b2c3d4").mkdir()
     (tmp_path / "a1b2c3d4" / "data.parquet").write_bytes(b"x")

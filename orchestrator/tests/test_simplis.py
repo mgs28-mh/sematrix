@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from semora.errors import ModelError
-from semora.model.simplis import looks_like_simplis, parse_simplis, to_simplis
-from semora.model.syntax import to_lavaan_syntax
+from sematrix.errors import ModelError
+from sematrix.model.simplis import looks_like_simplis, parse_simplis, to_simplis
+from sematrix.model.syntax import to_lavaan_syntax
 
 # The team's LISREL 8.80 input as LISREL echoed it (see expected/literature/lisrel_semmm.json).
 TEAM = """

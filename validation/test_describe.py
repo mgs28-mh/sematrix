@@ -12,8 +12,8 @@ from typing import Any
 import pandas as pd
 import pytest
 
-from semora.analysis import run_describe
-from semora.jobs.rworker_client import RWorker
+from sematrix.analysis import run_describe
+from sematrix.jobs.rworker_client import RWorker
 
 pytestmark = pytest.mark.literature
 

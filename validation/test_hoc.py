@@ -13,11 +13,11 @@ import pandas as pd
 import pytest
 from conftest import lookup
 
-from semora.analysis import run_pls, run_pls_bootstrap, run_pls_predict
-from semora.errors import SemoraError
-from semora.jobs.rworker_client import RWorker
-from semora.model.spec import ModelSpec
-from semora.settings import BootstrapSettings
+from sematrix.analysis import run_pls, run_pls_bootstrap, run_pls_predict
+from sematrix.errors import SematrixError
+from sematrix.jobs.rworker_client import RWorker
+from sematrix.model.spec import ModelSpec
+from sematrix.settings import BootstrapSettings
 
 pytestmark = pytest.mark.literature
 
@@ -85,6 +85,6 @@ def test_hoc_bootstrap_and_bca(worker: RWorker, corp_rep: pd.DataFrame, tmp_path
     for dim in DIMENSIONS:
         assert lookup(boot, "boot_outer_loadings", "stdev", indicator=dim, construct="REP") > 0
         assert lookup(boot, "boot_outer_loadings_bca", "ci_lo", indicator=dim, construct="REP") < 1
-    with pytest.raises(SemoraError) as info:
+    with pytest.raises(SematrixError) as info:
         run_pls_predict(worker, corp_rep, ModelSpec.from_dict(SPEC), tmp_dir=tmp_path)
     assert info.value.code == "MODEL_UNSUPPORTED"

@@ -23,10 +23,10 @@ export function RCode({ resultId }: { resultId: string }) {
     async function read(): Promise<string | null> {
       if (isCb) {
         if (!model) return null;
-        const reply = await window.semora.call<{ syntax: string }>("model.to_lavaan", { model });
+        const reply = await window.sematrix.call<{ syntax: string }>("model.to_lavaan", { model });
         return reply.ok ? reply.result.syntax : null;
       }
-      const reply = await window.semora.call<{ code: string }>("result.r_code", { result_id: resultId });
+      const reply = await window.sematrix.call<{ code: string }>("result.r_code", { result_id: resultId });
       return reply.ok ? reply.result.code : null;
     }
     void read().then((text) => {

@@ -103,12 +103,12 @@ Sekali per mesin, sebagai administrator, lalu restart:
 |---|---|
 | Mesin bersih | tidak ada R atau Python |
 | Offline | tidak ada jaringan (prinsip offline-first) |
-| Install senyap | `/S /D=` ke folder ber-spasi dan non-ASCII (`Programs\SEMora Ñame Tés`) |
+| Install senyap | `/S /D=` ke folder ber-spasi dan non-ASCII (`Programs\SEMatrix Ñame Tés`) |
 | Isi instalasi | `app.asar`, engine, R portable + `library\seminr`, `rworker` tanpa `.Rprofile` |
 | Per-user | entri uninstall dan asosiasi `.semproj`/`.semmodel` di HKCU, bukan HKLM |
 | Smoke GUI | app terpasang: import data dari folder non-ASCII, PLS + bootstrap, 0.504 dan R² di kanvas, tabel |
-| Log | `app.log` + `engine.log` di `%APPDATA%\SEMora\logs`, tanpa baris ERROR |
-| Uninstall senyap | program terhapus, `%APPDATA%\SEMora` tetap ada |
+| Log | `app.log` + `engine.log` di `%APPDATA%\SEMatrix\logs`, tanpa baris ERROR |
+| Uninstall senyap | program terhapus, `%APPDATA%\SEMatrix` tetap ada |
 
 Hasil ada di `.cache\sandbox-out` (report.json, transcript, log, screenshot). `-KeepOpen` membiarkan sandbox terbuka untuk
 checklist manual di bawah. Catatan: user sandbox (`WDAGUtilityAccount`) adalah admin, jadi "tanpa admin" diuji lewat

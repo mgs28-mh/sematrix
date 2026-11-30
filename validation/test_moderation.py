@@ -13,12 +13,12 @@ import pandas as pd
 import pytest
 from conftest import CORE_PATHS, DRIVER_PATHS, FORMATIVE, REFLECTIVE, lookup
 
-from semora.analysis import run_pls, run_pls_bootstrap, run_pls_predict
-from semora.errors import ModelError, SemoraError
-from semora.jobs.rworker_client import RWorker
-from semora.model.spec import ModelSpec
-from semora.model.validate import validate_pls
-from semora.settings import BootstrapSettings
+from sematrix.analysis import run_pls, run_pls_bootstrap, run_pls_predict
+from sematrix.errors import ModelError, SematrixError
+from sematrix.jobs.rworker_client import RWorker
+from sematrix.model.spec import ModelSpec
+from sematrix.model.validate import validate_pls
+from sematrix.settings import BootstrapSettings
 
 pytestmark = pytest.mark.literature
 
@@ -97,7 +97,7 @@ def test_bootstrap_with_moderation_matches_printed_p(
 
 
 def test_predict_is_refused(worker: RWorker, corp_rep: pd.DataFrame, tmp_path: Path) -> None:
-    with pytest.raises(SemoraError) as info:
+    with pytest.raises(SematrixError) as info:
         run_pls_predict(worker, corp_rep, moderated(), tmp_dir=tmp_path)
     assert info.value.code == "MODEL_UNSUPPORTED"
 

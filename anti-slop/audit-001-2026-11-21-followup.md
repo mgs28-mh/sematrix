@@ -6,7 +6,7 @@ Disetujui: semua nomor (1-20). Semua perubahan masih di working tree, belum di-c
 
 | # | Status | Yang diubah |
 |---|---|---|
-| 1 | Selesai | Smoke kini mengganti tema aplikasi lewat `window.__semoraTheme` dan gagal bila `data-theme` tidak berubah (`main/index.ts`, `captureViews`). Screenshot `ui-light-*` sekarang benar-benar terang. Title bar native dan latar jendela ikut tema aplikasi (`nativeTheme.themeSource` diatur dari `menu:state`). Kanvas React Flow memakai tema aplikasi, bukan tema OS (`colorMode`). Grafik Hasil (`ResultCharts.tsx`) yang sebelumnya memakai hex tetap (teks `#3c4043`, tidak terbaca di mode gelap) kini memakai token. |
+| 1 | Selesai | Smoke kini mengganti tema aplikasi lewat `window.__sematrixTheme` dan gagal bila `data-theme` tidak berubah (`main/index.ts`, `captureViews`). Screenshot `ui-light-*` sekarang benar-benar terang. Title bar native dan latar jendela ikut tema aplikasi (`nativeTheme.themeSource` diatur dari `menu:state`). Kanvas React Flow memakai tema aplikasi, bukan tema OS (`colorMode`). Grafik Hasil (`ResultCharts.tsx`) yang sebelumnya memakai hex tetap (teks `#3c4043`, tidak terbaca di mode gelap) kini memakai token. |
 | 2 | Selesai | Baris pembuka naskah menjadi "[Draf otomatis: wajib ditinjau…]" dan "[Automated draft: must be reviewed…]". |
 | 3 | Selesai | Sel kosong di tabel Data menampilkan "kosong"/"empty" (i18n, miring, abu). Tooltip temuan memakai titik dua. |
 | 4 | Selesai | Kerapatan diatur oleh token `--density-*` (tinggi kontrol 26 ke 22 px, tinggi bar, padding blok, baris, sel tabel, ukuran teks 13 ke 12 px). Celah 6px antar panel dihapus. |
@@ -23,14 +23,14 @@ Disetujui: semua nomor (1-20). Semua perubahan masih di working tree, belum di-c
 | 15 | Selesai | Hitung hanya terisi penuh di Data dan Model, setelah data dimuat. Sebelum ada data, yang utama "Buka data". Di Bab IV, hanya Ekspor DOCX yang terisi. |
 | 16 | Selesai | Warna tidak diubah karena merupakan palet prototipe Tahap 0 yang disetujui pemilik. Nama token diselaraskan dengan kosakata docs/19 (`desk`, `paper`, `ink`, `graphite`, `pen`, `stamp`, `pass`). Alasan setiap token dan hasil cek kontrasnya ditulis di kepala `styles.css`. Penyimpangan dari §3.1 dicatat di docs/19. Komentar "Bento" dan klaim "WCAG AA verified" dihapus. |
 | 17 | Selesai | Skala `--fs-xs/sm/md/lg/xl` = 11/12/13/15/20 px. Tidak ada lagi `font-size` angka di `styles.css`. |
-| 18 | Selesai | Menu File: Buka proyek, Simpan (Ctrl+S), Simpan sebagai (Ctrl+Shift+S), Buka data, Keluar. View: Tema, Kerapatan, Bahasa antarmuka (radio), zoom. Help: Paket diagnostik, Tentang SEMora (membuka dialog yang sama dengan isi lengkap). Label item mengikuti bahasa antarmuka. Nama menu tingkat atas tetap File/Edit/View/Help sesuai permintaan pemilik. |
+| 18 | Selesai | Menu File: Buka proyek, Simpan (Ctrl+S), Simpan sebagai (Ctrl+Shift+S), Buka data, Keluar. View: Tema, Kerapatan, Bahasa antarmuka (radio), zoom. Help: Paket diagnostik, Tentang SEMatrix (membuka dialog yang sama dengan isi lengkap). Label item mengikuti bahasa antarmuka. Nama menu tingkat atas tetap File/Edit/View/Help sesuai permintaan pemilik. |
 | 19 | Selesai | Satu shell dialog (`components/AppDialog.tsx`) untuk Tentang, Diagnostik, Pemulihan, dan Konflik. Gaya `.modal-*` dan `.diag-dialog` dihapus. Tema MUI tidak lagi memuat hex. Hex di `main/index.ts` dikumpulkan di `BENCH` dengan catatan bahwa nilainya cermin `--desk`. |
 | 20 | Selesai | Topbar tinggal: merek, buka/simpan, file, ganti data, empat tab, Hitung (16 kontrol menjadi 10). |
 
 ## Verifikasi
 - `npm run check`: typecheck, oxlint 0 peringatan, prettier, 32 Vitest lulus.
 - `pytest orchestrator/tests`: 116 lulus.
-- `SEMORA_SMOKE_SHOTS=1 npm run smoke`: `ok: true`. 16 screenshot di `.cache\smoke\`. Mode terang dan gelap diperiksa di Data, Model, Hasil, dan Bab IV pada 1366 px.
+- `SEMATRIX_SMOKE_SHOTS=1 npm run smoke`: `ok: true`. 16 screenshot di `.cache\smoke\`. Mode terang dan gelap diperiksa di Data, Model, Hasil, dan Bab IV pada 1366 px.
 - **Belum diuji dengan klik sungguhan (hanya lewat pembacaan kode):** item menu native (smoke tidak bisa mengklik menu OS), tombol panah pada splitter, Escape pada dialog, mode Padat, dan halaman Bab IV saat mode Padat. Sebaiknya dicoba sekali lewat `npm run dev` sebelum commit.
 
 ## Tambahan: palet "Tinta & Kertas" (disetujui pemilik setelah laporan ini)

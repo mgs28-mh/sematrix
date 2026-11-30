@@ -11,7 +11,7 @@ const STEPS: { key: string; view: View }[] = [
   { key: "results", view: "results" },
   { key: "narrative", view: "narrative" },
 ];
-const SEEN = "semora-tour-seen";
+const SEEN = "sematrix-tour-seen";
 
 export function Tour() {
   const { t } = useTranslation();

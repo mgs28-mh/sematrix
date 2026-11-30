@@ -1,6 +1,6 @@
-# SEMora
+# SEMatrix
 
-**SEMora** is an offline-first desktop workbench for **PLS-SEM**, **PLSc**, and **CB-SEM** research — from data import and model drawing to statistical estimation in R and a traceable Chapter IV draft in Indonesian or English.
+**SEMatrix** is an offline-first desktop workbench for **PLS-SEM**, **PLSc**, and **CB-SEM** research — from data import and model drawing to statistical estimation in R and a traceable Chapter IV draft in Indonesian or English.
 
 - **Version:** `0.2.1`
 - **Target platform:** Windows desktop (Electron + React UI, Python orchestrator, bundled R 4.4.3)
@@ -31,7 +31,7 @@
 ## Verification & Honesty Scope
 
 - Core calculations delegate to established R packages (`lavaan`, `semTools`, `seminr`, `cSEM`, `psych`, `nortest`) and are verified by unit tests, R `testthat` suites, and literature/snapshot regression tests.
-- Out of 90 output tables, **19** are currently cross-checked against printed SmartPLS 4 reference figures (`verified_smartpls`) and **71** are verified against R package behavior (`r_only`) on the reference dataset. SEMora does **not** claim to produce identical numbers to SmartPLS across all datasets.
+- Out of 90 output tables, **19** are currently cross-checked against printed SmartPLS 4 reference figures (`verified_smartpls`) and **71** are verified against R package behavior (`r_only`) on the reference dataset. SEMatrix does **not** claim to produce identical numbers to SmartPLS across all datasets.
 
 ---
 
@@ -62,7 +62,7 @@ Before running any dev or test command, dot-source `scripts\dev-env.ps1` so cach
 ```powershell
 # Python lint, types, and unit tests (no R required)
 .\.venv\Scripts\ruff.exe check orchestrator
-.\.venv\Scripts\mypy.exe --config-file orchestrator\pyproject.toml orchestrator\semora
+.\.venv\Scripts\mypy.exe --config-file orchestrator\pyproject.toml orchestrator\sematrix
 .\.venv\Scripts\python.exe -m pytest orchestrator -q
 
 # Electron + React typecheck, lint, format, and Vitest

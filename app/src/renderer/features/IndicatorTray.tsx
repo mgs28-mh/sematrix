@@ -78,7 +78,7 @@ export function IndicatorTray() {
   async function openTrayMenu(event: ReactMouseEvent, name: string) {
     event.preventDefault();
     const payload = picked.includes(name) ? picked : [name];
-    const choice = await window.semora.showContextMenu([
+    const choice = await window.sematrix.showContextMenu([
       {
         id: "add-to-construct",
         label: selectedConstruct

@@ -97,8 +97,8 @@ export function NarrativeView() {
   const [copied, setCopied] = useState(false);
   const [mode, setMode] = useState<"read" | "edit">("read");
   const [rawPicked, setPicked] = useState<NarrativeSpan | null>(null);
-  const [leftWidth, setLeftWidth] = usePersistedSize("semora-narrative-left-w", 244, 180, 380);
-  const [rightWidth, setRightWidth] = usePersistedSize("semora-narrative-right-w", 276, 220, 420);
+  const [leftWidth, setLeftWidth] = usePersistedSize("sematrix-narrative-left-w", 244, 180, 380);
+  const [rightWidth, setRightWidth] = usePersistedSize("sematrix-narrative-right-w", 276, 220, 420);
   // A new draft brings new spans; a pick from the old one no longer points anywhere.
   const picked = rawPicked && spans?.includes(rawPicked) ? rawPicked : null;
 

@@ -1,6 +1,6 @@
 # 16 — Katalog Tabel Result & Glosarium
 
-Sumber kebenaran tabel adalah file JSON di `orchestrator/semora/result/catalog/` (ADR-018), satu file per kelompok analisis
+Sumber kebenaran tabel adalah file JSON di `orchestrator/sematrix/result/catalog/` (ADR-018), satu file per kelompok analisis
 (`pls_algorithm.json`, `pls_bootstrap.json`, `pls_predict.json`, `pls_plsc.json`, `pls_plsc_bootstrap.json`, `pls_mga.json`,
 `pls_redundancy.json`, `pls_cvpat.json`, `cb_sem.json`, `cb_invariance.json`, `cb_compare.json`, `data_describe.json`). Tabel bootstrap memakai
 kolom `original, mean, stdev, t, p, ci_lo, ci_hi`; `boot_htmt` berkunci `construct_a, construct_b`; `predict_mv` punya kolom
@@ -9,7 +9,7 @@ kolom `original, mean, stdev, t, p, ci_lo, ci_hi`; `boot_htmt` berkunci `constru
 > **Catatan (K3):** Dokumen di bawah adalah rancangan awal. Tabel yang **belum ada** di katalog terpasang antara lain
 > `lv_scores` dan `cb_variances`. Beberapa tabel sudah ada dengan nama berbeda: `latent_correlations` (bukan `lv_correlations`),
 > `specific_indirect` (bukan `effects_indirect_specific`), `cb_paths` (bukan `cb_regression`), `cb_r2` (bukan `cb_r_squared`),
-> dan `cb_fit_measures` (bukan `cb_fit`). Bila berbeda, selalu rujuk `orchestrator/semora/result/catalog/*.json`.
+> dan `cb_fit_measures` (bukan `cb_fit`). Bila berbeda, selalu rujuk `orchestrator/sematrix/result/catalog/*.json`.
 
 ## Bentuk tabel
 | Jenis | Bentuk | Contoh |
@@ -20,7 +20,7 @@ kolom `original, mean, stdev, t, p, ci_lo, ci_hi`; `boot_htmt` berkunci `constru
 - Tabel `list` yang punya padanan matriks di SmartPLS (path coefficients, outer loadings, outer weights) disimpan sebagai `list`,
   dan UI menyediakan tombol "Tampilan matriks".
 - Identifier di tabel memakai id internal (`c001`, `i0001`). Kolom `label` diisi saat normalisasi (ADR-016).
-- Setiap tabel punya `meta.source` (`seminr` / `cSEM` / `lavaan` / `semTools` / `semora`) dan `meta.source_fn`.
+- Setiap tabel punya `meta.source` (`seminr` / `cSEM` / `lavaan` / `semTools` / `sematrix`) dan `meta.source_fn`.
 
 ## PLS-SEM v1 — susunan Report (mengikuti SmartPLS 4)
 | Grup Report | Judul UI | `table` | Jenis | Kolom utama | Sumber |
@@ -35,7 +35,7 @@ kolom `original, mean, stdev, t, p, ci_lo, ci_hi`; `boot_htmt` berkunci `constru
 | | Latent variables — Correlations | `lv_correlations` | matrix | konstruk × konstruk | seminr `summary()$descriptives$correlations$constructs` |
 | | Latent variables — Covariances | `lv_covariances` | matrix | konstruk × konstruk | R `stats::cov` pada skor LV (seminr tidak menyediakan) |
 | | Latent variables — Descriptives | `lv_descriptives` | list | construct, n, missing, mean, median, min, max, sd, kurtosis, skewness | seminr `summary()$descriptives$statistics$constructs` |
-| | Residuals (outer, inner) **[v1.5]** | `residuals_outer`, `residuals_inner` | matrix (Parquet) | observasi × indikator / konstruk | semora |
+| | Residuals (outer, inner) **[v1.5]** | `residuals_outer`, `residuals_inner` | matrix (Parquet) | observasi × indikator / konstruk | sematrix |
 | Quality criteria | R-square | `r_squared` | list | construct, r2, r2_adj | seminr |
 | | f-square | `f_squared` | list | from, to, value | seminr |
 | | Construct reliability and validity | `reliability` | list | construct, alpha, rho_a, rho_c, ave | seminr |
@@ -45,14 +45,14 @@ kolom `original, mean, stdev, t, p, ci_lo, ci_hi`; `boot_htmt` berkunci `constru
 | | Discriminant validity — Cross loadings | `cross_loadings` | matrix | indikator × konstruk | seminr |
 | | Collinearity statistics (VIF) — outer | `vif_outer` | list | indicator, construct, vif | seminr |
 | | Collinearity statistics (VIF) — inner | `vif_inner` | list | from, to, vif | seminr |
-| | Model fit | `model_fit` | list | measure (SRMR, d_ULS, d_G, Chi-square, NFI), saturated, estimated | cSEM `calculateSRMR/DL/DG/ChiSquare(.saturated = TRUE/FALSE)`, `calculateNFI`; NFI saturated: semora |
+| | Model fit | `model_fit` | list | measure (SRMR, d_ULS, d_G, Chi-square, NFI), saturated, estimated | cSEM `calculateSRMR/DL/DG/ChiSquare(.saturated = TRUE/FALSE)`, `calculateNFI`; NFI saturated: sematrix |
 | | Model selection criteria | `model_selection` | list | construct, BIC, AIC, … | seminr |
 | Algorithm | Iterations / converged | `algorithm` | list | iterations, converged, stop_criterion | seminr |
 | | Stop criterion changes **[v1.5]** | `algorithm_changes` | matrix | iterasi × indikator | *(verifikasi)* |
 | Model and data | Indicator data (correlations) | `indicator_correlations` | matrix | indikator × indikator | R `stats::cor` |
-| Bootstrapping | Path coefficients (+ loadings, weights, HTMT, effects) | `boot_<table>` | list | key…, O, M, STDEV, T, P, ci_lo, ci_hi[, bias] | semora (`resample.R`, ADR-014) |
+| Bootstrapping | Path coefficients (+ loadings, weights, HTMT, effects) | `boot_<table>` | list | key…, O, M, STDEV, T, P, ci_lo, ci_hi[, bias] | sematrix (`resample.R`, ADR-014) |
 | | "Complete" **[v1.5]**: R-square, R-square adjusted, f-square, reliability, AVE, model fit | `boot_<table>` | list | sama | diputuskan di spike (04) |
-| PLSpredict | MV prediction summary | `predict_mv` | list | indicator, q2_predict, pls_rmse, pls_mae, lm_rmse, lm_mae | seminr (RMSE, MAE); `q2_predict`: semora |
+| PLSpredict | MV prediction summary | `predict_mv` | list | indicator, q2_predict, pls_rmse, pls_mae, lm_rmse, lm_mae | seminr (RMSE, MAE); `q2_predict`: sematrix |
 | | LV prediction summary | `predict_lv` | list | construct, q2_predict, rmse, mae | seminr |
 | CVPAT | PLS-SEM vs IA / LM | `cvpat` | list | construct, avg_loss_diff, t, p | cSEM |
 
@@ -71,7 +71,7 @@ dengan kolom mengikuti judul SmartPLS 4.
 | | Variances | `cb_variances` | var, est, se, z, p | lavaan |
 | | Squared Multiple Correlations | `cb_r_squared` | var, r2 | lavaan `lavInspect(, "r2")` |
 | | Defined parameters (indirect/total) | `cb_defined` | label, est, se, ci_lo, ci_hi, p | lavaan (`:=`, ADR-028) |
-| Model Fit | CMIN, DF, P, CMIN/DF, GFI, AGFI, CFI, TLI, RMSEA (+ CI, PCLOSE), SRMR, AIC, BIC | `cb_fit` | measure, value[, scaled, robust] | lavaan `fitMeasures`; CMIN/DF: semora |
+| Model Fit | CMIN, DF, P, CMIN/DF, GFI, AGFI, CFI, TLI, RMSEA (+ CI, PCLOSE), SRMR, AIC, BIC | `cb_fit` | measure, value[, scaled, robust] | lavaan `fitMeasures`; CMIN/DF: sematrix |
 | Reliability | CR, AVE, ω | `cb_reliability` | construct, cr, ave, omega | semTools |
 | | HTMT | `cb_htmt` | matrix | semTools |
 | Diagnostik | Modification Indices | `cb_mi` | lhs, op, rhs, mi, epc, sepc_all | lavaan |

@@ -5,7 +5,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { chartFor, slopeGroups } from "./charts";
 
-const dir = path.resolve(__dirname, "..", "..", "..", "..", "orchestrator", "semora", "result", "catalog");
+const dir = path.resolve(__dirname, "..", "..", "..", "..", "orchestrator", "sematrix", "result", "catalog");
 const catalog = new Map<string, string[]>();
 for (const file of readdirSync(dir).filter((name) => name.endsWith(".json"))) {
   const tables = JSON.parse(readFileSync(path.join(dir, file), "utf8")) as {

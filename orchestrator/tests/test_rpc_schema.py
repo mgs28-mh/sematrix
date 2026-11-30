@@ -10,10 +10,10 @@ import jsonschema
 import pytest
 from samples import sample_result
 
-from semora.errors import RWorkerError
-from semora.rpc import tsgen
-from semora.rpc.schema import bundle, definitions, methods, notifications
-from semora.rpc.server import CAPABILITIES, Server
+from sematrix.errors import RWorkerError
+from sematrix.rpc import tsgen
+from sematrix.rpc.schema import bundle, definitions, methods, notifications
+from sematrix.rpc.server import CAPABILITIES, Server
 
 
 class NoWorker:
@@ -63,7 +63,7 @@ def test_every_server_method_has_a_schema(
 
 def test_generated_typescript_is_up_to_date() -> None:
     assert tsgen.OUTPUT.read_text(encoding="utf-8") == tsgen.generate(), (
-        "run: .venv\\Scripts\\python -m semora.rpc.tsgen"
+        "run: .venv\\Scripts\\python -m sematrix.rpc.tsgen"
     )
 
 

@@ -1,4 +1,4 @@
-# Dokumentasi Perencanaan — SEMora
+# Dokumentasi Perencanaan — SEMatrix
 
 Aplikasi desktop internal tim untuk PLS-SEM & CB-SEM. Perhitungan memakai paket R (seminr, cSEM, lavaan, semTools),
 Python sebagai orkestrator, dan Electron + React sebagai UI.

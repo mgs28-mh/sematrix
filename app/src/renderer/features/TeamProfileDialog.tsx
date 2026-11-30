@@ -88,15 +88,15 @@ function Editor({ state, onClose }: { state: ProfileState; onClose: () => void }
   async function exportZip() {
     setDone(null);
     if (!(await store())) return;
-    const path = await window.semora.saveProfileFile();
+    const path = await window.sematrix.saveProfileFile();
     if (!path) return;
-    const reply = await window.semora.call("profile.export", { path });
+    const reply = await window.sematrix.call("profile.export", { path });
     if (reply.ok) setDone(t("profile.exported"));
     else setProblem(reply.error.message);
   }
 
   async function importZip() {
-    const path = await window.semora.openProfileFile();
+    const path = await window.sematrix.openProfileFile();
     if (!path) return;
     const reply = await importProfile(path);
     if (reply.ok) onClose();
@@ -104,7 +104,7 @@ function Editor({ state, onClose }: { state: ProfileState; onClose: () => void }
   }
 
   async function chooseFolder() {
-    const path = await window.semora.pickFolder();
+    const path = await window.sematrix.pickFolder();
     if (path) setFolder(path);
   }
 

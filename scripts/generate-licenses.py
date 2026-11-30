@@ -112,7 +112,7 @@ def inventory() -> dict[str, Any]:
 
 
 def render(data: dict[str, Any]) -> dict[Path, str]:
-    lines = ["SEMora Third-Party Dependencies & Licenses", "=" * 42, ""]
+    lines = ["SEMatrix Third-Party Dependencies & Licenses", "=" * 42, ""]
     for group in data["groups"]:
         lines.append(f"[{group['name']}]")
         lines += [f"  - {p['name']} {p['version']}: {p['license']}" for p in group["packages"]]

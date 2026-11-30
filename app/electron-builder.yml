@@ -1,7 +1,7 @@
 # Windows installer (docs/13, ADR-011): NSIS, per user, no admin rights.
 # Build the engine and portable R first: scripts/build-installer.ps1 runs everything in order.
-appId: team.semora.desktop
-productName: SEMora
+appId: team.sematrix.desktop
+productName: SEMatrix
 copyright: Internal team use only (ADR-010)
 directories:
   output: ../build/installer
@@ -27,11 +27,11 @@ extraResources:
     filter: ["*.semproj"]
 fileAssociations:
   - ext: semproj
-    name: SEMora Project
-    description: SEMora project
+    name: SEMatrix Project
+    description: SEMatrix project
   - ext: semmodel
-    name: SEMora Model
-    description: SEMora model
+    name: SEMatrix Model
+    description: SEMatrix model
 win:
   target:
     - target: nsis
@@ -45,7 +45,7 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: SEMora
-  artifactName: SEMora-Setup-${version}.exe
+  shortcutName: SEMatrix
+  artifactName: SEMatrix-Setup-${version}.exe
   deleteAppDataOnUninstall: false
 electronLanguages: [en-US, id]

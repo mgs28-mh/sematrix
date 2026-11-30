@@ -10,13 +10,13 @@ from typing import Any
 import pandas as pd
 import pytest
 
-from semora import analysis
-from semora.data.importers import import_data
-from semora.export.r_code import r_script
-from semora.jobs.rworker_client import RWorker
-from semora.model.spec import ModelSpec
-from semora.paths import rscript_path, rworker_dir
-from semora.settings import BootstrapSettings, PlsSettings
+from sematrix import analysis
+from sematrix.data.importers import import_data
+from sematrix.export.r_code import r_script
+from sematrix.jobs.rworker_client import RWorker
+from sematrix.model.spec import ModelSpec
+from sematrix.paths import rscript_path, rworker_dir
+from sematrix.settings import BootstrapSettings, PlsSettings
 
 DATA = Path(__file__).parent / "datasets" / "corp_rep.csv"
 

@@ -8,7 +8,7 @@ import { useStore } from "../store";
 import { IconChevronDown } from "./Icons";
 import { Splitter, usePersistedSize } from "./Splitter";
 
-const OPEN_KEY = "semora-bottom-dock-open";
+const OPEN_KEY = "sematrix-bottom-dock-open";
 const PREFERRED_TABLES = [
   "path_coefficients",
   "cb_paths",
@@ -35,7 +35,7 @@ export function BottomDock() {
   const setResultsPage = useStore((s) => s.setResultsPage);
   const setView = useStore((s) => s.setView);
   const [open, setOpen] = useState(readOpen);
-  const [height, setHeight] = usePersistedSize("semora-bottom-dock-h", 200, 120, 420);
+  const [height, setHeight] = usePersistedSize("sematrix-bottom-dock-h", 200, 120, 420);
   const [pickedTable, setPickedTable] = useState<string | null>(null);
 
   const toggle = () => {

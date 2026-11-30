@@ -14,8 +14,8 @@ createRoot(root).render(
   </StrictMode>,
 );
 
-// Used by `npm run smoke` with SEMORA_SMOKE_SHOTS=1 to screenshot each view.
-window.__semoraView = async (view: string) => {
+// Used by `npm run smoke` with SEMATRIX_SMOKE_SHOTS=1 to screenshot each view.
+window.__sematrixView = async (view: string) => {
   const store = useStore.getState;
   store().setView(view as Parameters<ReturnType<typeof store>["setView"]>[0]);
   const first = store().results[0];
@@ -23,7 +23,7 @@ window.__semoraView = async (view: string) => {
 };
 
 // Used by `npm run smoke`: drives the same store actions as the buttons do.
-window.__semoraSmoke = async (dataPath: string, examplePath = "") => {
+window.__sematrixSmoke = async (dataPath: string, examplePath = "") => {
   const store = useStore.getState;
   await store().init();
   if (store().engine !== "ready") throw new Error(`engine: ${store().error?.message ?? "not ready"}`);

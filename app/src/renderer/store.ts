@@ -12,7 +12,7 @@ import type {
   PathSpec,
   RpcFailure,
   RpcNotification,
-  SemoraBridge,
+  SematrixBridge,
   ValidationReport,
   HypothesisSpec,
   TransformOperation,
@@ -50,10 +50,10 @@ import { FIRST_VARIANT, blankVariant, snapshotOf, variantActions } from "./varia
 
 declare global {
   interface Window {
-    semora: SemoraBridge;
-    __semoraSmoke?: (dataPath: string, examplePath?: string) => Promise<unknown>;
-    __semoraView?: (view: string) => Promise<void>;
-    __semoraTheme?: (theme: "light" | "dark") => void;
+    sematrix: SematrixBridge;
+    __sematrixSmoke?: (dataPath: string, examplePath?: string) => Promise<unknown>;
+    __sematrixView?: (view: string) => Promise<void>;
+    __sematrixTheme?: (theme: "light" | "dark") => void;
   }
 }
 
@@ -350,7 +350,7 @@ function withMode(construct: ConstructSpec): ConstructSpec {
 
 export const useStore = create<State>((set, get) => {
   async function call<T>(method: string, params?: Record<string, unknown>): Promise<T | null> {
-    const reply = await window.semora.call<T>(method, params);
+    const reply = await window.sematrix.call<T>(method, params);
     if (reply.ok) return reply.result;
     set({ error: toError(reply.error) });
     return null;
@@ -391,7 +391,7 @@ export const useStore = create<State>((set, get) => {
       return;
     }
     const model = toModelSpec(constructs, paths, moderations, hypotheses, covariances);
-    const reply = await window.semora.call<ValidationReport>("model.validate", { model });
+    const reply = await window.sematrix.call<ValidationReport>("model.validate", { model });
     // Ignore the answer if the model changed while we were waiting.
     if (
       reply.ok &&
@@ -595,17 +595,17 @@ export const useStore = create<State>((set, get) => {
     init: async () => {
       if (!subscribed) {
         subscribed = true;
-        window.semora.onNotification((notification) => void onNotification(notification));
-        window.semora.onEngineExit(onEngineExit);
+        window.sematrix.onNotification((notification) => void onNotification(notification));
+        window.sematrix.onEngineExit(onEngineExit);
       }
-      const reply = await window.semora.call<Hello>("engine.hello");
+      const reply = await window.sematrix.call<Hello>("engine.hello");
       if (reply.ok) {
         set({ engine: "ready", hello: reply.result });
-        const team = await window.semora.call<ProfileState>("profile.get", {});
+        const team = await window.sematrix.call<ProfileState>("profile.get", {});
         if (team.ok) set({ profile: team.result });
         // A release share can be slow, so the start does not wait for it.
         void get().checkUpdate();
-        const found = await window.semora.call<{ items: RecoveryItem[] }>("project.recovery_list", {});
+        const found = await window.sematrix.call<{ items: RecoveryItem[] }>("project.recovery_list", {});
         if (found.ok) set({ recovery: found.result.items });
         set({ startChecked: true });
         autosaveTimer ??= setInterval(() => void get().autosave(), AUTOSAVE_MS);
@@ -615,12 +615,12 @@ export const useStore = create<State>((set, get) => {
     setMissingMarkers: (value) => set({ missingMarkers: value }),
 
     checkUpdate: async () => {
-      const reply = await window.semora.call<UpdateInfo>("app.check_update", {});
+      const reply = await window.sematrix.call<UpdateInfo>("app.check_update", {});
       if (reply.ok) set({ updateInfo: reply.result, updateDismissed: false });
     },
 
     saveProfile: async (profile) => {
-      const reply = await window.semora.call<ProfileState>("profile.save", { profile });
+      const reply = await window.sematrix.call<ProfileState>("profile.save", { profile });
       if (reply.ok) {
         adoptProfile(reply.result);
         void get().checkUpdate();
@@ -629,7 +629,7 @@ export const useStore = create<State>((set, get) => {
     },
 
     importProfile: async (path) => {
-      const reply = await window.semora.call<ProfileState>("profile.import", { path });
+      const reply = await window.sematrix.call<ProfileState>("profile.import", { path });
       if (reply.ok) {
         adoptProfile(reply.result);
         void get().checkUpdate();
@@ -658,7 +658,7 @@ export const useStore = create<State>((set, get) => {
       }),
 
     importSyntax: async (syntax) => {
-      const reply = await window.semora.call<{
+      const reply = await window.sematrix.call<{
         constructs: ConstructSpec[];
         paths: PathSpec[];
         covariances?: CovarianceSpec[];
@@ -1173,7 +1173,7 @@ export const useStore = create<State>((set, get) => {
         set({ notice: "results.none_current" });
         return;
       }
-      const path = await window.semora.saveXlsxFile();
+      const path = await window.sematrix.saveXlsxFile();
       if (!path) return;
       const res = await call<{ path: string }>("export.xlsx", {
         path,
@@ -1183,7 +1183,7 @@ export const useStore = create<State>((set, get) => {
     },
     exportDiagnostics: async (includeData) => {
       const { dataset, constructs, paths } = get();
-      const path = await window.semora.saveDiagnosticsFile();
+      const path = await window.sematrix.saveDiagnosticsFile();
       if (!path) return;
       const res = await call<{ path: string }>("diagnostics.export", {
         path,

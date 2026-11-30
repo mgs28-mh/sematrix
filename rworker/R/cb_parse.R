@@ -1,5 +1,5 @@
 # lavaan syntax -> ModelSpec via lavaan::lavParseModelString (ADR-019, ADR-053, ADR-055).
-# The text arrives under safe ids (semora/model/syntax.py, ADR-016).
+# The text arrives under safe ids (sematrix/model/syntax.py, ADR-016).
 
 #' Whatever a ModelSpec cannot hold is refused. lavaan keeps fixed values, start values and efa
 #' blocks in attr(, "modifiers"), and :=, == and inequalities in attr(, "constraints"): neither

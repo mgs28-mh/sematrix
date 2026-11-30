@@ -11,19 +11,19 @@ from typing import Any
 import pandas as pd
 import pytest
 
-from semora.jobs.rworker_client import RWorker
-from semora.model.spec import ModelSpec
-from semora.paths import rscript_path, rworker_dir
+from sematrix.jobs.rworker_client import RWorker
+from sematrix.model.spec import ModelSpec
+from sematrix.paths import rscript_path, rworker_dir
 
 HERE = Path(__file__).parent
 
 # Temp folders and job files stay in <repo>\.cache even without scripts/dev-env.ps1 (drive C rule).
 _CACHE = HERE.parent / ".cache"
 os.environ.setdefault("PYTEST_DEBUG_TEMPROOT", str(_CACHE / "pytest"))
-os.environ.setdefault("SEMORA_TMP", str(_CACHE / "tmp"))
-os.environ.setdefault("SEMORA_WORK", str(_CACHE / "work"))
+os.environ.setdefault("SEMATRIX_TMP", str(_CACHE / "tmp"))
+os.environ.setdefault("SEMATRIX_WORK", str(_CACHE / "work"))
 # Not setdefault: a developer's own team profile must not decide what the tests see.
-os.environ["SEMORA_CONFIG"] = str(_CACHE / "pytest" / "no-team-profile")
+os.environ["SEMATRIX_CONFIG"] = str(_CACHE / "pytest" / "no-team-profile")
 Path(os.environ["PYTEST_DEBUG_TEMPROOT"]).mkdir(parents=True, exist_ok=True)
 
 

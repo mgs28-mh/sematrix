@@ -44,7 +44,7 @@ function DataGrid({ dataset }: { dataset: DatasetInfo }) {
   const markers = useStore((s) => s.missingMarkers);
   const setMarkers = useStore((s) => s.setMissingMarkers);
   const reviewColumns = useStore((s) => s.setColumnsOpen);
-  const [transformWidth, setTransformWidth] = usePersistedSize("semora-data-transform-w", 280, 220, 440);
+  const [transformWidth, setTransformWidth] = usePersistedSize("sematrix-data-transform-w", 280, 220, 440);
 
   const rowH = useSyncExternalStore(subscribeDensity, readRowHeight);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -82,7 +82,7 @@ function DataGrid({ dataset }: { dataset: DatasetInfo }) {
 
     for (const chunkIdx of missing) {
       inFlightRef.current.add(chunkIdx);
-      void window.semora
+      void window.sematrix
         .call<DataPreviewResult>("data.preview", {
           dataset_id: dataset.dataset_id,
           offset: chunkIdx * CHUNK_SIZE,
@@ -120,7 +120,7 @@ function DataGrid({ dataset }: { dataset: DatasetInfo }) {
 
   // A project opened from disk knows the file's name only, so the file is picked again.
   async function reread() {
-    const path = dataPath ?? (await window.semora.openDataFile());
+    const path = dataPath ?? (await window.sematrix.openDataFile());
     if (path) await importData(path, { reread: path.endsWith(dataset.file) });
   }
 
@@ -177,7 +177,7 @@ function DataGrid({ dataset }: { dataset: DatasetInfo }) {
     scrollRef.current?.focus();
     const row = rowAt(rowIndex);
     if (!row) return;
-    const choice = await window.semora.showContextMenu([
+    const choice = await window.sematrix.showContextMenu([
       { id: "copy-cell", label: t("context.copy_cell") },
       { id: "copy-row", label: t("context.copy_row") },
     ]);

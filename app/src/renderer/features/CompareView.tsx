@@ -30,7 +30,7 @@ export function CompareView() {
   useEffect(() => {
     if (!firstId || !secondId || firstId === secondId) return;
     let cancelled = false;
-    void window.semora
+    void window.sematrix
       .call<{ rows: Row[] }>("result.compare", { first_id: firstId, second_id: secondId })
       .then((reply) => {
         if (!cancelled)

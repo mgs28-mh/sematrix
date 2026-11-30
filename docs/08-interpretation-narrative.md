@@ -3,7 +3,7 @@
 Fitur pembeda utama. Prinsip: **transparan dan bisa disitasi**. Setiap status ✓/⚠/✗ harus menyebut threshold dan sumbernya.
 
 ## Rule engine
-Rule disimpan sebagai YAML di `orchestrator/semora/interpret/rules/` agar mudah direvisi tanpa mengubah kode. Kondisi ditulis
+Rule disimpan sebagai YAML di `orchestrator/sematrix/interpret/rules/` agar mudah direvisi tanpa mengubah kode. Kondisi ditulis
 dengan **operator terstruktur**, tanpa string ekspresi dan tanpa `eval` (ADR-022). Contoh:
 ```yaml
 - id: pls.outer_loading

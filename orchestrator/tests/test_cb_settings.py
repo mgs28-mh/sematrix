@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from semora.errors import SemoraError
-from semora.settings import CbSettings
+from sematrix.errors import SematrixError
+from sematrix.settings import CbSettings
 
 
 def test_defaults_are_explicit() -> None:
@@ -21,13 +21,13 @@ def test_defaults_are_explicit() -> None:
 
 def test_ordered_requires_wlsmv() -> None:
     assert CbSettings(estimator="WLSMV", ordered=True).ordered is True
-    with pytest.raises(SemoraError) as err:
+    with pytest.raises(SematrixError) as err:
         CbSettings(estimator="ML", ordered=True)
     assert err.value.code == "SETTING_INVALID"
 
 
 def test_unknown_estimator_rejected() -> None:
-    with pytest.raises(SemoraError):
+    with pytest.raises(SematrixError):
         CbSettings(estimator="BOGUS")  # type: ignore[arg-type]
 
 
@@ -37,7 +37,7 @@ def test_additional_estimators_and_pairwise() -> None:
         assert cb.estimator == est
     assert CbSettings(estimator="MLM").se == "robust"
     assert CbSettings(estimator="DWLS", missing="pairwise").missing == "pairwise"
-    with pytest.raises(SemoraError) as err:
+    with pytest.raises(SematrixError) as err:
         CbSettings(estimator="ML", missing="pairwise")
     assert err.value.code == "SETTING_INVALID"
 
@@ -53,6 +53,6 @@ def test_lisrel_conventions() -> None:
         {"likelihood": "bogus"},
         {"lisrel": True, "std_lv": True},
     ):
-        with pytest.raises(SemoraError) as err:
+        with pytest.raises(SematrixError) as err:
             CbSettings(**bad)  # type: ignore[arg-type]
         assert err.value.code == "SETTING_INVALID", bad

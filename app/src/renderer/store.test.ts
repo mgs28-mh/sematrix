@@ -46,7 +46,7 @@ const engine = vi.hoisted(() => {
     saveDocxFile: async () => "D:\\kerja\\bab4.docx",
     saveXlsxFile: async () => "D:\\kerja\\hasil.xlsx",
   };
-  Object.assign(globalThis, { window: { semora: bridge } });
+  Object.assign(globalThis, { window: { sematrix: bridge } });
   return state;
 });
 

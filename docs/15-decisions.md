@@ -190,14 +190,14 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
 - **Keputusan:**
   - **Python:** saat start, fd 1 diduplikasi khusus untuk protokol (`os.dup(1)`), lalu fd 1 diarahkan ke stderr (`os.dup2(2, 1)`).
     Semua `print` liar masuk ke log.
-  - **R:** setiap baris protokol diawali penanda `@@SEMORA@@ `. Python hanya memproses baris berpenanda, sedangkan baris lain
+  - **R:** setiap baris protokol diawali penanda `@@SEMATRIX@@ `. Python hanya memproses baris berpenanda, sedangkan baris lain
     dicatat sebagai `rworker.stray_stdout`. Paket dimuat dengan `suppressPackageStartupMessages`, dan `options(warn = 1)`.
   - **Encoding:** JSON dari Python dikirim dengan `ensure_ascii=True`, sehingga path non-ASCII aman apa pun code page-nya.
     R membaca stdin dengan `file("stdin", encoding = "UTF-8")`.
 
 ## ADR-018 — Katalog tabel Result & nama ala SmartPLS (Accepted, 2026-11-14)
 - **Keputusan:**
-  - Setiap tabel didefinisikan di `orchestrator/semora/result/catalog/<table>.json` (JSON Schema): jenis (`list` / `matrix`),
+  - Setiap tabel didefinisikan di `orchestrator/sematrix/result/catalog/<table>.json` (JSON Schema): jenis (`list` / `matrix`),
     kolom, index, tipe, sumber paket, dan judul UI. Dokumen ringkasnya ada di [16-result-tables](16-result-tables.md).
   - Output adapter divalidasi terhadap katalog di tes, dan Result yang tidak sesuai katalog ditolak.
   - Judul tabel di UI memakai istilah SmartPLS 4 / AMOS dalam bahasa Inggris (di kedua bahasa UI), dengan penjelasan
@@ -232,7 +232,7 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
     angka SmartPLS) atau `comma` (0,708). Setting ini berlaku sama untuk tabel dan narasi dalam satu dokumen.
   - **p di narasi/DOCX:** `p < 0.001` bila p < 0,001, selain itu 3 desimal, dengan nol di depan. Opsi "APA ketat" menghapus
     nol di depan untuk p, r, dan β.
-  - Pemformatan narasi dan export hanya di `semora/export/format.py`. Template menerima angka mentah dan memakai filter
+  - Pemformatan narasi dan export hanya di `sematrix/export/format.py`. Template menerima angka mentah dan memakai filter
     `num`, `pval`, `ci`.
   - Pemformatan layar hanya di `app/src/renderer/lib/format.ts`, digerakkan oleh `meta.format` dari katalog dan setting desimal
     global. Komponen UI tidak memformat angka sendiri. Kedua modul diuji dengan tabel kasus yang sama.
@@ -259,7 +259,7 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
 
 ## ADR-025 — Folder bersama, autosave & concurrency (Accepted, 2026-11-14)
 - **Keputusan:**
-  - Proyek yang terbuka diekstrak ke **direktori kerja** `%LOCALAPPDATA%\SEMora\work\<project-uuid>\`. Autosave setiap 2 menit
+  - Proyek yang terbuka diekstrak ke **direktori kerja** `%LOCALAPPDATA%\SEMatrix\work\<project-uuid>\`. Autosave setiap 2 menit
     menulis ke sini (murah, tanpa ZIP ulang). **Save** mem-pack ke `<nama>.semproj.tmp` di folder tujuan, lalu rename.
     Recovery membaca direktori kerja.
   - **Optimistic concurrency:** `manifest.json` menyimpan `revision` (UUID per save). Saat save, revision di disk dibandingkan dengan
@@ -273,12 +273,12 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
   - **Distribusi v1:** installer berversi di folder bersama tim, plus file `latest.json` (versi + nama file + SHA-256) di folder yang sama.
     Path folder diatur di team-profile. Saat start, app membaca `latest.json` dan menampilkan "Versi baru tersedia". Tanpa
     `electron-updater` di v1. Updater otomatis baru ditinjau bila tim > 10 orang atau update lebih dari 1× per bulan.
-  - **Nama:** tetap "SEMora".
+  - **Nama:** tetap "SEMatrix".
   - **Run R script:** ya, di **v1.5**, berjalan di R worker terpisah (lihat 02).
 - **Masih terbuka (tidak memblokir):** jumlah anggota tim, yang hanya memengaruhi kapan updater otomatis dibutuhkan.
 
 ## ADR-027 — Log & paket diagnostik (Accepted, 2026-11-14)
-- **Keputusan:** log ada di `%APPDATA%\SEMora\logs\` dengan rotasi 5 × 10 MB (Electron, Python, R stderr, dan stdout liar).
+- **Keputusan:** log ada di `%APPDATA%\SEMatrix\logs\` dengan rotasi 5 × 10 MB (Electron, Python, R stderr, dan stdout liar).
   Menu Bantuan → "Export paket diagnostik" membuat ZIP berisi log, versi, ModelSpec, settings, dan warning/error.
   **Data tidak disertakan** kecuali user mencentangnya.
 
@@ -344,8 +344,8 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
   ulang.
 
 ## ADR-032 — Kontrak RPC dari JSON Schema, generator Python (Accepted, 2026-11-15)
-- **Keputusan:** `orchestrator/semora/rpc/schemas/types.json` (definisi bersama) dan `methods.json` (params/result per
-  method, notifikasi) adalah sumber kebenaran. `python -m semora.rpc.tsgen` menulis `app/src/shared/rpc-schema.ts`
+- **Keputusan:** `orchestrator/sematrix/rpc/schemas/types.json` (definisi bersama) dan `methods.json` (params/result per
+  method, notifikasi) adalah sumber kebenaran. `python -m sematrix.rpc.tsgen` menulis `app/src/shared/rpc-schema.ts`
   (file generate, jangan disunting). `rpc-types.ts` hanya me-re-export tipe itu dan menambah tipe transport bridge.
 - Validasi skema dijalankan di **tes**, bukan saat runtime: `jsonschema` hanya dependensi dev, sehingga engine terpasang tidak
   bertambah besar. Tes memeriksa: daftar method server = skema, file TS mutakhir, output setiap method tanpa R cocok dengan
@@ -423,7 +423,7 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
 ## ADR-038 — Pembobotan centroid tidak disediakan di v1 (Accepted, 2026-11-15)
 - **Konteks:** SmartPLS 4 (dan Hair et al., 2022) hanya merekomendasikan skema pembobotan **Path** (default) dan **Factor**;
   skema **Centroid** sudah ditinggalkan karena kurang stabil pada konstruk dengan korelasi mendekati nol.
-- **Keputusan:** SEMora hanya menyediakan `weighting: "path" | "factor"` pada `PlsSettings` (`settings.py` dan UI). Jika di
+- **Keputusan:** SEMatrix hanya menyediakan `weighting: "path" | "factor"` pada `PlsSettings` (`settings.py` dan UI). Jika di
   kemudian hari diperlukan untuk replikasi studi lama, opsi `"centroid"` dapat ditambahkan ke `Weighting` dan
   `pls_estimate.R` tanpa mengubah format proyek.
 
@@ -455,7 +455,7 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
   hidup di memori engine (dataset, result) dan renderer (model, layout, narasi), belum ada direktori kerja yang diekstrak.
 - **Keputusan:**
   - Snapshot = arsip `.semproj` lengkap (`save_project`) di `<work>\<key>\autosave.semproj` + `info.json` (path proyek asli,
-    `base_revision` yang dibuka user, waktu, versi app). `<work>` = `SEMORA_WORK` atau `%LOCALAPPDATA%\SEMora\work`; dev dan tes
+    `base_revision` yang dibuka user, waktu, versi app). `<work>` = `SEMATRIX_WORK` atau `%LOCALAPPDATA%\SEMatrix\work`; dev dan tes
     memakai `.cache\work`. Satu format untuk save dan autosave lebih sederhana daripada direktori ekstrak; ukuran proyek
     tipikal (< 5 MB) membuat ZIP ulang tiap 2 menit murah.
   - `key` = `project_uuid` proyek yang dibuka/disimpan, atau `s-<uuid sesi>` untuk proyek tanpa nama. Renderer hanya menulis
@@ -512,13 +512,13 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
      Overlay kanvas hanya menggambar hasil dari varian aktif pada revisinya; setiap varian mengingat revisinya saat
      ditinggalkan (`renderer/variants.ts`).
 - **Tidak dipilih:** palet node bebas warna, font size per node, dan banyak tab dokumen ala SmartPLS. Diagram tetap bergaya
-  jurnal karena warna di SEMora membawa makna. docs/01 juga menetapkan SEMora tidak meniru tampilan SmartPLS.
+  jurnal karena warna di SEMatrix membawa makna. docs/01 juga menetapkan SEMatrix tidak meniru tampilan SmartPLS.
 - **Tes:** Vitest `alignedLayout`; pytest `test_project_variants.py` (simpan/buka varian, skema); smoke menjalankan varian
   (duplikat, pindah, draf per varian, simpan dan buka ulang, hapus), perataan + undo, serta screenshot kedua tema yang gagal
   bila tema tidak benar-benar berganti.
 
 ## ADR-043: Angka di Bab IV bisa dilacak ke sel tabel asalnya (Accepted, 2026-11-21)
-- **Konteks:** docs/19 §3 menjadikan "naskah yang bisa dilacak" elemen pembeda SEMora: setiap angka di Bab IV harus bisa
+- **Konteks:** docs/19 §3 menjadikan "naskah yang bisa dilacak" elemen pembeda SEMatrix: setiap angka di Bab IV harus bisa
   ditunjukkan asal tabel dan selnya. Sampai Tahap 1, `narrative.generate` hanya mengembalikan teks.
 - **Keputusan:**
   1. Generator (`narrative/generator.py`) membungkus setiap angka pecahan dari tabel hasil sebagai `Traced` (subkelas
@@ -618,7 +618,7 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
 ## ADR-051: Perbandingan model CB-SEM bersarang dengan lavTestLRT (Accepted, 2026-11-22)
 - **Keputusan:** Method `cb.compare` (`run_cb_compare` -> `cb_compare.R`) memfit dua model CB-SEM dengan estimator dan
   opsi yang sama lalu menjalankan `lavaan::lavTestLRT(fit1, fit2)` untuk menghasilkan tabel `cb_lrt`
-  (`orchestrator/semora/result/catalog/cb_compare.json`). Tersedia di dialog Hitung UI untuk proyek dengan >= 2 varian.
+  (`orchestrator/sematrix/result/catalog/cb_compare.json`). Tersedia di dialog Hitung UI untuk proyek dengan >= 2 varian.
 - **Tes:** `validation/test_cbsem_integrity.py::test_nested_cb_model_comparison_lrt`.
 
 ## ADR-052: Interaksi laten CB-SEM via semTools::indProd (Accepted, 2026-11-22)
@@ -644,7 +644,7 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
      Mahalanobis, dan distribusi Likert.
   3. `pls_estimate` menambah `lv_descriptives` dan `lv_covariances`; `pls_predict` menambah `predict_lv`.
   4. `interpret/engine.py` menambah `validate_profile_file`, `format.ts` menambah `setNumberLocale`, `rworker_client.py`
-     mendukung `SEMORA_JOB_TIMEOUT`, `update_check.py` memverifikasi SHA-256 installer, dan `scripts/generate-licenses.py`
+     mendukung `SEMATRIX_JOB_TIMEOUT`, `update_check.py` memverifikasi SHA-256 installer, dan `scripts/generate-licenses.py`
      membangkitkan `docs/LICENSES-generated.txt`.
 - **Tes:** `testthat` (`cb_power`), `tests/test_version.py`, `store.test.ts` (K7), `npm run check`, snapshot `data.describe`/`pls.run`/`pls.predict`.
 
@@ -674,7 +674,7 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
 - **Sintaks lavaan:** R hanya menerima id aman (ADR-016). Yang tidak bisa digambar ditolak, termasuk isi atribut `modifiers`
   dan `constraints` yang tidak muncul sebagai baris. Parser cadangan Python dihapus. Dialognya **mengimpor** sintaks menjadi
   model kanvas. Mode sintaks penuh ADR-019 (sintaks sebagai sumber, badge) belum dibuat.
-- **Profil tim:** `team-profile.json` di `%APPDATA%\SEMora` (dev: `.cache\config`), dibagikan sebagai `team-profile.zip`.
+- **Profil tim:** `team-profile.json` di `%APPDATA%\SEMatrix` (dev: `.cache\config`), dibagikan sebagai `team-profile.zip`.
   Isinya ambang dari daftar tetap, setting awal, seed, folder pembaruan, dan timeout, divalidasi per field di `profile.py`.
   Rule YAML bebas tidak diimpor, jadi `validate_profile_file` yang tidak pernah dipakai dihapus. Ambang yang diubah disitasi
   atas nama profil, dan draf Bab IV mencatat `profile_key`.
@@ -707,9 +707,9 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
   `tests/test_cb_syntax.py`, `tests/test_jobs.py`, `npm run check`, `testthat`.
 
 ## ADR-057: Konvensi LISREL untuk CB-SEM (Accepted, 2026-11-25)
-- **Konteks:** Tim membandingkan `cb.run` dengan output LISREL 8.80 (SIMPLIS, ML, N = 600). Angka SEMora berbeda karena tiga
+- **Konteks:** Tim membandingkan `cb.run` dengan output LISREL 8.80 (SIMPLIS, ML, N = 600). Angka SEMatrix berbeda karena tiga
   konvensi, bukan karena salah hitung: (1) chi-square LISREL memakai N − 1 (likelihood Wishart), lavaan memakai N; default
-  SEMora juga FIML; (2) LISREL menetapkan varians laten eksogen = 1 dan memakai loading pertama sebagai skala laten
+  SEMatrix juga FIML; (2) LISREL menetapkan varians laten eksogen = 1 dan memakai loading pertama sebagai skala laten
   endogen; (3) LISREL mencetak solusi dengan varians semua laten = 1 (`std.lv` lavaan) dengan t dari parameterisasi itu.
   Pada data mentah tim, lavaan dengan ketiga konvensi itu memberi **semua** koefisien, SE, t, R², chi-square (114,62),
   RMSEA, SRMR, RMR, ECVI, GFI, dan AGFI yang sama persis dengan LISREL.
@@ -735,7 +735,7 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
 ## ADR-058: Sintaks LISREL SIMPLIS di editor sintaks (Accepted, 2026-11-25)
 - **Konteks:** Tim terbiasa menulis model gaya LISREL (`RD1-RD4 = RD`, `SK = RD RC`), bukan `=~`, `~`, `+` milik lavaan.
 - **Keputusan:**
-  1. `semora/model/simplis.py` menerjemahkan SIMPLIS ↔ `ModelSpec`, hanya teks (tanpa hitungan, tanpa R). Yang dibaca:
+  1. `sematrix/model/simplis.py` menerjemahkan SIMPLIS ↔ `ModelSpec`, hanya teks (tanpa hitungan, tanpa R). Yang dibaca:
      `Latent Variables`, `Relationships`/`Equations` (`indikator = laten`, `laten = penyebab`), `Paths` (`A -> B C`),
      dan `Let the errors of a and b correlate`. Baris data, ukuran sampel, opsi, dan output dilewati: data = dataset yang
      terbuka, setting = dialog Hitung. Laten yang dideklarasikan tanpa indikator diabaikan seperti di LISREL.
@@ -765,3 +765,20 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
 - **Tes:** `tests/test_rpc_schema.py::test_model_validate_reports_cb_rules_apart`, `lib/validity.test.ts`, `lib/lib.test.ts`
   (sisi bebas), `lib/review.test.ts`, `validation/test_pls_extras.py::test_lv_scores_keep_the_row_numbers_of_the_data`,
   snapshot `pls.run`.
+
+## ADR-060: Nama aplikasi SEMatrix (Accepted, 2026-11-30)
+- **Konteks:** "SEMora" adalah nama kerja. Installer 0.2.0 (`SEMora-Setup-0.2.0.exe`, appId `team.semora.desktop`) sudah
+  terpasang di laptop tim dan memuat angka yang salah (ADR-044 s.d. ADR-046, ADR-055).
+- **Keputusan:**
+  1. Nama merek **SEMatrix** untuk teks UI, judul jendela, docs, dan nama installer (`SEMatrix-Setup-<versi>.exe`).
+     Identifier memakai `sematrix` (paket Python `sematrix`, `appId: team.sematrix.desktop`, `sematrix-app`), env var
+     `SEMATRIX_*`, penanda protokol `@@SEMATRIX@@`, nama class `Sematrix*`.
+  2. `appId` diganti, jadi SEMatrix terpasang di samping SEMora 0.2.0, bukan menimpanya, dan pembaruan otomatis 0.2.0 tidak
+     menyambung ke SEMatrix. Tim meng-uninstall SEMora 0.2.0 sendiri. Karena 0.2.0 memuat angka salah, pemisahan ini disengaja.
+  3. Folder data pindah ke `%APPDATA%\SEMatrix` dan `%LOCALAPPDATA%\SEMatrix`. Saat SEMatrix terpasang pertama kali start,
+     `app/src/main/legacyData.ts` **menyalin** `team-profile.json`, `window-state.json`, dan folder autosave `work` dari folder
+     SEMora (tidak memindahkan, tidak menimpa). Penyimpanan Chromium (daftar file terakhir, tema, bahasa) tidak disalin.
+  4. Ekstensi `.semproj` dan `.semmodel` tetap. File proyek tidak menyimpan nama merek, jadi proyek 0.2.0 tetap terbuka.
+  5. Dokumen lama diganti namanya secara mekanis (path dan identifier tetap valid). Penyebutan "SEMatrix 0.2.0" di catatan
+     sejarah berarti SEMora 0.2.0.
+- **Tes:** `app/src/main/main.test.ts` (`migrateLegacyData`).

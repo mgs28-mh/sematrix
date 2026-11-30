@@ -8,8 +8,8 @@ from typing import Any
 import openpyxl
 from docx import Document
 
-from semora.export.docx_export import export_docx
-from semora.export.xlsx_export import export_xlsx
+from sematrix.export.docx_export import export_docx
+from sematrix.export.xlsx_export import export_xlsx
 
 
 def _result(name: str, columns: list[str], data: list[list[Any]]) -> dict[str, Any]:

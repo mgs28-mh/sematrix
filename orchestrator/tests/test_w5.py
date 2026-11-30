@@ -11,12 +11,12 @@ from typing import Any
 import pandas as pd
 import pytest
 
-from semora.data.columns import suggest_kind
-from semora.errors import SemoraError
-from semora.interpret.engine import evaluate_result
-from semora.jobs.rworker_client import job_timeout
-from semora.narrative.generator import generate_narrative
-from semora.profile import (
+from sematrix.data.columns import suggest_kind
+from sematrix.errors import SematrixError
+from sematrix.interpret.engine import evaluate_result
+from sematrix.jobs.rworker_client import job_timeout
+from sematrix.narrative.generator import generate_narrative
+from sematrix.profile import (
     export_team_profile,
     import_team_profile,
     load_team_profile,
@@ -25,15 +25,15 @@ from semora.profile import (
     thresholds_key,
     validate_team_profile,
 )
-from semora.update_check import check_shared_update, prepare_update
+from sematrix.update_check import check_shared_update, prepare_update
 
 
 @pytest.fixture(autouse=True)
 def _isolated(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setenv("SEMORA_CONFIG", str(tmp_path / "config"))
-    monkeypatch.setenv("SEMORA_TMP", str(tmp_path / "tmp"))
-    monkeypatch.delenv("SEMORA_JOB_TIMEOUT", raising=False)
-    monkeypatch.delenv("SEMORA_UPDATE_JSON", raising=False)
+    monkeypatch.setenv("SEMATRIX_CONFIG", str(tmp_path / "config"))
+    monkeypatch.setenv("SEMATRIX_TMP", str(tmp_path / "tmp"))
+    monkeypatch.delenv("SEMATRIX_JOB_TIMEOUT", raising=False)
+    monkeypatch.delenv("SEMATRIX_UPDATE_JSON", raising=False)
 
 
 def _result() -> dict[str, Any]:
@@ -96,7 +96,7 @@ def test_team_threshold_reaches_marks_and_text_without_borrowing_the_citation() 
     ],
 )
 def test_invalid_profile_names_the_field(raw: dict[str, Any], field: str) -> None:
-    with pytest.raises(SemoraError) as caught:
+    with pytest.raises(SematrixError) as caught:
         validate_team_profile(raw)
     assert caught.value.code == "PROFILE_INVALID"
     assert caught.value.message.startswith(f"{field}:")
@@ -119,7 +119,7 @@ def test_profile_travels_as_a_zip(tmp_path: Path) -> None:
     bad = tmp_path / "bad.zip"
     with zipfile.ZipFile(bad, "w") as zf:
         zf.writestr("profile.json", '{"defaults": {"nboot": 1}}')
-    with pytest.raises(SemoraError):
+    with pytest.raises(SematrixError):
         import_team_profile(bad)
     assert load_team_profile()[0] == saved
 
@@ -127,16 +127,16 @@ def test_profile_travels_as_a_zip(tmp_path: Path) -> None:
 def test_profile_sets_the_job_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
     save_team_profile({"job_timeout_minutes": 90})
     assert job_timeout() == 5400
-    monkeypatch.setenv("SEMORA_JOB_TIMEOUT", "30")
+    monkeypatch.setenv("SEMATRIX_JOB_TIMEOUT", "30")
     assert job_timeout() == 30
 
 
 def _release(folder: Path, **change: Any) -> Path:
     folder.mkdir(exist_ok=True)
-    (folder / "SEMora-Setup-9.9.9.exe").write_bytes(b"installer")
+    (folder / "SEMatrix-Setup-9.9.9.exe").write_bytes(b"installer")
     manifest = {
         "version": "9.9.9",
-        "file": "SEMora-Setup-9.9.9.exe",
+        "file": "SEMatrix-Setup-9.9.9.exe",
         "sha256": hashlib.sha256(b"installer").hexdigest(),
         **change,
     }
@@ -158,15 +158,15 @@ def test_update_folder_comes_from_the_profile(tmp_path: Path) -> None:
     "change",
     [
         {"sha256": ""},
-        {"file": "..\\SEMora-Setup-9.9.9.exe"},
-        {"file": "SEMora-Setup-9.9.9.cmd"},
+        {"file": "..\\SEMatrix-Setup-9.9.9.exe"},
+        {"file": "SEMatrix-Setup-9.9.9.cmd"},
         {"file": "tidak-ada.exe"},
     ],
 )
 def test_unverifiable_installer_is_never_offered(tmp_path: Path, change: dict[str, str]) -> None:
     save_team_profile({"update_dir": str(_release(tmp_path / "rilis", **change))})
     assert not check_shared_update("0.2.0")["installable"]
-    with pytest.raises(SemoraError) as caught:
+    with pytest.raises(SematrixError) as caught:
         prepare_update("0.2.0")
     assert caught.value.code == "UPDATE_NOT_INSTALLABLE"
 
@@ -174,8 +174,8 @@ def test_unverifiable_installer_is_never_offered(tmp_path: Path, change: dict[st
 def test_changed_installer_is_refused(tmp_path: Path) -> None:
     folder = _release(tmp_path / "rilis")
     save_team_profile({"update_dir": str(folder)})
-    (folder / "SEMora-Setup-9.9.9.exe").write_bytes(b"something else")
-    with pytest.raises(SemoraError) as caught:
+    (folder / "SEMatrix-Setup-9.9.9.exe").write_bytes(b"something else")
+    with pytest.raises(SematrixError) as caught:
         prepare_update("0.2.0")
     assert caught.value.code == "UPDATE_SHA_MISMATCH"
     assert not list((tmp_path / "tmp").rglob("*.exe"))
@@ -206,7 +206,7 @@ def test_column_suggestions(name: str, values: list[Any], kind: str) -> None:
 
 
 def test_default_demographics_excludes_id_and_free_text() -> None:
-    from semora.analysis import default_demographics
+    from sematrix.analysis import default_demographics
 
     frame = pd.DataFrame(
         {

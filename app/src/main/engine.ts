@@ -25,33 +25,33 @@ export function engineLaunch(paths: EnginePaths, env: NodeJS.ProcessEnv = proces
   if (!paths.packaged) {
     const own = paths.smoke ? "-smoke" : "";
     return {
-      command: env.SEMORA_PYTHON ?? path.join(paths.repoRoot, ".venv", "Scripts", "python.exe"),
-      args: ["-m", "semora"],
+      command: env.SEMATRIX_PYTHON ?? path.join(paths.repoRoot, ".venv", "Scripts", "python.exe"),
+      args: ["-m", "sematrix"],
       cwd: paths.repoRoot,
       env: {
-        SEMORA_TMP: path.join(paths.repoRoot, ".cache", "tmp"),
+        SEMATRIX_TMP: path.join(paths.repoRoot, ".cache", "tmp"),
         // Both default to drive C (%LOCALAPPDATA%, %APPDATA%), also without scripts/dev-env.ps1.
-        SEMORA_WORK: env.SEMORA_WORK ?? path.join(paths.repoRoot, ".cache", `work${own}`),
-        SEMORA_CONFIG: env.SEMORA_CONFIG ?? path.join(paths.repoRoot, ".cache", `config${own}`),
-        SEMORA_LOG_DIR: paths.logDir,
+        SEMATRIX_WORK: env.SEMATRIX_WORK ?? path.join(paths.repoRoot, ".cache", `work${own}`),
+        SEMATRIX_CONFIG: env.SEMATRIX_CONFIG ?? path.join(paths.repoRoot, ".cache", `config${own}`),
+        SEMATRIX_LOG_DIR: paths.logDir,
       },
     };
   }
   const res = paths.resourcesPath;
   const rLibrary = path.join(res, "r", "library");
   return {
-    command: path.join(res, "orchestrator", "semora-engine.exe"),
+    command: path.join(res, "orchestrator", "sematrix-engine.exe"),
     args: [],
     cwd: path.join(res, "orchestrator"),
     env: {
-      SEMORA_RSCRIPT: path.join(res, "r", "bin", "x64", "Rscript.exe"),
-      SEMORA_RWORKER_DIR: path.join(res, "rworker"),
+      SEMATRIX_RSCRIPT: path.join(res, "r", "bin", "x64", "Rscript.exe"),
+      SEMATRIX_RWORKER_DIR: path.join(res, "rworker"),
       // Only the bundled library: never the user's own R packages or profile (docs/13).
       R_LIBS: rLibrary,
       R_LIBS_USER: rLibrary,
       R_LIBS_SITE: rLibrary,
-      SEMORA_R_VANILLA: "1",
-      SEMORA_LOG_DIR: paths.logDir,
+      SEMATRIX_R_VANILLA: "1",
+      SEMATRIX_LOG_DIR: paths.logDir,
     },
   };
 }

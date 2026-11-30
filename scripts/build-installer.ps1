@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Build the Windows installer: build\installer\SEMora-Setup-<version>.exe (docs/13).
+  Build the Windows installer: build\installer\SEMatrix-Setup-<version>.exe (docs/13).
 
 .DESCRIPTION
   1. portable R      scripts\build-r-portable.ps1  -> build\r, build\rworker
@@ -31,7 +31,7 @@ function Run([string] $script, [string[]] $arguments = @()) {
 
 if (-not $SkipR) { Step "1/5 portable R"; Run "build-r-portable.ps1" @("-Source", $RSource) }
 if (-not $SkipEngine) { Step "2/5 engine"; Run "build-engine.ps1" }
-foreach ($need in @("build\r\bin\x64\Rscript.exe", "build\rworker\worker.R", "build\orchestrator\semora-engine.exe")) {
+foreach ($need in @("build\r\bin\x64\Rscript.exe", "build\rworker\worker.R", "build\orchestrator\sematrix-engine.exe")) {
   if (-not (Test-Path (Join-Path $repo $need))) { throw "missing $need" }
 }
 
@@ -53,7 +53,7 @@ Step "5/5 check packaged engine"
 & (Join-Path $repo ".venv\Scripts\python.exe") (Join-Path $PSScriptRoot "check-packaged.py")
 if ($LASTEXITCODE -ne 0) { throw "packaged check failed" }
 
-$setup = Get-ChildItem (Join-Path $repo "build\installer") -Filter "SEMora-Setup-*.exe" | Sort-Object LastWriteTime | Select-Object -Last 1
+$setup = Get-ChildItem (Join-Path $repo "build\installer") -Filter "SEMatrix-Setup-*.exe" | Sort-Object LastWriteTime | Select-Object -Last 1
 $hash = (Get-FileHash $setup.FullName -Algorithm SHA256).Hash.ToLower()
 $version = (Get-Content (Join-Path $repo "app\package.json") -Raw | ConvertFrom-Json).version
 # latest.json for the team share (ADR-026): the app compares versions (SHA-256 is recorded for manual verification).
