@@ -107,9 +107,12 @@ jobs:
           cd app; npm ci
       - name: Build installer (official R installer, SHA-256 checked)
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-installer.ps1 -RSource Download
+      - name: Read version
+        id: ver
+        run: echo "version=$((Get-Content app/package.json -Raw | ConvertFrom-Json).version)" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@v4
         with:
-          name: sematrix-installer
+          name: SEMatrix-Setup-${{ steps.ver.outputs.version }}
           path: |
             build/installer/SEMatrix-Setup-*.exe
             build/installer/latest.json
