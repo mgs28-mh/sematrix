@@ -3,11 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>SEMora — Aplikasi Desktop PLS-SEM, CB-SEM, dan Draf Bab IV</title>
+    <title>SEMatrix — Aplikasi Desktop PLS-SEM, CB-SEM, dan Draf Bab IV</title>
     <meta
       name="description"
       content="Meja kerja desktop offline-first untuk analisis PLS-SEM, PLSc, dan CB-SEM berbasis R (seminr, lavaan, semTools) dengan draf Bab IV yang dapat dilacak ke tabel asalnya."
     />
+    <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#0a1a44" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
@@ -18,7 +20,10 @@
     <header class="topbar">
       <div class="topbar-inner">
         <a class="brand" href="./index.html">
-          <span class="brand-mark">SEMora</span>
+          <img class="brand-logo" src="./assets/logo.svg" alt="" width="30" height="31" />
+          <span class="brand-mark wordmark"
+            ><span class="wm-se">SE</span><span class="wm-matrix">Matrix</span></span
+          >
           <span class="brand-version">v0.2.1</span>
         </a>
         <nav class="nav-links" aria-label="Navigasi utama">
@@ -39,7 +44,7 @@
           >
           <a
             class="nav-link"
-            href="https://github.com/mgs28-mh/semora"
+            href="https://github.com/mgs28-mh/sematrix"
             target="_blank"
             rel="noopener noreferrer"
             >GitHub</a
@@ -60,6 +65,17 @@
       <section class="hero section-paper">
         <div class="wrap hero-grid">
           <div>
+            <div class="lockup">
+              <img class="lockup-mark" src="./assets/logo.svg" alt="" width="76" height="79" />
+              <span class="lockup-rule" aria-hidden="true"></span>
+              <div>
+                <p class="lockup-name wordmark">
+                  <span class="wm-se">SE</span><span class="wm-matrix">Matrix</span>
+                </p>
+                <p class="lockup-sub">Structural Equation Modeling Software</p>
+              </div>
+            </div>
+            <p class="tagline">Structural Modeling, Made Clear.</p>
             <p
               class="eyebrow"
               data-lang-id="PLS-SEM · PLSc · CB-SEM · Desktop Offline (Windows)"
@@ -75,10 +91,10 @@
             </h1>
             <p
               class="hero-lead"
-              data-lang-id="SEMora menggabungkan kanvas model visual, mesin perhitungan R (seminr, cSEM, lavaan, semTools) yang sudah dibundel, dan penyusun laporan Bab IV (DOCX APA 7, PDF, XLSX) tanpa perlu menulis skrip R secara manual."
-              data-lang-en="SEMora pairs a visual model canvas with a bundled R engine (seminr, cSEM, lavaan, semTools) and an Indonesian/English Chapter IV generator (APA 7 DOCX, PDF, XLSX) with zero manual scripting."
+              data-lang-id="SEMatrix menggabungkan kanvas model visual, mesin perhitungan R (seminr, cSEM, lavaan, semTools) yang sudah dibundel, dan penyusun laporan Bab IV (DOCX APA 7, PDF, XLSX) tanpa perlu menulis skrip R secara manual."
+              data-lang-en="SEMatrix pairs a visual model canvas with a bundled R engine (seminr, cSEM, lavaan, semTools) and an Indonesian/English Chapter IV generator (APA 7 DOCX, PDF, XLSX) with zero manual scripting."
             >
-              SEMora menggabungkan kanvas model visual, mesin perhitungan R
+              SEMatrix menggabungkan kanvas model visual, mesin perhitungan R
               (<code>seminr</code>, <code>cSEM</code>, <code>lavaan</code>,
               <code>semTools</code>) yang sudah dibundel, dan penyusun laporan Bab IV (DOCX APA 7,
               PDF, XLSX) tanpa perlu menulis skrip R secara manual.
@@ -93,7 +109,7 @@
               >
               <a
                 class="btn btn-secondary"
-                href="https://github.com/mgs28-mh/semora/releases"
+                href="https://github.com/mgs28-mh/sematrix/releases"
                 target="_blank"
                 rel="noopener noreferrer"
                 data-lang-id="Lihat Rilis di GitHub"
@@ -394,10 +410,10 @@
               (<code>r_only</code>).
             </p>
             <p
-              data-lang-id="SEMora tidak mengklaim menghasilkan angka yang selalu identik dengan SmartPLS pada semua dataset. Peneliti tetap bertanggung jawab membaca ulang narasi Bab IV sebelum publikasi."
-              data-lang-en="SEMora does not claim identical output to SmartPLS across arbitrary datasets. Researchers remain responsible for reviewing the Chapter IV draft before publication."
+              data-lang-id="SEMatrix tidak mengklaim menghasilkan angka yang selalu identik dengan SmartPLS pada semua dataset. Peneliti tetap bertanggung jawab membaca ulang narasi Bab IV sebelum publikasi."
+              data-lang-en="SEMatrix does not claim identical output to SmartPLS across arbitrary datasets. Researchers remain responsible for reviewing the Chapter IV draft before publication."
             >
-              SEMora tidak mengklaim menghasilkan angka yang selalu identik dengan SmartPLS pada
+              SEMatrix tidak mengklaim menghasilkan angka yang selalu identik dengan SmartPLS pada
               semua dataset. Peneliti tetap bertanggung jawab membaca ulang narasi Bab IV sebelum
               publikasi.
             </p>
@@ -406,16 +422,55 @@
       </section>
     </main>
 
+    <section class="band" aria-label="SEMatrix">
+      <div class="wrap band-inner">
+        <div class="lockup">
+          <img class="lockup-mark" src="./assets/logo-mono.svg" alt="" width="76" height="79" />
+          <span class="lockup-rule" aria-hidden="true"></span>
+          <div>
+            <p class="band-name wordmark">
+              <span class="wm-se">SE</span><span class="wm-matrix">Matrix</span>
+            </p>
+            <p class="lockup-sub">Structural Equation Modeling Software</p>
+          </div>
+        </div>
+        <div class="band-copy">
+          <p>Structural Modeling, Made Clear.</p>
+          <div class="cta-row">
+            <a
+              class="btn btn-primary"
+              href="./docs.html"
+              data-lang-id="Mulai dari Dokumentasi"
+              data-lang-en="Start with the Docs"
+              >Mulai dari Dokumentasi</a
+            >
+            <a
+              class="btn btn-secondary"
+              href="https://github.com/mgs28-mh/sematrix/releases"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-lang-id="Unduh Rilis"
+              data-lang-en="Download a Release"
+              >Unduh Rilis</a
+            >
+          </div>
+        </div>
+      </div>
+    </section>
+
     <footer class="footer">
       <div class="wrap footer-inner">
-        <span>SEMora v0.2.1 · Windows Desktop (Electron · Python · R 4.4.3)</span>
+        <span class="footer-brand">
+          <img src="./assets/logo.svg" alt="" width="18" height="19" />
+          SEMatrix v0.2.1 · Windows Desktop (Electron · Python · R 4.4.3)
+        </span>
         <span>
           <a href="./docs.html" data-lang-id="Dokumentasi" data-lang-en="Documentation"
             >Dokumentasi</a
           >
           ·
           <a
-            href="https://github.com/mgs28-mh/semora"
+            href="https://github.com/mgs28-mh/sematrix"
             target="_blank"
             rel="noopener noreferrer"
             >GitHub</a

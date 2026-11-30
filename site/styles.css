@@ -42,26 +42,28 @@
 }
 
 /*
- * SEMora "Tinta & Kertas" design tokens (aligned with app/src/renderer/styles.css).
+ * SEMatrix brand tokens (ADR-060): navy ink for "SE", a blue ramp for "Matrix" and the S mark.
  * Color marks hierarchy and state only; rules and typography carry structure.
  */
 :root {
-  --desk: #eef1f4;
+  --desk: #f3f6fc;
   --paper: #ffffff;
-  --paper-alt: #f6f8fa;
-  --ink: #1b2430;
-  --graphite: #4b5563;
-  --rule: #cdd3da;
-  --rule-strong: #6b7684;
-  --pen: #2348a8;
-  --pen-hover: #1b3885;
-  --pen-tint: #e8edf8;
+  --paper-alt: #f5f8fe;
+  --navy: #0a1a44;
+  --navy-deep: #071233;
+  --ink: #0f1b3d;
+  --graphite: #4a5573;
+  --rule: #d5ddef;
+  --rule-strong: #7280a0;
+  --pen: #1f4fd8;
+  --pen-hover: #173db0;
+  --pen-tint: #e9efff;
   --on-pen: #ffffff;
   --pass: #166534;
   --pass-tint: #eaf5ee;
   --amber: #8a4b08;
   --amber-tint: #fdf3e7;
-  --radius: 5px;
+  --radius: 8px;
   --font-sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
   --font-serif: "Literata", Georgia, serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -138,17 +140,35 @@ a:hover {
 
 .brand {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
   text-decoration: none;
   color: var(--ink);
 }
 
+.brand-logo {
+  width: 30px;
+  height: 31px;
+  flex: none;
+}
+
 .brand-mark {
-  font-family: var(--font-serif);
+  font-size: 1.22rem;
+}
+
+/* Wordmark: "SE" in navy, "Matrix" in brand blue, one word. */
+.wordmark {
+  font-family: var(--font-sans);
   font-weight: 600;
-  font-size: 1.25rem;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  color: var(--navy);
+  white-space: nowrap;
+}
+
+.wordmark .wm-matrix {
+  color: var(--pen);
+  font-weight: 500;
 }
 
 .brand-version {
@@ -211,8 +231,91 @@ a:hover {
 
 /* Hero — asymmetric editorial desk */
 .hero {
-  padding: 56px 0 48px;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 56px 0 64px;
   border-bottom: 1px solid var(--rule);
+  background:
+    radial-gradient(120% 90% at 0% 0%, #ffffff 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(115deg, #fbfcff 0%, #eef3ff 55%, #dfe8ff 100%);
+}
+
+/* Node network and two large discs, as on the brand sheet; decoration only. */
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 38%;
+  z-index: -1;
+  background: url("./assets/hero-network.svg") right center / cover no-repeat;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 35%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 35%);
+}
+
+.hero::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 520px;
+  height: 520px;
+  right: -190px;
+  bottom: -300px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #3f7bff 0%, #1f4fd8 55%, #12329a 100%);
+  box-shadow: -150px 70px 0 -40px rgba(53, 118, 255, 0.35);
+}
+
+/* Lockup: mark | wordmark over the descriptor */
+.lockup {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin: 0 0 14px;
+}
+
+.lockup-mark {
+  width: 76px;
+  height: 79px;
+  flex: none;
+}
+
+.lockup-rule {
+  align-self: stretch;
+  width: 1.5px;
+  background: var(--navy);
+  opacity: 0.55;
+}
+
+.lockup-name {
+  font-size: clamp(2.6rem, 5.2vw, 3.7rem);
+  margin: 0 0 8px;
+}
+
+.lockup-sub {
+  margin: 0;
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--graphite);
+}
+
+.tagline {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 30px;
+  font-size: 1.18rem;
+  font-style: italic;
+  color: var(--graphite);
+}
+
+.tagline::after {
+  content: "";
+  width: 64px;
+  height: 1px;
+  background: var(--rule-strong);
+  opacity: 0.6;
 }
 
 .hero-grid {
@@ -232,11 +335,12 @@ a:hover {
 }
 
 .hero h1 {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-weight: 600;
-  font-size: clamp(2rem, 3.4vw, 2.85rem);
-  line-height: 1.18;
-  letter-spacing: -0.015em;
+  font-size: clamp(1.6rem, 2.6vw, 2.15rem);
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  color: var(--navy);
   margin: 0 0 18px;
 }
 
@@ -269,8 +373,9 @@ a:hover {
 }
 
 .btn-primary {
-  background: var(--pen);
+  background: linear-gradient(135deg, var(--pen) 0%, #2a5ff0 100%);
   color: var(--on-pen);
+  box-shadow: 0 6px 16px rgba(31, 79, 216, 0.25);
 }
 
 .btn-primary:hover {
@@ -297,9 +402,12 @@ a:hover {
 
 /* Signature interactive artifact: Traceable Chapter IV Manuscript Sheet */
 .manuscript-sheet {
+  position: relative;
+  margin-top: 28px;
   background: var(--paper);
   border: 1px solid var(--rule);
-  box-shadow: 0 10px 28px rgba(27, 36, 48, 0.08);
+  border-radius: 12px;
+  box-shadow: 0 24px 48px rgba(10, 26, 68, 0.14);
   padding: 24px 26px;
 }
 
@@ -398,7 +506,7 @@ a:hover {
 }
 
 .section-head h2 {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-weight: 600;
   font-size: 1.65rem;
   line-height: 1.25;
@@ -415,6 +523,8 @@ a:hover {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   border: 1px solid var(--rule);
+  border-top: 3px solid var(--pen);
+  border-radius: 0 0 var(--radius) var(--radius);
   background: var(--paper);
 }
 
@@ -463,7 +573,7 @@ a:hover {
 }
 
 .step-item {
-  border-top: 2px solid var(--ink);
+  border-top: 2px solid var(--navy);
   padding-top: 14px;
 }
 
@@ -529,11 +639,91 @@ a:hover {
   margin-bottom: 0;
 }
 
+/* Navy band: the dark lockup from the brand sheet */
+.band {
+  background:
+    radial-gradient(80% 140% at 100% 0%, rgba(53, 118, 255, 0.28) 0%, rgba(53, 118, 255, 0) 60%),
+    var(--navy-deep);
+  color: #dfe7ff;
+  padding: 56px 0;
+}
+
+.band-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+}
+
+.band .lockup {
+  margin: 0;
+}
+
+.band .lockup-rule {
+  background: #ffffff;
+  opacity: 0.6;
+}
+
+.band .wordmark {
+  color: #ffffff;
+}
+
+.band .wordmark .wm-matrix {
+  color: #7ea6ff;
+}
+
+.band .lockup-sub {
+  color: #b9c7ee;
+}
+
+.band-name {
+  font-size: 2.3rem;
+  margin: 0 0 8px;
+}
+
+.band-copy {
+  max-width: 46ch;
+}
+
+.band-copy p {
+  margin: 0 0 18px;
+  font-style: italic;
+  font-size: 1.1rem;
+  color: #ffffff;
+}
+
+.band .btn-secondary {
+  background: transparent;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+.band .btn-secondary:hover {
+  border-color: #ffffff;
+  color: #ffffff;
+}
+
+.band :focus-visible {
+  outline-color: #ffffff;
+}
+
 /* Footer */
 .footer {
   padding: 28px 0 40px;
   font-size: 0.88rem;
   color: var(--graphite);
+}
+
+.footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.footer-brand img {
+  width: 18px;
+  height: 19px;
 }
 
 .footer-inner {
@@ -609,13 +799,13 @@ a:hover {
 }
 
 .docs-content h1 {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: 2rem;
   margin: 0 0 10px;
 }
 
 .docs-content h2 {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: 1.4rem;
   margin: 38px 0 12px;
   padding-top: 24px;
@@ -690,6 +880,11 @@ a:hover {
 }
 
 @media (max-width: 920px) {
+  .hero::before {
+    inset: 0 0 45% 30%;
+    opacity: 0.45;
+  }
+
   .hero-grid,
   .cap-grid,
   .two-col,
@@ -724,6 +919,39 @@ a:hover {
     grid-template-columns: 1fr;
   }
 
+  .lockup {
+    gap: 14px;
+  }
+
+  .lockup-mark {
+    width: 54px;
+    height: 56px;
+  }
+
+  .lockup-sub {
+    font-size: 0.62rem;
+    letter-spacing: 0.14em;
+  }
+
+  .hero::before,
+  .hero::after,
+  .tagline::after {
+    display: none;
+  }
+
+  .brand-version {
+    display: none;
+  }
+
+  /* The logo already links home; drop that link so the bar fits a phone. */
+  .nav-link[href="./index.html"] {
+    display: none;
+  }
+
+  .nav-links {
+    gap: 2px;
+  }
+
   .topbar-inner {
     padding: 0 14px;
   }
@@ -731,5 +959,11 @@ a:hover {
   .nav-link {
     padding: 6px 8px;
     font-size: 0.88rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }

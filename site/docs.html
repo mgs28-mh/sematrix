@@ -3,11 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Dokumentasi SEMora — Panduan Pengguna PLS-SEM &amp; CB-SEM</title>
+    <title>Dokumentasi SEMatrix — Panduan Pengguna PLS-SEM &amp; CB-SEM</title>
     <meta
       name="description"
-      content="Panduan lengkap penggunaan SEMora: instalasi, impor data, pemodelan PLS-SEM dan CB-SEM, interpretasi hasil, ekspor Bab IV DOCX/PDF/XLSX, serta glosarium."
+      content="Panduan lengkap penggunaan SEMatrix: instalasi, impor data, pemodelan PLS-SEM dan CB-SEM, interpretasi hasil, ekspor Bab IV DOCX/PDF/XLSX, serta glosarium."
     />
+    <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#0a1a44" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
@@ -18,7 +20,10 @@
     <header class="topbar">
       <div class="topbar-inner">
         <a class="brand" href="./index.html">
-          <span class="brand-mark">SEMora</span>
+          <img class="brand-logo" src="./assets/logo.svg" alt="" width="30" height="31" />
+          <span class="brand-mark wordmark"
+            ><span class="wm-se">SE</span><span class="wm-matrix">Matrix</span></span
+          >
           <span class="brand-version">v0.2.1</span>
         </a>
         <nav class="nav-links" aria-label="Navigasi utama">
@@ -35,7 +40,7 @@
           >
           <a
             class="nav-link"
-            href="https://github.com/mgs28-mh/semora"
+            href="https://github.com/mgs28-mh/sematrix"
             target="_blank"
             rel="noopener noreferrer"
             >GitHub</a
@@ -108,14 +113,14 @@
       </aside>
 
       <main id="docs-main" class="docs-content">
-        <h1 data-lang-id="Panduan Pengguna SEMora" data-lang-en="SEMora User Documentation">
-          Panduan Pengguna SEMora
+        <h1 data-lang-id="Panduan Pengguna SEMatrix" data-lang-en="SEMatrix User Documentation">
+          Panduan Pengguna SEMatrix
         </h1>
         <p
-          data-lang-id="Dokumentasi resmi untuk peneliti dan mahasiswa yang menggunakan SEMora (v0.2.1) pada Windows."
-          data-lang-en="User guide for researchers running PLS-SEM and CB-SEM analyses in SEMora (v0.2.1) on Windows."
+          data-lang-id="Dokumentasi resmi untuk peneliti dan mahasiswa yang menggunakan SEMatrix (v0.2.1) pada Windows."
+          data-lang-en="User guide for researchers running PLS-SEM and CB-SEM analyses in SEMatrix (v0.2.1) on Windows."
         >
-          Dokumentasi resmi untuk peneliti dan mahasiswa yang menggunakan SEMora (v0.2.1) pada
+          Dokumentasi resmi untuk peneliti dan mahasiswa yang menggunakan SEMatrix (v0.2.1) pada
           Windows.
         </p>
 
@@ -123,7 +128,7 @@
           <h2>1. Memasang &amp; Memperbarui</h2>
           <ol>
             <li>
-              Jalankan <code>SEMora-Setup-&lt;versi&gt;.exe</code>. Pemasangan bersifat per pengguna
+              Jalankan <code>SEMatrix-Setup-&lt;versi&gt;.exe</code>. Pemasangan bersifat per pengguna
               (tanpa hak administrator) dan tidak memerlukan instalasi R atau Python terpisah.
             </li>
             <li>
@@ -134,7 +139,7 @@
             </li>
             <li>
               Untuk pembaruan tim, isi <strong>Folder pembaruan</strong> di
-              <strong>File &gt; Profil tim</strong>. Saat versi baru tersedia, SEMora memeriksa
+              <strong>File &gt; Profil tim</strong>. Saat versi baru tersedia, SEMatrix memeriksa
               checksum SHA-256 dan menanyakan pekerjaan yang belum disimpan sebelum membuka
               installer.
             </li>
@@ -332,7 +337,7 @@
             <li>
               <strong>Paket diagnostik:</strong> jika ada kendala, gunakan
               <strong>Help &gt; Paket diagnostik</strong> untuk membuat ZIP berisi log
-              (<code>%APPDATA%\SEMora\logs</code>) dan info versi tanpa menyertakan data responden
+              (<code>%APPDATA%\SEMatrix\logs</code>) dan info versi tanpa menyertakan data responden
               secara default.
             </li>
           </ul>
@@ -390,12 +395,12 @@
 
     <footer class="footer">
       <div class="wrap footer-inner">
-        <span>SEMora v0.2.1 · Dokumentasi Pengguna</span>
+        <span>SEMatrix v0.2.1 · Dokumentasi Pengguna</span>
         <span>
           <a href="./index.html" data-lang-id="Beranda" data-lang-en="Home">Beranda</a>
           ·
           <a
-            href="https://github.com/mgs28-mh/semora"
+            href="https://github.com/mgs28-mh/sematrix"
             target="_blank"
             rel="noopener noreferrer"
             >GitHub</a

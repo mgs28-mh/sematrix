@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 104" role="img" aria-label="SEMatrix">
+  <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M89 30 L50 8 L11 30" stroke-width="7"/>
+    <path d="M89 74 L50 96 L11 74" stroke-width="7"/>
+    <path d="M11 30 L89 74" stroke="#5b8cff" stroke-width="17"/>
+  </g>
+  <g fill="#ffffff">
+    <circle cx="50" cy="8" r="7.5"/><circle cx="89" cy="30" r="7.5"/>
+    <circle cx="11" cy="74" r="7.5"/><circle cx="50" cy="96" r="7.5"/>
+    <circle cx="11" cy="30" r="9.5"/><circle cx="89" cy="74" r="9.5"/>
+  </g>
+</svg>

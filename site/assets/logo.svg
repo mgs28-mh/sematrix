@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 104" role="img" aria-label="SEMatrix">
+  <defs>
+    <linearGradient id="sx-bar" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1238b8"/>
+      <stop offset="1" stop-color="#3576ff"/>
+    </linearGradient>
+    <linearGradient id="sx-arm" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1846d1"/>
+      <stop offset="1" stop-color="#2d66f0"/>
+    </linearGradient>
+  </defs>
+  <!-- An isometric S: upper arm right to left, one diagonal, lower arm right to left; a node at every joint. -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M89 30 L50 8 L11 30" stroke="url(#sx-arm)" stroke-width="7"/>
+    <path d="M89 74 L50 96 L11 74" stroke="url(#sx-arm)" stroke-width="7"/>
+    <path d="M11 30 L89 74" stroke="url(#sx-bar)" stroke-width="17"/>
+  </g>
+  <g fill="#1a4ad8">
+    <circle cx="50" cy="8" r="7.5"/>
+    <circle cx="89" cy="30" r="7.5"/>
+    <circle cx="11" cy="74" r="7.5"/>
+    <circle cx="50" cy="96" r="7.5"/>
+  </g>
+  <g fill="#0c2a8f">
+    <circle cx="11" cy="30" r="9.5"/>
+    <circle cx="89" cy="74" r="9.5"/>
+  </g>
+</svg>
