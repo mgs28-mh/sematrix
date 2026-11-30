@@ -1,4 +1,4 @@
-"""Save and load `.semproj` ZIP archives (docs/10-project-file-format.md)."""
+"""Save and load `.smtr` ZIP archives (docs/10-project-file-format.md)."""
 
 from __future__ import annotations
 
@@ -59,7 +59,7 @@ def _is_stale(info: dict[str, Any]) -> bool:
 
 
 def release_lock(path: Path) -> bool:
-    """Remove `<name>.semproj.lock` when this process wrote it (docs/10: removed on close).
+    """Remove `<name>.smtr.lock` when this process wrote it (docs/10: removed on close).
 
     A lock written by another process or host is left alone. Returns True when a file was removed.
     """
@@ -78,7 +78,7 @@ def release_lock(path: Path) -> bool:
 
 
 def _read_and_touch_lock(path: Path) -> dict[str, Any] | None:
-    """Write an informative `.semproj.lock`; return prior lock info if held by another PID/host.
+    """Write an informative `.smtr.lock`; return prior lock info if held by another PID/host.
 
     A prior lock older than LOCK_STALE_HOURS (crash, forgotten session) gives no warning.
     """
@@ -117,7 +117,7 @@ def save_project(
     source_dataset: Dataset | None = None,
     transforms: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Pack project state into `<name>.semproj.tmp` and atomically replace `path`."""
+    """Pack project state into `<name>.smtr.tmp` and atomically replace `path`."""
     if path.exists() and not overwrite and expected_revision:
         try:
             with zipfile.ZipFile(path, "r") as zf:
@@ -185,7 +185,7 @@ def save_project(
 
 
 def open_project(path: Path, *, lock: bool = True) -> dict[str, Any]:
-    """Read a `.semproj` ZIP archive and return manifest, dataset, model, results, narrative.
+    """Read a `.smtr` ZIP archive and return manifest, dataset, model, results, narrative.
 
     `lock=False` only reads (session restore after an engine restart).
     """
@@ -233,7 +233,7 @@ def open_project(path: Path, *, lock: bool = True) -> dict[str, Any]:
     except Exception as exc:  # noqa: BLE001
         raise SematrixError(
             "DATA_PARSE_ERROR",
-            f"Invalid .semproj file: {path.name}",
+            f"Invalid .smtr file: {path.name}",
             str(exc),
         ) from exc
 

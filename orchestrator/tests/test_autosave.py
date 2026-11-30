@@ -11,6 +11,7 @@ from test_rpc_schema import NoWorker, _call
 
 from sematrix.autosave import discard_autosave, list_autosaves, write_autosave
 from sematrix.errors import SematrixError
+from sematrix.project import open_project
 from sematrix.rpc.server import Server
 
 MODEL = {
@@ -62,7 +63,7 @@ def test_snapshot_survives_until_saved_or_discarded(work: Path, tmp_path: Path) 
     # Session 1 autosaves, then "crashes" (close() is never called).
     s1 = _server()
     ds = _call(s1, "data.import", {"path": str(csv)})
-    project = str(tmp_path / "studi.semproj")
+    project = str(tmp_path / "studi.smtr")
     snap = _call(
         s1,
         "project.autosave",
@@ -120,3 +121,23 @@ def test_recovery_discard(work: Path) -> None:
     srv = _server()
     assert _call(srv, "project.recovery_discard", {"autosave_key": "old"}) == {"ok": True}
     assert json.dumps(_call(srv, "project.recovery_list", {})) == '{"items": []}'
+
+
+def test_semora_snapshot_is_still_offered(work: Path) -> None:
+    """A SEMora 0.2.0 snapshot (`autosave.semproj`, copied over by the app) is listed and opens."""
+    info = write_autosave(
+        "old",
+        project_path=None,
+        base_revision=None,
+        project_uuid=None,
+        dataset=None,
+        model=MODEL,
+        results=[],
+        narrative=None,
+    )
+    current = Path(info["autosave_path"])
+    legacy = current.with_name("autosave.semproj")
+    current.rename(legacy)
+    listed = list_autosaves()
+    assert [i["autosave_path"] for i in listed] == [str(legacy)]
+    assert open_project(legacy, lock=False)["model"]["constructs"][0]["id"] == "X"

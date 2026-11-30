@@ -105,7 +105,7 @@ Sekali per mesin, sebagai administrator, lalu restart:
 | Offline | tidak ada jaringan (prinsip offline-first) |
 | Install senyap | `/S /D=` ke folder ber-spasi dan non-ASCII (`Programs\SEMatrix Ñame Tés`) |
 | Isi instalasi | `app.asar`, engine, R portable + `library\seminr`, `rworker` tanpa `.Rprofile` |
-| Per-user | entri uninstall dan asosiasi `.semproj`/`.semmodel` di HKCU, bukan HKLM |
+| Per-user | entri uninstall dan asosiasi `.smtr`/`.semproj` di HKCU, bukan HKLM |
 | Smoke GUI | app terpasang: import data dari folder non-ASCII, PLS + bootstrap, 0.504 dan R² di kanvas, tabel |
 | Log | `app.log` + `engine.log` di `%APPDATA%\SEMatrix\logs`, tanpa baris ERROR |
 | Uninstall senyap | program terhapus, `%APPDATA%\SEMatrix` tetap ada |
@@ -116,7 +116,7 @@ lokasi per-user dan HKCU, bukan lewat akun standar.
 
 **Checklist manual** (di sandbox dengan `-KeepOpen`, lalu sekali di laptop tim sungguhan):
 - [ ] SmartScreen muncul sekali untuk installer tanpa signing ("More info" → "Run anyway")
-- [ ] Klik dua kali file `.semproj` saat app tertutup dan saat app sudah terbuka: proyek terbuka
+- [ ] Klik dua kali file `.smtr` saat app tertutup dan saat app sudah terbuka: proyek terbuka
 - [ ] Import XLSX dan SAV lewat dialog, simpan proyek, tutup, buka lagi
 - [ ] Export DOCX/XLSX terbuka di Word/Excel; export paket diagnostik dengan dan tanpa data
 - [ ] Batalkan bootstrap di tengah jalan: tidak ada proses `Rscript.exe` tersisa di Task Manager

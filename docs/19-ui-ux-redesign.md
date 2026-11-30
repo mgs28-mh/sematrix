@@ -191,7 +191,7 @@ khusus untuk pekerjaan UI.
    Hasilnya `.cache\smoke\ui-{light,dark}-{1600,1366}-{data,model,results,narrative}.png` (16 file). Simpan salinan untuk
    pembanding.
 2. **Tahap 0 (prototipe) dulu, tanpa mengubah aplikasi.** Buat mockup statis 3 layar (Model, Hasil, Bab IV) dengan data
-   contoh Corporate Reputation (`examples/corporate-reputation.semproj`, angka asli dari Hair et al.). Tunjukkan ke pemilik
+   contoh Corporate Reputation (`examples/corporate-reputation.smtr`, angka asli dari Hair et al.). Tunjukkan ke pemilik
    proyek dan tunggu persetujuan arah sebelum lanjut ke tahap 1.
 3. **Per tahap berikutnya:** ubah kode → `npm run check` → smoke dengan screenshot → bandingkan sebelum/sesudah → laporkan ke
    pemilik proyek dengan screenshot. Satu tahap = satu commit (commit hanya bila diminta).
@@ -207,7 +207,7 @@ khusus untuk pekerjaan UI.
 . .\scripts\dev-env.ps1; cd app; npm run dev
 ```
 Hot reload aktif untuk renderer. Data contoh: `validation\datasets\corp_rep.csv` (kode jawaban kosong `-99`) atau buka
-`examples\corporate-reputation.semproj`. Ikon aplikasi baru hanya tampil di build installer, bukan di mode dev.
+`examples\corporate-reputation.smtr`. Ikon aplikasi baru hanya tampil di build installer, bukan di mode dev.
 
 ### 5.5 Definisi selesai untuk redesign
 - Semua layar memakai token baru; tidak ada warna atau ukuran font yang ditulis langsung di komponen.

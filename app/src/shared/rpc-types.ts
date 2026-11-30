@@ -122,9 +122,9 @@ export interface SematrixBridge {
   showContextMenu(items: ContextMenuItem[]): Promise<string | null>;
   call<T = unknown>(method: string, params?: Record<string, unknown>): Promise<RpcReply<T>>;
   onNotification(listener: (notification: RpcNotification) => void): () => void;
-  /** .semproj passed on the command line at start (file association), once. */
+  /** .smtr passed on the command line at start (file association), once. */
   takePendingProject(): Promise<string | null>;
-  /** .semproj opened while the app is already running. */
+  /** .smtr opened while the app is already running. */
   onOpenProject(listener: (filePath: string) => void): () => void;
   setDocumentState(state: DocumentState): void;
   /** The user tried to close the window while work would be lost. */

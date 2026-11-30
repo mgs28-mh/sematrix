@@ -26,7 +26,7 @@ jebakan yang sudah ditemukan, dan backlog berurutan. Status per 2026-11-22.
 - **Interpretasi, UI, & rilis:** aturan Hair et al. (2022) + aturan CB (CFI/TLI/RMSEA/SRMR/ΔCFI), rekomendasi perbaikan
   (`interpret.recommend`: what-if hapus indikator, cross-loading HTMT, Kock & Hadaya 2018), narasi Bab IV ID/EN + DOCX
   (APA 7) / XLSX, grafik SVG (bootstrap CI & simple slope), blok read-only Kode R (`seminr`), dialog `PROJECT_CONFLICT`,
-  `.semproj.lock`, migrasi `format_version`, simpan/pulihkan `transforms.json` untuk undo setelah reopen, About + lisensi +
+  `.smtr.lock`, migrasi `format_version`, simpan/pulihkan `transforms.json` untuk undo setelah reopen, About + lisensi +
   sitasi, cek update offline `latest.json` (`app.check_update`), serta **i18n penuh ID/EN** (292 kunci sinkron + persistensi
   `localStorage` + 38 tooltip `interpret.hints.*`).
 - **Tes terakhir (2026-11-16 malam):** unit Python **111** lulus, `ruff` & `mypy` (45 file) bersih, `tsgen --check`
@@ -42,7 +42,7 @@ jebakan yang sudah ditemukan, dan backlog berurutan. Status per 2026-11-22.
   hanya bila diminta.
 - **2026-11-16 (lanjutan):** CB-SEM dicocokkan dengan angka tercetak lavaan (ADR-039; 4 bug diperbaiki: FIML pada data
   lengkap, indeks naif untuk MLR/WLSMV, `ordered` tidak dikirim, Δχ² manual). Smoke diperluas ke CB-SEM, narasi, DOCX, XLSX,
-  dan simpan/buka proyek (dialog simpan menjawab sendiri saat `SEMATRIX_SMOKE=1`). `.semproj.lock` kini dilepas saat
+  dan simpan/buka proyek (dialog simpan menjawab sendiri saat `SEMATRIX_SMOKE=1`). `.smtr.lock` kini dilepas saat
   proyek ditutup atau engine berhenti. Autosave 2 menit + dialog pemulihan saat start (ADR-040). `id.json`/`en.json` dulu
   punya dua blok `project` (yang kedua menimpa yang pertama), sudah digabung dan dijaga `i18n.test.ts`. Proyek tanpa layout
   kini ditata otomatis saat dibuka. Panduan pengguna: docs/18.
@@ -157,7 +157,7 @@ ulang seluruh repo. Format TS: `npx prettier --write src` (lebar 110). Laporkan 
 7. ~~**Weighting centroid**~~ — tidak disediakan di v1 sesuai SmartPLS 4 (ADR-038).
 
 **B. UI, rilis, dan utang kecil**
-1. ~~Dialog konflik `PROJECT_CONFLICT`, `.semproj.lock`, migrasi `format_version`, versi R/paket di manifest~~ — selesai.
+1. ~~Dialog konflik `PROJECT_CONFLICT`, `.smtr.lock`, migrasi `format_version`, versi R/paket di manifest~~ — selesai.
 2. ~~Satu sumber nomor versi (`app/package.json` ↔ `sematrix.__version__`), About + lisensi + sitasi~~ — selesai.
 3. ~~Cek `latest.json` di folder bersama saat start (`app.check_update`, ADR-026)~~ — selesai.
 4. ~~Pilih sheet/baris header XLSX di UI; value labels & column labels SPSS~~ — selesai.
@@ -178,7 +178,7 @@ ulang seluruh repo. Format TS: `npx prettier --write src` (lebar 110). Laporkan 
 1. Bangun ulang installer (`build-installer.ps1 -RSource Local`), lalu `test-sandbox.ps1`. Fitur Sandbox perlu diaktifkan
    admin + restart (minta pemilik proyek). Setelah itu uji di satu laptop tim tanpa R/Python + checklist manual docs/11.
 2. ~~Autosave + recovery~~ — selesai (ADR-040: `project.autosave`, `project.recovery_list`, `project.recovery_discard`).
-3. ~~Panduan + glosarium + contoh proyek~~ — selesai (docs/18, `examples/corporate-reputation.semproj` dari `scripts/make-example.py`).
+3. ~~Panduan + glosarium + contoh proyek~~ — selesai (docs/18, `examples/corporate-reputation.smtr` dari `scripts/make-example.py`).
 4. ~~Fase 4: compare, kalkulator ukuran sampel, export PDF~~ selesai (ADR-046). Sisa: editor sintaks/kovarians CB,
    preview dan tipe kolom saat import, profil tim.
 5. Pool > 1 worker + timeout per job (docs/12 Fase 1).

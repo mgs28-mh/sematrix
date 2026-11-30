@@ -1,4 +1,4 @@
-"""`.semproj.lock` lifecycle (docs/10): written on open, removed on close, stale after 12 hours."""
+"""`.smtr.lock` lifecycle (docs/10): written on open, removed on close, stale after 12 hours."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ def _foreign_lock(path: Path, opened_at: datetime) -> None:
 
 
 def test_own_lock_is_released(tmp_path: Path) -> None:
-    project = tmp_path / "a.semproj"
+    project = tmp_path / "a.smtr"
     assert _read_and_touch_lock(project) is None
     assert _lock_path(project).is_file()
     assert release_lock(project) is True
@@ -24,7 +24,7 @@ def test_own_lock_is_released(tmp_path: Path) -> None:
 
 
 def test_foreign_lock_warns_and_is_kept(tmp_path: Path) -> None:
-    project = tmp_path / "b.semproj"
+    project = tmp_path / "b.smtr"
     _foreign_lock(project, datetime.now(UTC) - timedelta(hours=1))
     prior = _read_and_touch_lock(project)
     assert prior is not None and prior["host"] == "other-host"
@@ -33,13 +33,13 @@ def test_foreign_lock_warns_and_is_kept(tmp_path: Path) -> None:
 
 
 def test_foreign_lock_not_released(tmp_path: Path) -> None:
-    project = tmp_path / "c.semproj"
+    project = tmp_path / "c.smtr"
     _foreign_lock(project, datetime.now(UTC))
     assert release_lock(project) is False
     assert _lock_path(project).is_file()
 
 
 def test_stale_lock_gives_no_warning(tmp_path: Path) -> None:
-    project = tmp_path / "d.semproj"
+    project = tmp_path / "d.smtr"
     _foreign_lock(project, datetime.now(UTC) - timedelta(hours=13))
     assert _read_and_touch_lock(project) is None

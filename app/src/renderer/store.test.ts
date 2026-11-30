@@ -16,7 +16,7 @@ const engine = vi.hoisted(() => {
     exited: () => {},
     closed: 0,
     restarted: 0,
-    savePath: "D:\\kerja\\studi.semproj" as string | null,
+    savePath: "D:\\kerja\\studi.smtr" as string | null,
   };
   const bridge = {
     call: async (method: string, params: Record<string, unknown> = {}) => {
@@ -123,7 +123,7 @@ beforeEach(async () => {
   engine.calls.length = 0;
   engine.closed = 0;
   engine.restarted = 0;
-  engine.savePath = "D:\\kerja\\studi.semproj";
+  engine.savePath = "D:\\kerja\\studi.smtr";
   files = {
     "D:\\kerja\\d1.csv": dataset("d1"),
     "D:\\kerja\\d2.csv": dataset("d2"),
@@ -148,7 +148,7 @@ beforeEach(async () => {
     "result.get": (p) => results.get(p.result_id as string),
     "narrative.generate": (p) => ({ language: p.language, text: "DRAF OTOMATIS", spans: [] }),
     "export.docx": (p) => ({ path: p.path }),
-    "project.autosave": (p) => ({ autosave_path: `D:\\work\\${p.autosave_key as string}\\autosave.semproj` }),
+    "project.autosave": (p) => ({ autosave_path: `D:\\work\\${p.autosave_key as string}\\autosave.smtr` }),
     "project.save": (p) => {
       disk = JSON.parse(JSON.stringify(p));
       return { path: p.path, project_uuid: "uuid-1", revision: "rev-1" };
@@ -209,7 +209,7 @@ describe("A3: stale numbers stay stale", () => {
     await runJob();
     await s().setModel([X, Y], [YX]);
     await s().saveProject();
-    await s().openProject("D:\\kerja\\studi.semproj");
+    await s().openProject("D:\\kerja\\studi.smtr");
     expect(s().results).toHaveLength(1);
     expect(currentResults(s())).toEqual([]);
   });
@@ -221,7 +221,7 @@ describe("A3: stale numbers stay stale", () => {
     await s().undo();
     expect(currentResults(s())).toHaveLength(1);
     await s().saveProject();
-    await s().openProject("D:\\kerja\\studi.semproj");
+    await s().openProject("D:\\kerja\\studi.smtr");
     expect(currentResults(s())).toHaveLength(1);
   });
 
@@ -289,7 +289,7 @@ describe("A4: unsaved work is never dropped silently", () => {
     await readyModel();
     await s().saveProject();
     await s().setModel([X, Y], [YX]);
-    const opening = s().openProject("D:\\kerja\\studi.semproj");
+    const opening = s().openProject("D:\\kerja\\studi.smtr");
     await answer("cancel");
     await opening;
     expect(s().paths).toEqual([YX]);
@@ -377,7 +377,7 @@ describe("A6: edited Chapter IV", () => {
     await s().generateNarrative("id");
     s().setNarrativeText("SUNTINGAN SAYA");
     await s().saveProject();
-    await s().openProject("D:\\kerja\\studi.semproj");
+    await s().openProject("D:\\kerja\\studi.smtr");
     expect(s().narrativeEdited).toBe(true);
   });
 
@@ -409,7 +409,7 @@ describe("A8: engine crash", () => {
     await s().restartEngine();
     expect(engine.restarted).toBe(1);
     const restore = callsTo("session.restore")[0];
-    expect(restore?.params.path).toContain("autosave.semproj");
+    expect(restore?.params.path).toContain("autosave.smtr");
     expect(restore?.params.results).toHaveLength(1);
     expect(s().engine).toBe("ready");
     expect(s().dataset?.dataset_id).toBe("d1");

@@ -5,7 +5,7 @@ import { BrowserWindow, Menu, app, dialog, ipcMain, nativeTheme, screen, session
 import { engineLaunch } from "./engine";
 import { RotatingLog } from "./log";
 import { CloseGuard } from "./closeGuard";
-import { LEGACY_NAME, migrateLegacyData } from "./legacyData";
+import { LEGACY_NAME, PROJECT_EXT, PROJECT_EXTENSIONS, isProjectFile, migrateLegacyData } from "./legacyData";
 import { Sidecar } from "./sidecar";
 import { MIN_HEIGHT, MIN_WIDTH, readWindowState, writeWindowState } from "./windowState";
 import type { ContextMenuItem, DocumentState, MenuCommand, MenuState } from "../shared/rpc-types";
@@ -45,9 +45,9 @@ process.on("uncaughtException", (error) =>
 let window: BrowserWindow | null = null;
 const closeGuard = new CloseGuard();
 
-/** A .semproj given on the command line (double-click via the NSIS file association). */
+/** A project file given on the command line (double-click via the NSIS file association). */
 function projectFromArgv(argv: string[]): string | null {
-  const hit = argv.slice(1).find((arg) => arg.toLowerCase().endsWith(".semproj") && existsSync(arg));
+  const hit = argv.slice(1).find((arg) => isProjectFile(arg) && existsSync(arg));
   return hit ? path.resolve(hit) : null;
 }
 let pendingProject = app.isPackaged ? projectFromArgv(process.argv) : null;
@@ -181,7 +181,7 @@ function registerIpc(): void {
     if (!window) return null;
     const picked = await dialog.showOpenDialog(window, {
       properties: ["openFile"],
-      filters: [{ name: "SEMatrix Project", extensions: ["semproj"] }],
+      filters: [{ name: "SEMatrix Project", extensions: [...PROJECT_EXTENSIONS] }],
     });
     return picked.canceled ? null : (picked.filePaths[0] ?? null);
   });
@@ -218,7 +218,9 @@ function registerIpc(): void {
     return { code: "UPDATE_START_FAILED", message: failure };
   });
   ipcMain.handle("dialog:save-project", (_event, defaultName?: string) =>
-    pickSavePath(defaultName || "project.semproj", [{ name: "SEMatrix Project", extensions: ["semproj"] }]),
+    pickSavePath(defaultName || `project.${PROJECT_EXT}`, [
+      { name: "SEMatrix Project", extensions: [PROJECT_EXT] },
+    ]),
   );
   ipcMain.handle("dialog:save-docx", (_event, defaultName?: string) =>
     pickSavePath(defaultName || "bab4-sematrix.docx", [{ name: "Word Document", extensions: ["docx"] }]),
@@ -227,7 +229,7 @@ function registerIpc(): void {
     const file = path.join(
       app.isPackaged ? process.resourcesPath : repoRoot,
       "examples",
-      "corporate-reputation.semproj",
+      "corporate-reputation.smtr",
     );
     return existsSync(file) ? file : null;
   });

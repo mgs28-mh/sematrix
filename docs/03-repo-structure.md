@@ -13,7 +13,7 @@ sem/
 │     │  ├─ index.ts
 │     │  ├─ orchestrator-manager.ts  # spawn sidecar Python, RPC client, restart
 │     │  ├─ ipc.ts
-│     │  └─ project-io.ts            # .semproj
+│     │  └─ project-io.ts            # .smtr
 │     ├─ preload/index.ts
 │     ├─ shared/rpc-types.ts         # generated dari JSON Schema
 │     └─ renderer/

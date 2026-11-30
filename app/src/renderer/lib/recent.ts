@@ -13,7 +13,7 @@ export function readRecent(): string[] {
 
 export function rememberRecent(path: string): void {
   // Snapshots and the bundled example are not the user's projects.
-  if (/autosave\.semproj$/i.test(path)) return;
+  if (/autosave\.(smtr|semproj)$/i.test(path)) return;
   try {
     const next = [path, ...readRecent().filter((p) => p !== path)].slice(0, LIMIT);
     localStorage.setItem(KEY, JSON.stringify(next));

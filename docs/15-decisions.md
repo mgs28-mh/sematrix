@@ -34,7 +34,7 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
     (ADR-014) dibandingkan nanti.
 
 ## ADR-006 — Penyimpanan data di proyek memakai Parquet (Accepted)
-- **Keputusan:** dataset di `.semproj` dan data yang dioper ke R memakai Parquet (pyarrow ↔ paket R `nanoparquet`, lihat ADR-024).
+- **Keputusan:** dataset di `.smtr` dan data yang dioper ke R memakai Parquet (pyarrow ↔ paket R `nanoparquet`, lihat ADR-024).
   Formatnya cepat, bertipe, dan tidak perlu serialisasi JSON besar.
 
 ## ADR-007 — Interpretasi berbasis rule YAML, bukan LLM (Accepted)
@@ -223,7 +223,7 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
   moderasi **two-stage** (interaksi −0.071 cocok dengan SmartPLS 4). HOC: **two-stage** di v1. Spike menunjukkan seminr hanya
   menjalankan two-stage (`method = "repeated_indicators"` memberi hasil identik), jadi repeated indicators ditunda ke v1.5 lewat
   penerjemahan ModelSpec. SmartPLS 4 sendiri tidak punya default HOC; modelnya disusun manual.
-- `ModelSpec.version` dikelola terpisah dari `format_version` `.semproj`, masing-masing dengan migrasi berurutan.
+- `ModelSpec.version` dikelola terpisah dari `format_version` `.smtr`, masing-masing dengan migrasi berurutan.
 
 ## ADR-021 — Format angka (Accepted, 2026-11-14)
 - **Keputusan:**
@@ -260,10 +260,10 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
 ## ADR-025 — Folder bersama, autosave & concurrency (Accepted, 2026-11-14)
 - **Keputusan:**
   - Proyek yang terbuka diekstrak ke **direktori kerja** `%LOCALAPPDATA%\SEMatrix\work\<project-uuid>\`. Autosave setiap 2 menit
-    menulis ke sini (murah, tanpa ZIP ulang). **Save** mem-pack ke `<nama>.semproj.tmp` di folder tujuan, lalu rename.
+    menulis ke sini (murah, tanpa ZIP ulang). **Save** mem-pack ke `<nama>.smtr.tmp` di folder tujuan, lalu rename.
     Recovery membaca direktori kerja.
   - **Optimistic concurrency:** `manifest.json` menyimpan `revision` (UUID per save). Saat save, revision di disk dibandingkan dengan
-    revision saat dibuka. Bila berbeda, user harus memilih "Simpan sebagai salinan" atau "Timpa". Lock file `.semproj.lock`
+    revision saat dibuka. Bila berbeda, user harus memilih "Simpan sebagai salinan" atau "Timpa". Lock file `.smtr.lock`
     (nama user + host + waktu) hanya informatif ("sedang dibuka oleh Budi").
   - Folder bersama yang direkomendasikan adalah **NAS/SMB**. Bila path berada di folder sync cloud (Google Drive, OneDrive, Dropbox),
     app menampilkan peringatan sekali bahwa lock dan rename tidak dijamin.
@@ -450,11 +450,11 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
   0.0015; invariance χ²/df/CFI dan Δχ² 8.192, p .224), `rworker/tests/testthat/test-cbsem.R` (toleransi absolut). Status
   tabel tetap `r_only` (acuan = lavaan, bukan SmartPLS; ADR-030).
 
-## ADR-040 — Autosave sebagai snapshot `.semproj` + recovery saat start (Accepted, 2026-11-16)
+## ADR-040 — Autosave sebagai snapshot `.smtr` + recovery saat start (Accepted, 2026-11-16)
 - **Konteks:** ADR-025 meminta autosave setiap 2 menit ke direktori kerja dan recovery setelah crash. Model data di app
   hidup di memori engine (dataset, result) dan renderer (model, layout, narasi), belum ada direktori kerja yang diekstrak.
 - **Keputusan:**
-  - Snapshot = arsip `.semproj` lengkap (`save_project`) di `<work>\<key>\autosave.semproj` + `info.json` (path proyek asli,
+  - Snapshot = arsip `.smtr` lengkap (`save_project`) di `<work>\<key>\autosave.smtr` + `info.json` (path proyek asli,
     `base_revision` yang dibuka user, waktu, versi app). `<work>` = `SEMATRIX_WORK` atau `%LOCALAPPDATA%\SEMatrix\work`; dev dan tes
     memakai `.cache\work`. Satu format untuk save dan autosave lebih sederhana daripada direktori ekstrak; ukuran proyek
     tipikal (< 5 MB) membuat ZIP ulang tiap 2 menit murah.
@@ -506,7 +506,7 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
      model; Ctrl+plus/minus/0 untuk zoom diagram; ukuran antarmuka tanpa pintasan.
   4. **Tanpa pustaka UI:** Material UI dan Emotion dilepas. Dialog memakai `<dialog>` native (`components/AppDialog.tsx`),
      ikon berupa path SVG Material Symbols yang di-inline (Apache-2.0, dicatat di Tentang).
-  5. **Varian model:** satu `.semproj` bisa memuat beberapa model. Field tingkat atas `models/default.json` selalu varian aktif;
+  5. **Varian model:** satu `.smtr` bisa memuat beberapa model. Field tingkat atas `models/default.json` selalu varian aktif;
      `variants`, `active_variant`, dan `result_variants` hanya ditulis bila ada lebih dari satu varian, jadi berkas lama dan
      berkas satu model tidak berubah. Setiap varian membawa hasil (lewat `result_variants`) dan draf Bab IV-nya sendiri.
      Overlay kanvas hanya menggambar hasil dari varian aktif pada revisinya; setiap varian mengingat revisinya saat
@@ -589,7 +589,7 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
   2. Id aman memetakan indikator ke `iXXXX`, dan `cb_measurement_syntax` menambahkan `a ~~ b` (dipakai oleh `cb_run`, CFA
      reliabilitas, dan `cb_invariance`), sementara `cb_htmt_syntax` menjaga sintaks `=~` murni untuk `semTools::htmt`.
   3. Tabel `cb_covariances` (`lhs`, `rhs`, `est`, `se`, `z`, `p`, `std_all`, `ci_lo`, `ci_hi`) ditambahkan ke katalog
-     `cb_sem.json`, ikut provenance (`MODEL_FIELDS`), `currency.ts`, simpan/buka `.semproj`, dan narasi Bab IV.
+     `cb_sem.json`, ikut provenance (`MODEL_FIELDS`), `currency.ts`, simpan/buka `.smtr`, dan narasi Bab IV.
   4. Di UI, tabel `cb_mi` menyediakan tombol manual **Bebaskan kovarians** untuk baris `~~` antar-indikator (tidak pernah
      diterapkan otomatis), dan panel Model menampilkan daftar serta kontrol tambah/hapus kovarians error.
 - **Tes:** `validation/test_cbsem_integrity.py::test_political_democracy_with_error_covariances` (χ² = 38,125; df = 35;
@@ -778,7 +778,12 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
   3. Folder data pindah ke `%APPDATA%\SEMatrix` dan `%LOCALAPPDATA%\SEMatrix`. Saat SEMatrix terpasang pertama kali start,
      `app/src/main/legacyData.ts` **menyalin** `team-profile.json`, `window-state.json`, dan folder autosave `work` dari folder
      SEMora (tidak memindahkan, tidak menimpa). Penyimpanan Chromium (daftar file terakhir, tema, bahasa) tidak disalin.
-  4. Ekstensi `.semproj` dan `.semmodel` tetap. File proyek tidak menyimpan nama merek, jadi proyek 0.2.0 tetap terbuka.
+  4. File proyek disimpan dengan ekstensi **`.smtr`** (huruf mati SEMatrix; pendek dan tidak dipakai software umum).
+     Isinya tetap ZIP yang sama dan tidak menyimpan nama merek. `.semproj` dari SEMora 0.2.0 tetap terbuka lewat dialog
+     Buka, klik ganda (installer mendaftarkan keduanya), dan recovery (`autosave.semproj`). **Simpan** menimpa file yang
+     dibuka dengan ekstensinya sendiri; **Simpan sebagai** memakai `.smtr`. Asosiasi `.semmodel` dihapus karena fitur
+     ekspor/impor model belum ada.
   5. Dokumen lama diganti namanya secara mekanis (path dan identifier tetap valid). Penyebutan "SEMatrix 0.2.0" di catatan
      sejarah berarti SEMora 0.2.0.
-- **Tes:** `app/src/main/main.test.ts` (`migrateLegacyData`).
+- **Tes:** `app/src/main/main.test.ts` (`migrateLegacyData`, `isProjectFile`),
+  `orchestrator/tests/test_autosave.py::test_semora_snapshot_is_still_offered`.

@@ -34,7 +34,7 @@ dan laporan yang cepat jadi.
 - Bukan statistik umum ala SPSS di luar konteks SEM.
 - Tidak meniru tampilan atau merek SmartPLS/LISREL.
 - Tidak mendukung macOS/Linux; hanya Windows 10/11 x64 (ADR-011).
-- Bukan cloud/kolaborasi realtime. Berbagi pekerjaan dilakukan lewat file `.semproj`.
+- Bukan cloud/kolaborasi realtime. Berbagi pekerjaan dilakukan lewat file `.smtr`.
 
 ## Metrik keberhasilan
 - Semua tes kecocokan literatur dan crosscheck lulus untuk fitur yang dirilis.

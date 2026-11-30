@@ -24,14 +24,15 @@ extraResources:
     to: rworker
   - from: ../examples
     to: examples
-    filter: ["*.semproj"]
+    filter: ["*.smtr"]
+# ADR-060: .smtr is the project file; .semproj (SEMora 0.2.0, same format) still opens in SEMatrix.
 fileAssociations:
-  - ext: semproj
+  - ext: smtr
     name: SEMatrix Project
     description: SEMatrix project
-  - ext: semmodel
-    name: SEMatrix Model
-    description: SEMatrix model
+  - ext: semproj
+    name: SEMatrix Project (SEMora)
+    description: SEMatrix project saved by SEMora 0.2.0
 win:
   target:
     - target: nsis

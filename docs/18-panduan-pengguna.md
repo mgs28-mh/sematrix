@@ -11,7 +11,7 @@ Bila ada istilah yang asing, lihat **Glosarium** di akhir dokumen.
 3. Isi **Folder pembaruan** di **File > Profil tim** dengan folder rilis tim. Bila ada versi baru, muncul pemberitahuan
    dengan tombol **Buka installer**. SEMatrix mencocokkan SHA-256 dan menanyakan pekerjaan yang belum disimpan sebelum
    membukanya. Pasang versi baru di atas versi lama; proyek Anda tidak terhapus.
-4. File `.semproj` bisa dibuka langsung dengan klik ganda di Explorer.
+4. File `.smtr` bisa dibuka langsung dengan klik ganda di Explorer. Proyek lama dari SEMora (`.semproj`) juga tetap bisa dibuka.
 
 ## 2. Alur kerja PLS-SEM (contoh: Corporate Reputation)
 Contoh proyek siap pakai ada di layar Mulai, **Buka contoh Corporate Reputation** (data Hair et al., 2022, n = 344, model lengkap, sudah
@@ -143,7 +143,7 @@ mana pun (teruji identik lintas 1–3 core).
 - **File > Proyek baru (Ctrl+N)** menutup proyek yang terbuka dan mulai dari kosong. Bila ada pekerjaan terbuka, SEMatrix
   bertanya dulu: **Simpan dulu**, **Jangan simpan**, atau **Batal**. Pertanyaan yang sama muncul saat menutup aplikasi
   dan saat membuka proyek lain. Status **Belum disimpan** tampil di bilah bawah.
-- **Simpan proyek (Ctrl+S)** menyimpan data, semua varian model, hasil, dan narasi ke satu file `.semproj`.
+- **Simpan proyek (Ctrl+S)** menyimpan data, semua varian model, hasil, dan narasi ke satu file `.smtr`.
 - **Ganti data** dengan file lain melepas hasil lama, dan Simpan meminta nama file baru agar proyek lama tidak tertimpa.
 - **Autosave** berjalan setiap 2 menit bila ada perubahan, juga sebelum dan sesudah setiap perhitungan. Simpanan ini disimpan terpisah, bukan di file proyek Anda. Bila
   SEMatrix tertutup tidak normal (listrik mati, crash), saat dibuka lagi muncul dialog **Pulihkan pekerjaan yang belum

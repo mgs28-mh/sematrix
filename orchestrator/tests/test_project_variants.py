@@ -34,7 +34,7 @@ def _model_with_variants() -> dict:
 
 def test_variants_round_trip(tmp_path: Path) -> None:
     model = _model_with_variants()
-    path = tmp_path / "variants.semproj"
+    path = tmp_path / "variants.smtr"
     save_project(
         path,
         project_uuid=None,

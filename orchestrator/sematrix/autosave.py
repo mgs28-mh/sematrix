@@ -1,6 +1,6 @@
 """Autosave and crash recovery (ADR-025, ADR-040, docs/10).
 
-Every autosave writes a complete `.semproj` snapshot to `<work_root>/<key>/autosave.semproj` plus
+Every autosave writes a complete `.smtr` snapshot to `<work_root>/<key>/autosave.smtr` plus
 `info.json` (original project path, revision the user opened, time). A clean save of the project
 or the user's explicit discard removes the snapshot. An engine stop does not: it cannot know
 whether the work was saved (Windows logoff, closed stdin, crash of the window). A snapshot that
@@ -22,7 +22,9 @@ from sematrix.data.importers import Dataset
 from sematrix.errors import SematrixError
 from sematrix.project import save_project
 
-AUTOSAVE_FILE = "autosave.semproj"
+AUTOSAVE_FILE = "autosave.smtr"
+# Snapshots written by SEMora 0.2.0 (ADR-060), copied over by the app on its first start.
+LEGACY_AUTOSAVE_FILE = "autosave.semproj"
 INFO_FILE = "info.json"
 _KEY = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
@@ -98,6 +100,8 @@ def list_autosaves(
         if not entry.is_dir() or not _KEY.match(entry.name) or entry.name in (exclude or set()):
             continue
         info_path, archive = entry / INFO_FILE, entry / AUTOSAVE_FILE
+        if not archive.is_file():
+            archive = entry / LEGACY_AUTOSAVE_FILE
         if not info_path.is_file() or not archive.is_file():
             continue
         try:

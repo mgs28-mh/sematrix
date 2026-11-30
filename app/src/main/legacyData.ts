@@ -8,6 +8,15 @@ import path from "node:path";
 export const LEGACY_NAME = "SEMora";
 export const APP_NAME = "SEMatrix";
 
+/** Project files: saved as .smtr; .semproj (SEMora 0.2.0, same ZIP format) still opens. */
+export const PROJECT_EXT = "smtr";
+export const PROJECT_EXTENSIONS = [PROJECT_EXT, "semproj"] as const;
+
+export function isProjectFile(filePath: string): boolean {
+  const lower = filePath.toLowerCase();
+  return PROJECT_EXTENSIONS.some((ext) => lower.endsWith(`.${ext}`));
+}
+
 /** Files under %APPDATA%\<name>: the team profile (docs/13) and the window bounds. */
 const ROAMING_FILES = ["team-profile.json", "window-state.json"];
 

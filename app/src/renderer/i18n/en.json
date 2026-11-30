@@ -19,7 +19,7 @@
     "narrative": "Chapter IV"
   },
   "project": {
-    "open": "Open project (.semproj)",
+    "open": "Open project (.smtr)",
     "save": "Save project (Ctrl+S)",
     "saved": "Project saved.",
     "opened": "Project opened.",
@@ -769,7 +769,7 @@
     "open_data": "Open a data file",
     "open_data_hint": "CSV, Excel (.xlsx) or SPSS (.sav)",
     "open_project": "Open a project",
-    "open_project_hint": "Continue a .semproj file",
+    "open_project_hint": "Continue a .smtr file",
     "open_example": "Open the Corporate Reputation example",
     "open_example_hint": "344 respondents, the Hair et al. (2022) model, with results",
     "recent": "Recent projects",

@@ -1,4 +1,4 @@
-"""Build the example project `examples/corporate-reputation.semproj` (docs/18 panduan pengguna).
+"""Build the example project `examples/corporate-reputation.smtr` (docs/18 panduan pengguna).
 
 Corporate Reputation (Hair et al., 2022), full model: four formative drivers -> COMP, LIKE ->
 CUSA -> CUSL. Runs the PLS algorithm and bootstrapping with the SmartPLS defaults (5000
@@ -26,7 +26,7 @@ from sematrix.settings import BootstrapSettings
 
 REPO = Path(__file__).resolve().parents[1]
 DATA = REPO / "validation" / "datasets" / "corp_rep.csv"
-OUT = REPO / "examples" / "corporate-reputation.semproj"
+OUT = REPO / "examples" / "corporate-reputation.smtr"
 
 
 def _items(prefix: str, n: int) -> list[str]:

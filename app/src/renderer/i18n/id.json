@@ -19,7 +19,7 @@
     "narrative": "Bab IV"
   },
   "project": {
-    "open": "Buka proyek (.semproj)",
+    "open": "Buka proyek (.smtr)",
     "save": "Simpan proyek (Ctrl+S)",
     "saved": "Proyek tersimpan.",
     "opened": "Proyek dibuka.",
@@ -769,7 +769,7 @@
     "open_data": "Buka file data",
     "open_data_hint": "CSV, Excel (.xlsx), atau SPSS (.sav)",
     "open_project": "Buka proyek",
-    "open_project_hint": "Lanjutkan file .semproj",
+    "open_project_hint": "Lanjutkan file .smtr",
     "open_example": "Buka contoh Corporate Reputation",
     "open_example_hint": "344 responden, model Hair et al. (2022), lengkap dengan hasil",
     "recent": "Proyek terakhir",

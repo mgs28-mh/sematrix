@@ -14,7 +14,7 @@ Python sebagai orkestrator, dan Electron + React sebagai UI.
 | 07 | [UI/UX](07-ui-ux.md) | Layout, kanvas, alur kerja, report, fitur tim |
 | 08 | [Interpretasi & narasi](08-interpretation-narrative.md) | Rule threshold, rekomendasi, generator Bab IV |
 | 09 | [RPC API](09-rpc-api.md) | Kontrak UI ↔ orkestrator ↔ R worker |
-| 10 | [Format file proyek](10-project-file-format.md) | `.semproj` |
+| 10 | [Format file proyek](10-project-file-format.md) | `.smtr` |
 | 11 | [Validasi & testing](11-validation-testing.md) | Tes adapter, literatur, crosscheck, regresi |
 | 12 | [Roadmap](12-roadmap.md) | Fase, milestone, v0.5, kriteria spike, estimasi (± 4,5–5 bulan) |
 | 13 | [Packaging & distribusi](13-packaging-licensing.md) | Installer + R portable, distribusi internal, lisensi |

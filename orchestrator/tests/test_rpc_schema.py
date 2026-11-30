@@ -104,7 +104,7 @@ def test_outputs_of_methods_without_r_match_their_schema(
         server,
         "project.save",
         {
-            "path": str(tmp_path / "studi.semproj"),
+            "path": str(tmp_path / "studi.smtr"),
             "dataset_id": ds["dataset_id"],
             "model": {**{k: model[k] for k in ("constructs", "paths")}, "layout": {}},
             "result_ids": [rid],

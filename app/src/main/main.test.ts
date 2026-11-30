@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { engineLaunch } from "./engine";
-import { APP_NAME, LEGACY_NAME, migrateLegacyData } from "./legacyData";
+import { APP_NAME, LEGACY_NAME, isProjectFile, migrateLegacyData } from "./legacyData";
 import { RotatingLog } from "./log";
 import { DEFAULT_BOUNDS, MIN_HEIGHT, MIN_WIDTH, readWindowState, writeWindowState } from "./windowState";
 
@@ -128,5 +128,14 @@ describe("migrateLegacyData (ADR-060)", () => {
   it("does nothing without a SEMora install", () => {
     const root = path.join(scratch, "none");
     expect(migrateLegacyData(path.join(root, "Roaming"), path.join(root, "Local"))).toEqual([]);
+  });
+});
+
+describe("isProjectFile (ADR-060)", () => {
+  it("accepts .smtr and the SEMora .semproj, in any case", () => {
+    expect(isProjectFile("C:\\Users\\Budi Santoso\\Dokumen\\studi.smtr")).toBe(true);
+    expect(isProjectFile("D:\\lama\\STUDI.SEMPROJ")).toBe(true);
+    expect(isProjectFile("D:\\data\\survei.csv")).toBe(false);
+    expect(isProjectFile("D:\\data\\studi.smtr.lock")).toBe(false);
   });
 });

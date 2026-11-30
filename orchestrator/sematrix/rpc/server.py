@@ -141,7 +141,7 @@ class Server:
         self._lock = threading.Lock()
         self._datasets: dict[str, Dataset] = {}
         self._results: dict[str, dict[str, Any]] = {}
-        # Project whose .semproj.lock this engine wrote; released on close (docs/10).
+        # Project whose .smtr.lock this engine wrote; released on close (docs/10).
         self._open_project: Path | None = None
         # Autosave snapshots written by this engine; not offered to itself for recovery (ADR-040).
         self._autosave_keys: set[str] = set()

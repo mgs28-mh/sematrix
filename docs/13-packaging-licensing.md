@@ -50,7 +50,7 @@ Setiap Result mencatat versi app, versi R, dan versi paket.
 | Target OS | Windows 10 22H2 & Windows 11, x64. Diuji di VM Windows bersih (tanpa R/Python). |
 | Lokasi instalasi | `%LOCALAPPDATA%\Programs\SEMatrix` (per-user, tanpa admin) |
 | Data app | `%APPDATA%\SEMatrix` (setting, team-profile, `logs\` dengan rotasi 5 × 10 MB); `%LOCALAPPDATA%\SEMatrix\tmp` (file job, dibersihkan saat start); `%LOCALAPPDATA%\SEMatrix\work` (direktori kerja proyek, ADR-025) |
-| Asosiasi file | `.semproj` dan `.semmodel` dibuka dengan SEMatrix (didaftarkan oleh NSIS) |
+| Asosiasi file | `.smtr` dan `.semproj` (proyek SEMora 0.2.0) dibuka dengan SEMatrix (didaftarkan oleh NSIS) |
 | Path non-ASCII / spasi | R 4.2+ memakai UTF-8 di Windows. Tetap diuji dengan nama user seperti `C:\Users\Budi Santoso\` dan karakter non-ASCII. Path dioper ke R lewat JSON (bukan argumen command line). |
 | Long path | Folder job dibuat pendek (`tmp\<job-id-8-char>\`) agar aman dari batas 260 karakter |
 | Paralelisme R | PSOCK cluster (tanpa fork), dibuat oleh seminr pada setiap panggilan `bootstrap_model` (± 3–5 detik). Karena itu bootstrap dibatasi paling banyak 5 potongan. Jumlah core tidak memengaruhi angka (ADR-013) |

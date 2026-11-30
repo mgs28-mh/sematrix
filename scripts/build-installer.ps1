@@ -6,7 +6,7 @@
   1. portable R      scripts\build-r-portable.ps1  -> build\r, build\rworker
   2. engine          scripts\build-engine.ps1      -> build\orchestrator
   3. app             npm run build (Vite + tsc)    -> app\dist, app\dist-electron
-  4. installer       electron-builder (NSIS, per user, file associations .semproj/.semmodel)
+  4. installer       electron-builder (NSIS, per user, file associations .smtr/.semproj)
   5. check           scripts\check-packaged.py on win-unpacked\resources (PLS vs SmartPLS 4)
 
   -RSource Local reuses r\R-4.4.3 (offline); CI and releases use Download (SHA-256 checked).

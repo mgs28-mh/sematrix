@@ -62,10 +62,10 @@ Step "per-user install and file associations (HKCU, no HKLM)" {
   $machine = Get-ChildItem "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall" -ErrorAction SilentlyContinue |
     Where-Object { (Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue).DisplayName -like "SEMatrix*" }
   if ($machine) { throw "machine-wide uninstall entry found (expected per-user)" }
-  foreach ($ext in @(".semproj", ".semmodel")) {
+  foreach ($ext in @(".smtr", ".semproj")) {
     if (-not (Test-Path "HKCU:\Software\Classes\$ext")) { throw "no file association for $ext" }
   }
-  "uninstall entry + .semproj/.semmodel associations in HKCU"
+  "uninstall entry + .smtr/.semproj associations in HKCU"
 }
 
 Step "GUI smoke test of the installed app (Electron -> engine -> R)" {

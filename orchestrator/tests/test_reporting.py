@@ -135,13 +135,13 @@ def test_import_xlsx_non_ascii_path(tmp_path: Path) -> None:
 
 
 def test_open_project_rejects_broken_file(tmp_path: Path) -> None:
-    broken = tmp_path / "rusak.semproj"
+    broken = tmp_path / "rusak.smtr"
     broken.write_bytes(b"not a zip")
     with pytest.raises(SematrixError) as exc:
         open_project(broken)
     assert exc.value.code == "DATA_PARSE_ERROR"
 
-    no_manifest = tmp_path / "kosong.semproj"
+    no_manifest = tmp_path / "kosong.smtr"
     with zipfile.ZipFile(no_manifest, "w") as zf:
         zf.writestr("models/default.json", "{}")
     with pytest.raises(SematrixError):

@@ -509,7 +509,7 @@ export function App() {
 
   useEffect(() => window.sematrix.onCloseRequest(() => void requestClose()), [requestClose]);
 
-  // .semproj opened from Explorer (NSIS file association).
+  // .smtr opened from Explorer (NSIS file association).
   useEffect(() => {
     if (!engineReady) return;
     void window.sematrix.takePendingProject().then((filePath) => {

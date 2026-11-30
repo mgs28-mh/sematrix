@@ -1,4 +1,7 @@
-# 10 — Format File Proyek `.semproj`
+# 10 — Format File Proyek `.smtr`
+
+> Sampai SEMora 0.2.0 ekstensinya `.semproj`. Formatnya sama, jadi SEMatrix tetap membuka `.semproj`, dan **Simpan**
+> tidak mengganti ekstensi file yang dibuka (ADR-060).
 
 ZIP dengan struktur:
 ```
@@ -22,14 +25,14 @@ rules/
   `ModelSpec.version` punya migrasinya sendiri, terpisah dari `format_version` (ADR-020).
 - Result menyimpan versi app, versi R, versi paket, dan settings lengkap. Membuka proyek lama **tidak** menjalankan ulang analisis secara otomatis,
   tetapi ada tombol "Re-run dengan versi app terbaru" yang membuat result baru.
-- **Direktori kerja** (ADR-025, ADR-040): autosave (setiap 2 menit, hanya bila isi berubah) menulis snapshot `.semproj`
-  ke `%LOCALAPPDATA%\SEMatrix\work\<key>\autosave.semproj` + `info.json`; `key` = `project_uuid` atau id sesi untuk proyek
+- **Direktori kerja** (ADR-025, ADR-040): autosave (setiap 2 menit, hanya bila isi berubah) menulis snapshot `.smtr`
+  ke `%LOCALAPPDATA%\SEMatrix\work\<key>\autosave.smtr` + `info.json`; `key` = `project_uuid` atau id sesi untuk proyek
   tanpa nama. Snapshot dihapus saat Save berhasil dan saat aplikasi ditutup normal; yang tersisa ditawarkan untuk dipulihkan
   saat start.
-- **Save:** pack ke `<nama>.semproj.tmp` di folder tujuan, lalu rename menimpa file lama. Sebelum itu, `revision` di disk
+- **Save:** pack ke `<nama>.smtr.tmp` di folder tujuan, lalu rename menimpa file lama. Sebelum itu, `revision` di disk
   dibandingkan dengan `revision` saat dibuka. Bila berbeda, user memilih "Simpan sebagai salinan" atau "Timpa".
   Setiap save menghasilkan `revision` (UUID) baru.
-- **Lock informatif:** `<nama>.semproj.lock` berisi user, host, dan waktu. Lock ini dihapus saat ditutup, dan lock lebih dari 12 jam
+- **Lock informatif:** `<nama>.smtr.lock` berisi user, host, dan waktu. Lock ini dihapus saat ditutup, dan lock lebih dari 12 jam
   dianggap basi.
 - Ukuran: distribusi bootstrap hanya disimpan jika user mencentang "simpan subsample".
 - **Varian model** (2026-11-21): satu proyek bisa memuat beberapa model alternatif. Semuanya tetap disimpan di
@@ -39,4 +42,4 @@ rules/
   `result_variants` (`result_id` → `id` varian asal hasil itu). Ketiga field ini hanya ditulis bila ada lebih dari satu
   varian, jadi proyek satu model tidak berubah dan proyek lama terbuka sebagai "Model 1" tanpa migrasi. Skema:
   `ProjectModel` dan `ModelVariant` di `orchestrator/sematrix/rpc/schemas/types.json`.
-- Export/Import model saja: `.semmodel` (JSON ModelSpec), misalnya untuk berbagi model standar antar anggota tim.
+- Export/Import model saja: `.semmodel` (JSON ModelSpec), misalnya untuk berbagi model standar antar anggota tim. **Belum dibuat**; asosiasi filenya didaftarkan lagi saat fitur ini ada (ADR-060).

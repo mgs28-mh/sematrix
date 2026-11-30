@@ -1,4 +1,4 @@
-"""Tests for XLSX import, interpretation rules, narrative, DOCX export, and .semproj."""
+"""Tests for XLSX import, interpretation rules, narrative, DOCX export, and .smtr."""
 
 from __future__ import annotations
 
@@ -55,7 +55,7 @@ def test_project_save_open_and_conflict(tmp_path: Path) -> None:
     csv_path = tmp_path / "data.csv"
     csv_path.write_text("x1,y1\n1,2\n3,4\n", encoding="utf-8")
     ds = import_data(csv_path)
-    proj = tmp_path / "study.semproj"
+    proj = tmp_path / "study.smtr"
     res = _sample_result()
 
     saved1 = save_project(

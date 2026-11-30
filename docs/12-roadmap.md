@@ -83,9 +83,9 @@ Estimasi untuk 1–2 developer: **± 4,5–5 bulan sampai v1.0**, dengan rilis i
 - [x] `data.import` XLSX/SAV (kode missing numerik seperti -99 juga dikenali di XLSX)
 - [x] `data.describe`: deskriptif per indikator (psych, type 2), Cramér-von Mises (nortest), Mardia, ringkasan missing;
   tombol di tab Data. Kecocokan skewness/kurtosis dengan SmartPLS belum terverifikasi (`r_only`)
-- [x] `data.transform` (reverse code, skor, log + undo; `transforms.json` di `.semproj`)
+- [x] `data.transform` (reverse code, skor, log + undo; `transforms.json` di `.smtr`)
 - [x] Interpretasi berbasis aturan (`interpret/rules/hair2022.yaml`), narasi Bab IV ID/EN, export DOCX dan XLSX, simpan/buka
-  `.semproj` dengan cek `revision`. Tes memastikan setiap aturan, tabel narasi, dan tabel DOCX ada di katalog (2026-11-15:
+  `.smtr` dengan cek `revision`. Tes memastikan setiap aturan, tabel narasi, dan tabel DOCX ada di katalog (2026-11-15:
   7 dari 12 aturan sebelumnya tidak pernah aktif karena nama tabel salah)
 - [x] Skema JSON untuk RPC + tipe TypeScript hasil generate (ADR-032)
 - [ ] Pool lebih dari satu worker, timeout per job dari setting
@@ -97,14 +97,14 @@ Estimasi untuk 1–2 developer: **± 4,5–5 bulan sampai v1.0**, dengan rilis i
 - [x] Kanvas model React Flow: seret indikator, tarik jalur, ubah nama dan jenis konstruk, kelompokkan otomatis, rapikan,
   overlay koefisien / p / loading / weight / R² (rincian di 07). Tes: 11 vitest (tata letak, overlay) dan smoke yang
   memeriksa label di kanvas serta hilangnya angka saat model berubah
-- [x] Undo/redo kanvas, export diagram SVG/PNG, heatmap tabel hasil, simpan proyek `.semproj`
+- [x] Undo/redo kanvas, export diagram SVG/PNG, heatmap tabel hasil, simpan proyek `.smtr`
 - [x] Kanvas lanjutan: moderasi, HOC
 - [x] Tes unit R (testthat 3.3.2 di `renv.lock`: `rworker/tests/testthat.R`), workflow CI Windows
   (`.github/workflows/ci.yml`; repo git sendiri di `D:\project\sem` sejak 2026-11-16, remote GitHub private sejak 2026-11-16)
 - [x] Lint/format app: oxlint + Prettier (ADR-031), `npm run check`
 - [x] Log dan paket diagnostik (ADR-027): `engine.log` + `app.log`, rotasi 5 × 10 MB, ZIP tanpa data kecuali dicentang
 - [x] R portable (`scripts/build-r-portable.ps1`, ± 311 MB, hanya paket runtime), engine PyInstaller one-folder
-  (`scripts/build-engine.ps1`, ± 160 MB), installer NSIS per-user + asosiasi `.semproj` (`scripts/build-installer.ps1`),
+  (`scripts/build-engine.ps1`, ± 160 MB), installer NSIS per-user + asosiasi `.smtr` (`scripts/build-installer.ps1`),
   cek pasca-build `scripts/check-packaged.py` (PLS lewat engine beku + R portable = angka SmartPLS 4)
 - [ ] Uji installer otomatis di Windows Sandbox (`scripts/test-sandbox.ps1` siap, docs/11; belum dijalankan karena fitur Sandbox perlu
   diaktifkan admin), checklist manual di laptop tim
@@ -141,15 +141,15 @@ Estimasi untuk 1–2 developer: **± 4,5–5 bulan sampai v1.0**, dengan rilis i
   RMSEA + CI, SRMR, AIC/BIC, loading, SE, std.all) dan invariance per sekolah (χ², df, CFI, Δχ² Satorra-Bentler/LRT)
   (`validation/test_cbsem_literature.py`, ADR-039). Perbaikan: FIML hanya bila ada missing, indeks robust untuk MLR/WLSMV,
   `ordered` eksplisit, Δχ² dari `lavTestLRT`
-- [x] Smoke end-to-end diperluas: CB-SEM, interpretasi, narasi, DOCX, XLSX, simpan + buka `.semproj`
-- [x] `.semproj.lock` dihapus saat proyek ditutup / engine berhenti; lock > 12 jam diabaikan (docs/10)
+- [x] Smoke end-to-end diperluas: CB-SEM, interpretasi, narasi, DOCX, XLSX, simpan + buka `.smtr`
+- [x] `.smtr.lock` dihapus saat proyek ditutup / engine berhenti; lock > 12 jam diabaikan (docs/10)
 - [ ] Uji installer di Windows Sandbox (`scripts/test-sandbox.ps1`): fitur Sandbox perlu diaktifkan admin + restart
 - [ ] Uji instal di laptop tim tanpa R/Python + checklist manual docs/11
 - [ ] Code-signing (opsional untuk internal; tanpa itu SmartScreen memberi peringatan)
 - [x] Fase 4: export PDF, compare PLS vs CB / model A vs B, kalkulator ukuran sampel (ADR-046)
 - [x] Audit 2026-11-22: integritas hasil, data hilang, koreksi CB-SEM (ADR-044/045)
 - [x] Autosave 2 menit + recovery saat start (ADR-025, ADR-040); i18n: dua blok `project` di id/en.json digabung (tombol Buka/Simpan tampil sebagai key)
-- [x] Panduan singkat internal + glosarium (docs/18), contoh proyek `examples/corporate-reputation.semproj` (`scripts/make-example.py`, dibuka di smoke)
+- [x] Panduan singkat internal + glosarium (docs/18), contoh proyek `examples/corporate-reputation.smtr` (`scripts/make-example.py`, dibuka di smoke)
 - [x] Redesign UI/UX (docs/19, ADR-042/043/046): prototipe → token & komponen → kerangka → Hasil → Bab IV sebagai halaman naskah
 - [ ] Fase 5 tersisa: uji pakai tim pada 2–3 proyek nyata
 - [x] Remote GitHub private `mgs28-mh/sematrix`, branch `main` (CI jalan saat push)
@@ -180,7 +180,7 @@ Estimasi untuk 1–2 developer: **± 4,5–5 bulan sampai v1.0**, dengan rilis i
 - **M4:** feature-complete v1.0.
 
 ## Fase 5 — Rilis internal (± 1–2 minggu)
-- `.semproj` final, direktori kerja + autosave, recovery, revision check (ADR-025)
+- `.smtr` final, direktori kerja + autosave, recovery, revision check (ADR-025)
 - Distribusi via folder bersama + `latest.json` (ADR-026)
 - Uji pakai oleh tim pada 2–3 proyek nyata, perbaikan usability
 - Panduan singkat internal (ID) + glosarium + contoh proyek

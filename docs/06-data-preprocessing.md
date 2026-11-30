@@ -18,7 +18,7 @@ Setelah import, user mendapat dialog preview yang berisi:
 
 ## Dataset di memori
 - Cache di engine dengan key `dataset_id` (hash konten + opsi import). Di UI tersimpan sebagai metadata saja.
-- Data asli **disalin** ke dalam `.semproj` (opsi: simpan path saja) agar proyek portabel.
+- Data asli **disalin** ke dalam `.smtr` (opsi: simpan path saja) agar proyek portabel.
 
 ## Missing value [v1]
 | Metode | PLS | CB-SEM |
