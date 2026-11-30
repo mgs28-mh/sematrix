@@ -30,28 +30,29 @@ function Glyph({ d, size, className }: { d: readonly string[]; size: number; cla
 
 export function IconBrandMark(props: IconProps) {
   return (
-    // Official SEMatrix mark (matches scripts/make-icon.py): two constructs with arrows into a third.
+    // SEMatrix mark (ADR-060; same geometry as scripts/make-icon.py and site/assets/logo.svg):
+    // an isometric S, two arms and one diagonal, with a node on every joint.
     <svg
       width="20"
       height="20"
-      viewBox="0 0 16 16"
+      viewBox="0 0 100 104"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.5"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
       {...props}
     >
-      <ellipse cx="3.6" cy="4" rx="2.9" ry="1.9" fill="currentColor" stroke="none" />
-      <ellipse cx="3.6" cy="12" rx="2.9" ry="1.9" fill="currentColor" stroke="none" />
-      <ellipse cx="12.6" cy="8" rx="2.9" ry="2.1" fill="currentColor" stroke="none" />
-      <path d="M5.9 5.3L8.06 6.36M5.9 10.7L8.06 9.64" strokeWidth="1.2" />
-      <path
-        d="M9.85 7.25L7.14 7.53L8.43 4.93Z M9.85 8.75L8.43 11.07L7.14 8.47Z"
-        fill="currentColor"
-        stroke="none"
-      />
+      <path d="M89 30L50 8L11 30M89 74L50 96L11 74" strokeWidth="9" />
+      <path d="M11 30L89 74" strokeWidth="18" />
+      <g fill="currentColor" stroke="none">
+        <circle cx="50" cy="8" r="8" />
+        <circle cx="89" cy="30" r="8" />
+        <circle cx="11" cy="74" r="8" />
+        <circle cx="50" cy="96" r="8" />
+        <circle cx="11" cy="30" r="10" />
+        <circle cx="89" cy="74" r="10" />
+      </g>
     </svg>
   );
 }
