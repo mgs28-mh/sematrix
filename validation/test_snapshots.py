@@ -1,6 +1,9 @@
 """Regression snapshots for every analysis kind (CLAUDE.md principle 4, W1.4).
 
-Every numeric cell is compared within 1e-9 so any R package or adapter drift fails immediately.
+Every numeric cell is compared within 1e-9 on Windows, where the snapshots are made, so any R
+package or adapter drift fails immediately. On other platforms the tolerance is 1e-7 (ADR-061,
+decided 2026-12-04): macOS gives polychoric correlations (lavaan::lavCor, iterative) up to 9.3e-9
+away from Windows, identical on arm64 and x64; everything else matched within 1e-9.
 To regenerate snapshots after an intentional change:
     SEMATRIX_UPDATE_SNAPSHOTS=1 .venv\\Scripts\\python -m pytest validation\\test_snapshots.py
 """
@@ -9,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -35,6 +39,8 @@ from sematrix.model.spec import ModelSpec
 from sematrix.settings import BootstrapSettings, CbSettings, PredictSettings
 
 SNAPSHOT_DIR = Path(__file__).parent / "expected" / "snapshots"
+# Snapshots come from Windows x64. Cross-platform tolerance: ADR-061, docs/22 M2.
+TOLERANCE = 1e-9 if sys.platform == "win32" else 1e-7
 
 ALT_PATHS = [
     {"from": "COMP", "to": "CUSA"},
@@ -65,8 +71,7 @@ def _assert_matches_snapshot(kind: str, result: dict[str, Any]) -> None:
     assert path.is_file(), f"Missing snapshot: {path}"
     expected = json.loads(path.read_text(encoding="utf-8"))
     assert list(actual.keys()) == list(expected.keys())
-    # Every differing number is listed, not only the first: deciding a cross-platform tolerance
-    # (docs/22 M2) needs the count and the largest difference.
+    # Every differing number is listed, not only the first, with the largest difference.
     differing: list[tuple[str, float, Any, float]] = []
     for table_name, exp_tbl in expected.items():
         act_tbl = actual[table_name]
@@ -79,9 +84,12 @@ def _assert_matches_snapshot(kind: str, result: dict[str, Any]) -> None:
             assert len(act_row) == len(exp_row), f"{table_name}[{r_idx}]"
             for c_idx, (act_val, exp_val) in enumerate(zip(act_row, exp_row, strict=True)):
                 cell = f"{table_name}[{r_idx}][{c_idx}]"
-                if isinstance(exp_val, float):
-                    if act_val != pytest.approx(exp_val, abs=1e-9, rel=1e-9):
-                        gap = abs(act_val - exp_val) if isinstance(act_val, float) else float("inf")
+                # JSON writes 1.0 as 1, so an exact 1 on one machine is an int in the snapshot and
+                # 0.999999999999997 on another (macOS arm64): compare every number as a number.
+                if isinstance(exp_val, int | float) and not isinstance(exp_val, bool):
+                    if act_val != pytest.approx(exp_val, abs=TOLERANCE, rel=TOLERANCE):
+                        numeric = isinstance(act_val, int | float) and not isinstance(act_val, bool)
+                        gap = abs(act_val - exp_val) if numeric else float("inf")
                         differing.append((cell, exp_val, act_val, gap))
                 else:
                     assert act_val == exp_val, cell
@@ -90,7 +98,7 @@ def _assert_matches_snapshot(kind: str, result: dict[str, Any]) -> None:
         lines = [f"  {c}: expected {e!r}, got {a!r} (|diff| {g:.3g})" for c, e, a, g in differing]
         shown = "\n".join(lines[:40]) + ("\n  ..." if len(lines) > 40 else "")
         pytest.fail(
-            f"{kind}: {len(differing)} numbers differ beyond 1e-9, largest |diff| "
+            f"{kind}: {len(differing)} numbers differ beyond {TOLERANCE:g}, largest |diff| "
             f"{differing[0][3]:.3g}\n{shown}",
             pytrace=False,
         )

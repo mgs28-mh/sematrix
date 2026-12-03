@@ -94,8 +94,9 @@ Sebuah fitur analisis dianggap selesai bila:
 
 Job `orchestrator` dan `r-and-validation` berjalan di `windows-latest`, `macos-15` (arm64), dan `macos-15-intel` (x64);
 `app` di Windows dan `macos-15`. Di macOS, `r-and-validation` sekaligus menjadi **pemeriksaan angka lintas platform**
-(docs/22 M2). Snapshot dibuat di Windows x64 dan dibandingkan dengan `abs=1e-9, rel=1e-9`. Bila sel snapshot berbeda di
-macOS, toleransi lintas platform diputuskan pemilik proyek dan ditulis eksplisit di tes, bukan dilonggarkan per sel. Tes
+(docs/22 M2). Snapshot dibuat di Windows x64 dan dibandingkan dengan `abs=rel=1e-9` di Windows dan `1e-7` di OS lain (ADR-061 butir 8).
+Tes snapshot mendaftar semua sel yang berbeda beserta selisih terbesarnya. Selisih baru di atas 1e-7 diputuskan pemilik
+proyek, bukan dilonggarkan per sel. Tes
 literatur (angka tercetak, 3 desimal) wajib lulus tanpa perubahan. Job `installer-mac` (manual, seperti `installer`)
 membuat `.dmg` per arsitektur.
 

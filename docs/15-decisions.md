@@ -810,8 +810,13 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
      `problem: no_installer_for_platform`.
   7. App keluar saat jendela terakhir ditutup, juga di macOS: SEMatrix app satu jendela, dan engine dengan R tidak boleh
      jalan tanpa jendela. Menu aplikasi macOS memuat About dan Quit. Klik ganda Finder lewat event `open-file`.
-  8. ADR-013 berlaku lintas OS dan arsitektur. Toleransi lintas platform ditetapkan eksplisit setelah CI macOS pertama (M2),
-     bukan dilonggarkan per sel.
+  8. ADR-013 berlaku lintas OS dan arsitektur. **Toleransi lintas platform (diputuskan 2026-12-04):** snapshot dibuat
+     di Windows x64 dan dibandingkan dengan 1e-9 di Windows, **1e-7 di OS lain**, untuk semua tabel
+     (`validation/test_snapshots.py`). Dasar: CI macOS pertama (arm64 `macos-15`, x64 `macos-15-intel`). Semua tes
+     literatur lulus, dan 11 dari 12 jenis analisis cocok sampai 1e-9. Hanya korelasi polikorik (`lavaan::lavCor`,
+     iteratif) yang berbeda, 4 sel dengan selisih terbesar 9,3e-9, identik di arm64 dan x64. Loading konstruk satu
+     indikator di arm64 bernilai 0.999999999999997 (Windows: 1). `resample.R` tetap menganggapnya konstan (spread <= 1e-12),
+     jadi t dan p tetap kosong.
   9. ADR-011 **Superseded sebagian**: Windows tetap platform utama, dan gate rilis tetap mencakup Windows. Linux dan Windows
      ARM64 tetap di luar cakupan.
 - **Belum terbukti** (tidak ada Mac saat implementasi): script `scripts/mac/*`, job CI macOS, dan `.dmg`. Status per fase

@@ -86,7 +86,9 @@ Gate Windows 2026-12-03: ruff, mypy, `pytest orchestrator` 260 lulus, `npm run c
 - [x] (belum di Mac) `ci.yml`: `orchestrator` dan `r-and-validation` di `windows-latest`, `macos-15` (arm64),
       `macos-15-intel` (x64); `app` di Windows dan `macos-15`. gfortran CRAN dipasang untuk paket yang di-build dari source.
       Cache renv per OS dan arsitektur. `macos-14` dihentikan GitHub 2026-11-02, diganti `macos-15`. Bila `macos-15-intel` tidak tersedia lagi: Mac Intel self-hosted, catat di ADR-061.
-- [ ] **Angka.** Snapshot dibandingkan dengan `abs=1e-9, rel=1e-9` ([test_snapshots.py:79](../validation/test_snapshots.py))
+- [x] **Angka (diputuskan 2026-12-04, ADR-061 butir 8):** 1e-9 di Windows, 1e-7 di macOS. Bukti dari CI macOS pertama
+      ada di ADR-061. Langkah awal di bawah tetap berlaku untuk perubahan paket R berikutnya.
+- [x] Semula: snapshot dibandingkan dengan `abs=1e-9, rel=1e-9` ([test_snapshots.py:79](../validation/test_snapshots.py))
       dan dibuat di Windows x64. Di arm64, compiler bisa menggabungkan perkalian-penjumlahan (FMA), dan algoritme iteratif
       bisa berhenti di iterasi lain. Setelah run CI macOS pertama:
   1. Kumpulkan sel snapshot yang berbeda (step "Snapshot cells that differ", atau `snapdiff.py`).
