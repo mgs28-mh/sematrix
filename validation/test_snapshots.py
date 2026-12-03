@@ -65,6 +65,9 @@ def _assert_matches_snapshot(kind: str, result: dict[str, Any]) -> None:
     assert path.is_file(), f"Missing snapshot: {path}"
     expected = json.loads(path.read_text(encoding="utf-8"))
     assert list(actual.keys()) == list(expected.keys())
+    # Every differing number is listed, not only the first: deciding a cross-platform tolerance
+    # (docs/22 M2) needs the count and the largest difference.
+    differing: list[tuple[str, float, Any, float]] = []
     for table_name, exp_tbl in expected.items():
         act_tbl = actual[table_name]
         assert act_tbl["columns"] == exp_tbl["columns"], table_name
@@ -75,12 +78,22 @@ def _assert_matches_snapshot(kind: str, result: dict[str, Any]) -> None:
         ):
             assert len(act_row) == len(exp_row), f"{table_name}[{r_idx}]"
             for c_idx, (act_val, exp_val) in enumerate(zip(act_row, exp_row, strict=True)):
+                cell = f"{table_name}[{r_idx}][{c_idx}]"
                 if isinstance(exp_val, float):
-                    assert act_val == pytest.approx(exp_val, abs=1e-9, rel=1e-9), (
-                        f"{table_name}[{r_idx}][{c_idx}]"
-                    )
+                    if act_val != pytest.approx(exp_val, abs=1e-9, rel=1e-9):
+                        gap = abs(act_val - exp_val) if isinstance(act_val, float) else float("inf")
+                        differing.append((cell, exp_val, act_val, gap))
                 else:
-                    assert act_val == exp_val, f"{table_name}[{r_idx}][{c_idx}]"
+                    assert act_val == exp_val, cell
+    if differing:
+        differing.sort(key=lambda d: -d[3])
+        lines = [f"  {c}: expected {e!r}, got {a!r} (|diff| {g:.3g})" for c, e, a, g in differing]
+        shown = "\n".join(lines[:40]) + ("\n  ..." if len(lines) > 40 else "")
+        pytest.fail(
+            f"{kind}: {len(differing)} numbers differ beyond 1e-9, largest |diff| "
+            f"{differing[0][3]:.3g}\n{shown}",
+            pytrace=False,
+        )
 
 
 def _run_case(
