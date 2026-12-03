@@ -787,3 +787,20 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
      sejarah berarti SEMora 0.2.0.
 - **Tes:** `app/src/main/main.test.ts` (`migrateLegacyData`, `isProjectFile`),
   `orchestrator/tests/test_autosave.py::test_semora_snapshot_is_still_offered`.
+
+## ADR-061: Dukungan macOS arm64 dan x64 (Proposed, 2026-12-03)
+- **Konteks:** ADR-011 membatasi v1-v2 ke Windows x64. Ada keinginan memakai SEMatrix di Mac (Intel dan Apple Silicon).
+  Cek kesiapan 2026-12-03: kode analisis (R, adapter, UI) sudah lintas platform; yang terikat Windows adalah path
+  executable, folder data (`APPDATA`/`LOCALAPPDATA`), `taskkill`, R portable, script build PowerShell, NSIS, updater `.exe`,
+  dan CI.
+- **Usulan keputusan:**
+  1. macOS didukung dari **satu repo dan satu `main`**, tanpa branch per platform. Perbedaan OS hanya di lapisan platform
+     (`app/src/main/platform.ts`, `orchestrator/sematrix/sysdirs.py`) dan script build (`scripts/mac/`).
+  2. Diputuskan 2026-12-03: target **publik** (MD1, tunduk pada gerbang docs/21, terutama P0 lisensi; sebelum itu `.dmg`
+     hanya untuk tim), **arm64 dan x64** sebagai dua `.dmg` terpisah (MD2), signing **ad-hoc tanpa notarization** (MD3,
+     ditinjau ulang sebelum P5 karena Gatekeeper memblokir app ad-hoc yang diunduh), updater **seperti Windows** lewat
+     `latest.json` per platform (MD5). MD4 dan MD6 menunggu M3.
+  3. R di macOS dibundel portable seperti di Windows (versi R dan paket tetap dikunci). Cadangan bila gagal: MD6.
+  4. ADR-013 berlaku lintas OS dan arsitektur. Toleransi lintas platform ditetapkan eksplisit setelah M2, bukan dilonggarkan per sel.
+  5. ADR-011 menjadi "Superseded sebagian": Windows tetap platform utama dan gate rilis tetap mencakup Windows.
+- **Status:** tetap Proposed sampai pemilik proyek menyetujui ADR ini (M0). Rencana dan fase: [22](22-rencana-macos.md).
