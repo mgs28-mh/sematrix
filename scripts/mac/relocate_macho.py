@@ -22,23 +22,42 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import Literal
 
-MAGIC = {
-    b"\xcf\xfa\xed\xfe",  # 64-bit, little endian
-    b"\xfe\xed\xfa\xcf",
-    b"\xca\xfe\xba\xbe",  # fat (universal)
-    b"\xbe\xba\xfe\xca",
+THIN: dict[bytes, Literal["little", "big"]] = {  # 64-bit Mach-O
+    b"\xcf\xfa\xed\xfe": "little",
+    b"\xfe\xed\xfa\xcf": "big",
 }
+FAT = b"\xca\xfe\xba\xbe"  # universal; Java .class files start with the same 4 bytes
+MH_DSYM = 0xA  # debug-symbol companion (*.dSYM): install_name_tool cannot rewrite it
 SYSTEM = ("/usr/lib/", "/System/")
 FRAMEWORK = re.compile(r"/R\.framework/(?:Versions/[^/]+/)?Resources/(.+)$")
+
+
+def is_macho_header(head: bytes) -> bool:
+    """A loadable Mach-O file from its first 16 bytes.
+
+    Universal and Java class files share the magic 0xCAFEBABE; the next big-endian word is the
+    architecture count of a universal file (small) and the class file version of a Java file
+    (major version >= 45), the same test `file(1)` uses. dSYM files are skipped.
+    """
+    magic = head[:4]
+    if magic == FAT:
+        return len(head) >= 8 and 0 < int.from_bytes(head[4:8], "big") < 20
+    order = THIN.get(magic)
+    if order is None or len(head) < 16:
+        return False
+    return int.from_bytes(head[12:16], order) != MH_DSYM
 
 
 def is_macho(path: Path) -> bool:
     if path.is_symlink() or not path.is_file():
         return False
+    if any(part.endswith(".dSYM") for part in path.parts):
+        return False
     try:
         with path.open("rb") as fh:
-            return fh.read(4) in MAGIC
+            return is_macho_header(fh.read(16))
     except OSError:
         return False
 

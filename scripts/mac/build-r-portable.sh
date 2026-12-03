@@ -88,6 +88,8 @@ step "copy R to $R_OUT"
 rm -rf "$R_OUT"
 mkdir -p "$OUT"
 ditto "$RES" "$R_OUT"
+# Debug symbols: not needed, and install_name_tool/codesign cannot rewrite their Mach-O files.
+find "$R_OUT" -type d -name '*.dSYM' -prune -exec rm -rf {} +
 
 step "make R relocatable"
 # bin/R and etc/* name the framework path; make them relative to the script's own folder.
@@ -148,6 +150,7 @@ done <<< "$PKGS"
 step "prune doc, help, html, tests, po, sources"
 rm -rf "$R_OUT/doc" "$R_OUT/tests" "$R_OUT/include" "$R_OUT/share/texmf" "$R_OUT/share/locale" \
   "$R_OUT/Tcl" "$R_OUT/fontconfig"
+find "$R_OUT" -type d -name '*.dSYM' -prune -exec rm -rf {} +
 for sub in doc html help tests po demo examples unitTests; do
   find "$R_OUT/library" -mindepth 2 -maxdepth 2 -type d -name "$sub" -exec rm -rf {} +
 done
