@@ -1,5 +1,6 @@
 # CI on Windows and macOS (ADR-061). Runs the same checks as the developer commands in CLAUDE.md.
-# macOS: macos-14 is Apple Silicon (arm64), macos-15-intel is Intel (x64).
+# macOS: macos-15 is Apple Silicon (arm64), macos-15-intel is Intel (x64).
+# macos-14 was retired by GitHub on 2026-11-02.
 name: ci
 
 on:
@@ -22,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-14, macos-15-intel]
+        os: [windows-latest, macos-15, macos-15-intel]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -43,7 +44,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-14]
+        os: [windows-latest, macos-15]
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -65,7 +66,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-14, macos-15-intel]
+        os: [windows-latest, macos-15, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
@@ -151,7 +152,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14
+          - os: macos-15
             arch: arm64
           - os: macos-15-intel
             arch: x64

@@ -83,9 +83,9 @@ Gate Windows 2026-12-03: ruff, mypy, `pytest orchestrator` 260 lulus, `npm run c
 
 ### M2. CI macOS dan pemeriksaan angka
 
-- [x] (belum di Mac) `ci.yml`: `orchestrator` dan `r-and-validation` di `windows-latest`, `macos-14` (arm64),
-      `macos-15-intel` (x64); `app` di Windows dan `macos-14`. gfortran CRAN dipasang untuk paket yang di-build dari source.
-      Cache renv per OS dan arsitektur. Bila `macos-15-intel` tidak tersedia lagi: Mac Intel self-hosted, catat di ADR-061.
+- [x] (belum di Mac) `ci.yml`: `orchestrator` dan `r-and-validation` di `windows-latest`, `macos-15` (arm64),
+      `macos-15-intel` (x64); `app` di Windows dan `macos-15`. gfortran CRAN dipasang untuk paket yang di-build dari source.
+      Cache renv per OS dan arsitektur. `macos-14` dihentikan GitHub 2026-11-02, diganti `macos-15`. Bila `macos-15-intel` tidak tersedia lagi: Mac Intel self-hosted, catat di ADR-061.
 - [ ] **Angka.** Snapshot dibandingkan dengan `abs=1e-9, rel=1e-9` ([test_snapshots.py:79](../validation/test_snapshots.py))
       dan dibuat di Windows x64. Di arm64, compiler bisa menggabungkan perkalian-penjumlahan (FMA), dan algoritme iteratif
       bisa berhenti di iterasi lain. Setelah run CI macOS pertama:

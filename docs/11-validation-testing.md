@@ -92,8 +92,8 @@ Sebuah fitur analisis dianggap selesai bila:
 3. pytest: unit, literature, crosscheck, regression.
 4. vitest, lalu build installer, lalu Playwright e2e pada build.
 
-Job `orchestrator` dan `r-and-validation` berjalan di `windows-latest`, `macos-14` (arm64), dan `macos-15-intel` (x64);
-`app` di Windows dan `macos-14`. Di macOS, `r-and-validation` sekaligus menjadi **pemeriksaan angka lintas platform**
+Job `orchestrator` dan `r-and-validation` berjalan di `windows-latest`, `macos-15` (arm64), dan `macos-15-intel` (x64);
+`app` di Windows dan `macos-15`. Di macOS, `r-and-validation` sekaligus menjadi **pemeriksaan angka lintas platform**
 (docs/22 M2). Snapshot dibuat di Windows x64 dan dibandingkan dengan `abs=1e-9, rel=1e-9`. Bila sel snapshot berbeda di
 macOS, toleransi lintas platform diputuskan pemilik proyek dan ditulis eksplisit di tes, bukan dilonggarkan per sel. Tes
 literatur (angka tercetak, 3 desimal) wajib lulus tanpa perubahan. Job `installer-mac` (manual, seperti `installer`)
