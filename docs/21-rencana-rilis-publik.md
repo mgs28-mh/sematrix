@@ -30,7 +30,7 @@ P0 lisensi -> P1 angka -> P2 installer & distribusi -> P3 produk & dokumen -> P4
 | R1 | Lisensi distribusi (P0) | (a) source terbuka GPL-3, (b) tulis ulang engine tanpa paket GPL | (a): cepat, sesuai ADR-009 |
 | R2 | Nama produk | tetap "SEMatrix" setelah cek merek, atau ganti | cek merek dulu |
 | R3 | Cakupan rilis pertama | semua fitur, atau hanya fitur `verified_smartpls` + yang lolos D6 | fitur `r_only` diberi label "belum diverifikasi" |
-| R4 | Sertifikat code signing | OV atau EV; siapa pemegang dan anggarannya | OV cukup untuk awal |
+| R4 | Sertifikat code signing | Windows: OV atau EV. macOS: Apple Developer ID + notarization (± USD 99/tahun). Siapa pemegang dan anggarannya | OV cukup untuk awal. macOS: lihat MD3 docs/22 |
 | R5 | Saluran unduh dan pembaruan | GitHub Releases, situs sendiri, atau keduanya | GitHub Releases |
 | R6 | Dukungan pengguna | GitHub Issues, email, forum | GitHub Issues + template laporan |
 | R7 | Bahasa default publik | ID atau EN | ID tetap default, EN lengkap |
@@ -79,8 +79,13 @@ Pengguna publik akan mengutip angka SEMatrix di skripsi. Ini risiko reputasi ter
   - folder SMB tetap didukung untuk tim internal.
 - [ ] Halaman unduh menyebut ukuran (± 500–600 MB), syarat sistem, dan SHA-256.
 - [ ] Catatan rilis per versi; versi naik setiap installer baru (D8).
+- [ ] **macOS (ADR-061, docs/22):** `.dmg` arm64 dan x64 lulus checklist Mac bersih (docs/11). `latest.json` rilis publik
+      memuat `files.mac-arm64` dan `files.mac-x64`.
+- [ ] **Tinjau ulang MD3 sebelum P5:** app ad-hoc yang diunduh diblokir Gatekeeper ("Open Anyway" per versi). Untuk
+      pengguna umum, Developer ID + notarization (R4) sangat disarankan.
 
-**Selesai bila:** installer bertanda tangan terpasang bersih di Windows 10 dan 11, dan pembaruan dari rilis publik terbukti jalan.
+**Selesai bila:** installer bertanda tangan terpasang bersih di Windows 10 dan 11, `.dmg` terpasang bersih di macOS arm64
+dan x64, dan pembaruan dari rilis publik terbukti jalan.
 
 ### P3. Produk dan dokumen
 

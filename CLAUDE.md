@@ -1,6 +1,7 @@
 # CLAUDE.md — SEMatrix (dulu SEMora, ADR-060)
 
-Aplikasi **desktop internal tim, khusus Windows 10/11 x64** (ADR-011; macOS/Linux di luar cakupan) untuk analisis **PLS-SEM** dan **CB-SEM**. Targetnya setara
+Aplikasi **desktop untuk Windows 10/11 x64 dan macOS 12+ (arm64, x64)** (ADR-061, rencana [docs/22](docs/22-rencana-macos.md);
+Linux di luar cakupan) untuk analisis **PLS-SEM** dan **CB-SEM**. Targetnya setara
 SmartPLS 4 dan LISREL/AMOS (belum tercapai, lihat docs/20), ditambah interpretasi otomatis berbahasa Indonesia, narasi Bab IV, dan tabel APA.
 
 > Status: **stabilisasi sebelum uji tim (v0.2.0, 2026-11-22), fitur v1 belum lengkap**. Alur PLS-SEM, CB-SEM reflektif,
@@ -49,13 +50,15 @@ SmartPLS 4 dan LISREL/AMOS (belum tercapai, lihat docs/20), ditambah interpretas
 8. **Stdout hanya untuk protokol** (ADR-017). Baris R diberi penanda `@@SEMATRIX@@`, dan stdout Python diarahkan ke stderr.
 9. **Offline-first.** Data tidak pernah keluar dari komputer user.
 10. **UI tidak menghitung statistik.**
-11. **Windows-aware.** Path harus aman untuk spasi dan karakter non-ASCII (nama user Windows), file sementara disimpan di
-   `%LOCALAPPDATA%\SEMatrix\tmp`, dan proses R dihentikan beserta child-nya (`taskkill /T`). Script build memakai PowerShell.
+11. **Windows- dan macOS-aware** (ADR-061). Path harus aman untuk spasi dan karakter non-ASCII (nama user), dan proses R
+   dihentikan beserta child-nya (Windows `taskkill /T`, macOS process group). Folder data, nama executable, dan cara
+   menghentikan proses hanya boleh bercabang per OS di `app/src/main/platform.ts` dan `orchestrator/sematrix/sysdirs.py`.
+   Script build: PowerShell (`scripts/*.ps1`) untuk Windows, bash (`scripts/mac/*.sh`) untuk macOS.
 
 ## Stack
 | Lapisan | Teknologi |
 |---|---|
-| Desktop shell | Electron + electron-builder (NSIS, Windows) |
+| Desktop shell | Electron + electron-builder (NSIS untuk Windows, dmg per arsitektur untuk macOS) |
 | UI | React 18 + TypeScript + Vite, React Flow, Zustand, i18next (ID/EN), grafik SVG sendiri |
 | Orkestrator | Python 3.12+ (pandas, pyarrow, pyreadstat, openpyxl, python-docx, Jinja2, PyYAML), PyInstaller |
 | Engine statistik | R 4.4+ portable: seminr, cSEM, lavaan, semTools, nanoparquet, jsonlite, + pendukung (lihat 04/05), dikunci renv (snapshot Posit PPM) |
@@ -117,6 +120,13 @@ cd rworker; ..\r\R-4.4.3\bin\x64\Rscript.exe tests\testthat.R
 # uji installer di Windows Sandbox (sekali, sebagai admin, lalu restart:
 #   Enable-WindowsOptionalFeature -Online -FeatureName Containers-DisposableClientVM -All)
 .\scripts\test-sandbox.ps1                        # laporan di .cache\sandbox-out; -KeepOpen untuk checklist manual (docs/11)
+
+# macOS (ADR-061): R 4.4.3 CRAN di /Library/Frameworks untuk dev, lalu
+source scripts/dev-env.sh
+python3 -m venv .venv && .venv/bin/python -m pip install --no-cache-dir -e "orchestrator[dev,build]"
+cd rworker && Rscript -e "renv::restore()"        # library di renv/library/macos/R-4.4/<arch>
+.venv/bin/python -m pytest orchestrator; .venv/bin/python -m pytest validation
+bash scripts/mac/build-app.sh                       # build/installer/SEMatrix-<versi>-<arch>.dmg, arsitektur Mac ini
 ```
 Log dev ada di `.cache\logs` (`app.log`, `engine.log`). Aplikasi terpasang menulis log ke `%APPDATA%\SEMatrix\logs`.
 
@@ -128,3 +138,4 @@ Log dev ada di `.cache\logs` (`app.log`, `engine.log`). Aplikasi terpasang menul
 - [docs/19-ui-ux-redesign.md](docs/19-ui-ux-redesign.md): redesign UI/UX (diagnosis, arah desain, cara kerja agen §5)
 - [docs/12-roadmap.md](docs/12-roadmap.md): fase & milestone
 - [docs/15-decisions.md](docs/15-decisions.md): log keputusan (ADR)
+- [docs/22-rencana-macos.md](docs/22-rencana-macos.md): dukungan macOS arm64/x64, status per fase (M0-M7)

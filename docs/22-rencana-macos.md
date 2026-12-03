@@ -2,8 +2,7 @@
 
 Untuk pemilik proyek dan agen yang membawa SEMatrix ke macOS. Disusun 2026-12-03 di branch `feat/macos`.
 
-Dokumen ini **bukan izin**. ADR-011 (Windows saja) tetap berlaku sampai ADR-061 diterima. Gerbang M dibuka oleh keputusan
-pemilik proyek. Status kerja harian tetap di [20](20-status-dan-workflow.md).
+ADR-061 (Accepted 2026-12-03) menggantikan sebagian ADR-011. Status kerja harian tetap di [20](20-status-dan-workflow.md).
 
 ## 0. Ringkasan
 
@@ -45,121 +44,123 @@ konfigurasi signing, bukan script.
 
 ## 2. Fase
 
+Status 2026-12-03 (branch `feat/macos`). Tanda: **[x]** selesai dan diuji di Windows; **[x] (belum di Mac)** ditulis lengkap
+tetapi baru terbukti setelah dijalankan di Mac atau CI macOS; **[ ]** belum.
+
 ### M0. Keputusan dan dokumen
 
 - [x] MD1, MD2, MD3, MD5 dijawab (2026-12-03).
-- [ ] MD4 (setelah M3) dan MD6 (bila spike M3 gagal).
-- [ ] docs/21: P2 dan R4 menyebut macOS (`.dmg` arm64 + x64, Apple Developer ID, tinjau ulang MD3 sebelum P5).
-- [ ] ADR-061 (draf di [15](15-decisions.md)) diubah menjadi Accepted. ADR-011 ditandai "Superseded sebagian oleh ADR-061".
-- [ ] CLAUDE.md: kalimat "khusus Windows 10/11 x64", "Script build memakai PowerShell", dan prinsip 11 disesuaikan.
-- [ ] docs/README: baris dokumen 22.
-
-**Selesai bila:** ADR-061 Accepted.
+- [ ] MD4 (setelah M3/M6) dan MD6 (hanya bila M3 gagal).
+- [x] docs/21: P2 dan R4 menyebut macOS (`.dmg` arm64 + x64, Apple Developer ID, tinjau ulang MD3 sebelum P5).
+- [x] ADR-061 Accepted. ADR-011 "Superseded sebagian oleh ADR-061".
+- [x] CLAUDE.md: platform, prinsip 11, dan perintah macOS.
+- [x] docs/README: baris dokumen 22.
 
 ### M1. Lapisan platform (tanpa perubahan perilaku di Windows)
 
-Semua tempat yang sekarang menulis mati nama file atau folder Windows dipindah ke satu modul per bahasa.
-
-| Bagian | Sekarang | Jadi |
+| Bagian | Dulu | Sekarang |
 |---|---|---|
-| Python dev | `.venv/Scripts/python.exe` ([engine.ts:28](../app/src/main/engine.ts)) | `.venv/bin/python` di macOS |
-| Engine terpasang | `orchestrator/sematrix-engine.exe` ([engine.ts:43](../app/src/main/engine.ts)) | tanpa `.exe` di macOS |
-| Rscript terpasang | `r/bin/x64/Rscript.exe` ([engine.ts:47](../app/src/main/engine.ts), `scripts/check-packaged.py`) | `r/bin/Rscript` (tata letak hasil M3) |
-| Rscript dev | `r/R-4.4.3/bin/x64/Rscript.exe` ([paths.py:18](../orchestrator/sematrix/paths.py)) | macOS: `SEMATRIX_RSCRIPT`, lalu `Rscript` CRAN di `/Library/Frameworks/R.framework/Resources/bin` |
-| Folder data | `LOCALAPPDATA`/`APPDATA`, cadangan `~/AppData/...` (`paths.py`, `autosave.py`, `diagnostics.py`, `profile.py`, [index.ts:32](../app/src/main/index.ts)) | macOS: `~/Library/Application Support/SEMatrix` (profil, autosave `work`), `~/Library/Logs/SEMatrix` (log), `~/Library/Caches/SEMatrix/tmp` (file job) |
-| Hentikan engine | `taskkill /T /F` ([sidecar.ts:88](../app/src/main/sidecar.ts)) | macOS: spawn `detached: true`, lalu `process.kill(-pid, "SIGKILL")` untuk satu process group |
-| Hentikan R worker | `taskkill` atau `proc.kill()` ([rworker_client.py:194](../orchestrator/sematrix/jobs/rworker_client.py)) | macOS: `start_new_session=True` + `os.killpg`, supaya node PSOCK ikut mati |
-| Salin data SEMora | selalu saat terpasang ([legacyData.ts](../app/src/main/legacyData.ts)) | Windows saja (SEMora tidak pernah ada di Mac) |
-| Installer pembaruan | hanya `.exe` ([update_check.py:46](../orchestrator/sematrix/update_check.py)) | ekstensi per platform (M5) |
+| Python dev | `.venv/Scripts/python.exe` | `platform.ts` `venvPython`: `.venv/bin/python` di macOS |
+| Engine terpasang | `orchestrator/sematrix-engine.exe` | `bundledEngine`: tanpa `.exe` di macOS |
+| Rscript terpasang | `r/bin/x64/Rscript.exe` | `bundledRscript`: `r/bin/Rscript` di macOS (juga `scripts/check-packaged.py`) |
+| Rscript dev | `r/R-4.4.3/bin/x64/Rscript.exe` | `sysdirs.dev_rscript`: macOS `r/R-4.4.3/bin/Rscript` bila ada, lalu R CRAN di `/Library/Frameworks` |
+| Folder data | `LOCALAPPDATA`/`APPDATA` di `paths.py`, `autosave.py`, `diagnostics.py`, `profile.py`, `index.ts` | `sysdirs.{config,work,tmp,log}_dir`, `platform.ts` `installedLogDir` |
+| Hentikan engine | `taskkill /T /F` | `platform.ts` `killTree`: Windows `taskkill`, POSIX pohon proses dari `ps` lalu `SIGKILL` |
+| Hentikan R worker | `taskkill` atau `proc.kill()` | `sysdirs.kill_tree`: POSIX `start_new_session` + `os.killpg` (node PSOCK ikut) |
+| Salin data SEMora | selalu saat terpasang | Windows saja |
+| Installer pembaruan | hanya `.exe` | `.exe` / `.dmg` per platform (M5) |
 
-Tugas:
-- [ ] `app/src/main/platform.ts`: nama executable, path Rscript, folder data, `killTree()`. `engine.ts`, `sidecar.ts`,
-      `index.ts` memakainya.
-- [ ] `orchestrator/sematrix/sysdirs.py` (jangan dinamai `platform.py`, bentrok dengan modul standar): `config_dir`,
-      `work_root`, `log_dir`, `tmp_root`, `default_rscript`. Fungsi lama memanggilnya.
-- [ ] Tes dengan `sys.platform` / `process.platform` dipalsukan: path Windows tidak berubah sedikit pun, path macOS sesuai tabel.
-- [ ] `scripts/dev-env.sh`: padanan `dev-env.ps1` (cache npm, Electron, pytest, tmp, work di `.cache/`).
-- [ ] CLAUDE.md "Perintah": varian macOS untuk venv, pytest, `npm run dev`.
+- [x] `app/src/main/platform.ts`, dipakai `engine.ts`, `sidecar.ts`, `index.ts`.
+- [x] `orchestrator/sematrix/sysdirs.py`, dipakai `paths.py`, `autosave.py`, `diagnostics.py`, `profile.py`,
+      `jobs/rworker_client.py`, `update_check.py`.
+- [x] Tes kedua OS di mesin mana pun: `tests/test_sysdirs.py` (termasuk kill tree sungguhan anak + cucu),
+      `main.test.ts`. Path Windows tidak berubah.
+- [x] `scripts/dev-env.sh`.
+- [x] (belum di Mac) `pytest orchestrator` + `npm run check` di Mac: lewat CI matrix (M2).
 
-**Selesai bila:** seluruh gate Windows lulus tanpa snapshot berubah, dan `pytest orchestrator` + `npm run check` lulus di Mac.
+Gate Windows 2026-12-03: ruff, mypy, `pytest orchestrator` 260 lulus, `npm run check` 107 Vitest lulus, `pytest validation`
+160 lulus (18 menit).
 
 ### M2. CI macOS dan pemeriksaan angka
 
-- [ ] `ci.yml`: job `orchestrator`, `app`, `r-and-validation` jadi matrix `windows-latest` + `macos-14` (arm64) + runner
-      macOS Intel (MD2 = keduanya). Cek runner Intel yang masih tersedia di GitHub. Bila tidak ada, build x64 di Mac Intel
-      milik tim (self-hosted) dan catat di ADR-061.
-- [ ] `renv::restore()` di macOS. Library renv terpisah per platform (`renv/library/<platform>/R-4.4/<arch>`), jadi
-      `renv.lock` tetap satu.
+- [x] (belum di Mac) `ci.yml`: `orchestrator` dan `r-and-validation` di `windows-latest`, `macos-14` (arm64),
+      `macos-15-intel` (x64); `app` di Windows dan `macos-14`. gfortran CRAN dipasang untuk paket yang di-build dari source.
+      Cache renv per OS dan arsitektur. Bila `macos-15-intel` tidak tersedia lagi: Mac Intel self-hosted, catat di ADR-061.
 - [ ] **Angka.** Snapshot dibandingkan dengan `abs=1e-9, rel=1e-9` ([test_snapshots.py:79](../validation/test_snapshots.py))
       dan dibuat di Windows x64. Di arm64, compiler bisa menggabungkan perkalian-penjumlahan (FMA), dan algoritme iteratif
-      (PLS, bootstrap, PLSpredict) bisa berhenti di iterasi lain. Langkah:
-  1. Jalankan `pytest validation` di macOS arm64, kumpulkan sel yang berbeda (`snapdiff.py`).
+      bisa berhenti di iterasi lain. Setelah run CI macOS pertama:
+  1. Kumpulkan sel snapshot yang berbeda (step "Snapshot cells that differ", atau `snapdiff.py`).
   2. Tes literatur (angka tercetak, 3 desimal) **wajib** lulus tanpa perubahan. Bila gagal: pemblokir.
   3. Selisih snapshot di bawah 3 desimal: pemilik proyek memutuskan toleransi lintas platform di ADR-061, lalu ditulis
      eksplisit di tes. Bukan dilonggarkan per sel.
-  4. Uji ADR-013 lintas arsitektur: seed sama di Windows x64 dan macOS arm64 memberi hasil bootstrap yang sama sampai
-     toleransi itu.
+  4. ADR-013 lintas arsitektur: seed sama di Windows x64 dan macOS arm64 memberi bootstrap yang sama sampai toleransi itu.
 
 **Selesai bila:** CI matrix hijau dan keputusan toleransi tertulis.
 
-### M3. R portable macOS (spike, risiko terbesar)
+### M3. R portable macOS (risiko terbesar)
 
-R dari CRAN untuk macOS adalah `R.framework` di `/Library/Frameworks`. Path absolut tertanam di script `bin/R` dan di
-install-name setiap dylib, jadi tidak bisa disalin begitu saja seperti `build-r-portable.ps1`.
-
-- [ ] Spike `scripts/mac/build-r-portable.sh <arch>`:
-  1. Unduh `R-4.4.3-arm64.pkg` / `R-4.4.3-x86_64.pkg` dari CRAN, cek SHA-256 (`scripts/r-installer.sha256` ditambah baris).
-  2. `pkgutil --expand-full`, ambil `R.framework/Versions/4.4*/Resources`.
-  3. Tulis ulang install-name dylib R dan paket (`install_name_tool -id/-change` ke `@rpath` / `@loader_path`), dan ubah
-     `R_HOME_DIR` di `bin/R` menjadi relatif terhadap lokasi script.
-  4. Pasang library dari `renv.lock` (binary PPM untuk arsitektur itu) ke `r/library`.
-  5. Tandatangani ulang (ad-hoc atau Developer ID sesuai MD3). Mengubah dylib membatalkan tanda tangan lama, dan arm64
-     menolak menjalankan kode tanpa tanda tangan.
-- [ ] Kriteria lulus spike, di Mac **tanpa** R terpasang:
-  - `Rscript worker.R` dari folder dengan spasi dan karakter non-ASCII (mis. `/Users/Budi Santoso/Ñame Tés/`) mengirim `ready`.
-  - `otool -L` pada semua dylib tidak menunjuk ke `/Library/Frameworks/R.framework` atau `/opt/`.
-  - Paket dengan kode native (lavaan, seminr, nanoparquet, cSEM) termuat. Bootstrap paralel (PSOCK, 3 core) jalan.
-  - Validasi literatur lulus dengan R portable itu.
-- [ ] Bila spike gagal dalam batas waktu yang disepakati: MD6.
-
-**Selesai bila:** kriteria lulus untuk setiap arsitektur di MD2.
+- [x] (belum di Mac) `scripts/mac/build-r-portable.sh`, di-build di Mac arsitektur target:
+  1. unduh `R-4.4.3-<arch>.pkg` CRAN, cek SHA-256 (`scripts/r-installer.sha256`, dihitung dari unduhan 2026-12-03 karena CRAN
+     tidak menerbitkan checksum pkg lama) **dan** tanda tangan Developer ID Installer (`pkgutil --check-signature`);
+  2. `pkgutil --expand-full`, salin `R.framework/Versions/*/Resources` ke `build/r`;
+  3. `bin/R`, `etc/ldpaths`, `etc/Renviron` relatif; `bin/Rscript` diganti wrapper yang menyetel `RHOME` lalu memanggil
+     `Rscript.bin`;
+  4. `scripts/mac/relocate_macho.py`: rujukan absolut ke `R.framework` dan `/opt/gfortran` menjadi `@loader_path/...`,
+     `LC_RPATH` luar dihapus, lalu diverifikasi dengan `otool`;
+  5. paket runtime + dependensinya dari library renv mesin itu, pangkas doc/help/tests;
+  6. tanda tangan ulang semua Mach-O (ad-hoc, atau `SEMATRIX_CODESIGN_IDENTITY`).
+- [x] (belum di Mac) Pemeriksaan akhir di script: salinan R di folder `Ñame Tés <arch>` dengan `env -i` (tanpa R
+      pengembang): semua paket runtime termuat dengan versi `renv.lock`, `R.home()` di folder itu, PSOCK cluster 2 node
+      memakai R yang sama, `otool` bersih.
+- [ ] Jalankan di Mac arm64 dan Mac/runner Intel. Validasi literatur dengan R portable (`check-packaged.py` di M4).
+- [ ] Bila gagal dan tidak bisa diperbaiki: MD6.
 
 ### M4. Engine dan bundle `.app`
 
-- [ ] `scripts/mac/build-engine.sh`: PyInstaller per arsitektur (tidak bisa cross-compile; build di runner yang sesuai).
-- [ ] `scripts/mac/build-app.sh`: urutan seperti `build-installer.ps1`: R portable, engine, `check-packaged.py`, electron-builder.
-- [ ] `electron-builder.yml`: blok `mac:` (target `dmg`, `arch` sesuai MD2, `category: public.app-category.education`,
-      `hardenedRuntime`, entitlements untuk R: `com.apple.security.cs.disable-library-validation`,
-      `com.apple.security.cs.allow-unsigned-executable-memory` bila diperlukan). `fileAssociations` sudah lintas OS.
-- [ ] Ikon `icon.icns` lewat `scripts/make-icon.py`.
-- [ ] `app/package.json`: `dist` tidak lagi memanggil PowerShell langsung; satu entry per OS.
-- [ ] Perilaku macOS di main process:
-  - event `open-file` untuk klik ganda `.smtr` di Finder (sekarang hanya `argv` / `second-instance`, [index.ts:49](../app/src/main/index.ts));
-  - menu aplikasi "SEMatrix" (About, Settings, Quit) sebagai menu pertama;
-  - `window-all-closed` tidak keluar di macOS, `activate` membuka jendela lagi ([index.ts:663](../app/src/main/index.ts)).
-- [ ] `scripts/check-packaged.py` membaca tata letak macOS.
+- [x] (belum di Mac) `scripts/mac/build-engine.sh`: PyInstaller per arsitektur, cek `model.validate` lewat stdin.
+- [x] (belum di Mac) `scripts/mac/build-app.sh`: R portable, engine, `npm run build`, electron-builder, `check-packaged.py`,
+      `write-latest.py`.
+- [x] (belum di Mac) `electron-builder.yml` blok `mac:` (dmg, `public.app-category.education`, `identity: "-"`,
+      `hardenedRuntime: false`, entitlements untuk Developer ID, `minimumSystemVersion: 12.0`) dan `dmg.artifactName`
+      `SEMatrix-<versi>-<arch>.dmg`. `fileAssociations` diberi `role: Editor`.
+- [x] `icon.icns` lewat `scripts/make-icon.py` (`.ico` dan `.png` tetap sama byte demi byte).
+- [x] `npm run dist` lewat `app/scripts/dist.mjs`: PowerShell di Windows, `build-app.sh` di macOS.
+- [x] (belum di Mac) Perilaku main process: `open-file` untuk Finder, menu aplikasi "SEMatrix" (About, Services, Hide, Quit),
+      Quit/About tidak diulang di File/Help.
+- [x] **Keputusan, berbeda dari draf:** `window-all-closed` tetap keluar di macOS. SEMatrix app satu jendela; membiarkan
+      engine dan R hidup tanpa jendela, lalu memuat ulang renderer lewat `activate`, adalah alur baru yang belum diuji.
+- [x] `scripts/check-packaged.py` membaca tata letak macOS.
+- [ ] `identity: "-"` di electron-builder 26: pastikan menghasilkan tanda tangan ad-hoc (`codesign -dv`), bukan error.
 
-**Selesai bila:** `.dmg` terbuka di Mac pengembang, smoke (`npm run smoke`) lulus terhadap app hasil build.
+**Selesai bila:** `.dmg` terbuka di Mac pengembang, `check-packaged.py` dan smoke (`npm run smoke`) lulus.
 
 ### M5. Signing dan pembaruan
 
-- [ ] Sesuai MD3: codesign seluruh binary di `Contents/Resources` (R, dylib paket, engine), lalu app. Bila (a): notarize + staple.
-- [ ] `latest.json` per platform: `{ "version", "files": { "win-x64": {file, sha256}, "mac-arm64": {...}, "mac-x64": {...} } }`.
-      Format lama (`file` tunggal) tetap dibaca sebagai `win-x64` supaya 0.2.x tidak rusak.
-- [ ] `update_check.py`: pilih entri sesuai platform, ekstensi `.exe` / `.dmg`. `index.ts` membuka `.dmg` lewat `shell.openPath`.
+- [x] Ad-hoc signing di build R, engine (`--codesign-identity`), dan app. `SEMATRIX_CODESIGN_IDENTITY` mengganti ke
+      Developer ID + hardened runtime tanpa mengubah script.
+- [ ] Notarization (`notarytool submit --wait`, `stapler staple`): hanya bila MD3 diubah ke Developer ID.
+- [x] `latest.json` per platform (`files.win-x64|mac-arm64|mac-x64`), format lama tetap terbaca sebagai `win-x64`.
+      `scripts/write-latest.py` menggabungkan build per platform; `build-installer.ps1` dan `build-app.sh` memakainya.
+- [x] `update_check.py` memilih entri platform dan ekstensi `.exe`/`.dmg`. Masalah baru `no_installer_for_platform`
+      (skema RPC, i18n id/en). `index.ts` membuka `.dmg` dengan `shell.openPath` seperti `.exe`.
 
 ### M6. Uji di Mac bersih
 
-Tidak ada padanan Windows Sandbox. Pakai akun macOS baru atau VM (UTM untuk arm64).
-- [ ] Checklist docs/11 versi macOS: pasang dari `.dmg`, buka pertama kali (Gatekeeper), buka `.smtr` dari Finder, hitung
-      PLS + bootstrap + CB-SEM, ekspor DOCX/PDF/XLSX, tutup app lalu pastikan tidak ada proses `R` / `sematrix-engine`
-      tersisa (`pgrep`), autosave dan recovery, hapus app (data di `~/Library/Application Support/SEMatrix` tetap).
-- [ ] Nama user dan path dengan spasi dan non-ASCII.
+- [ ] Checklist "Uji di Mac bersih" di docs/11, untuk `.dmg` arm64 dan x64.
+- [ ] MD4: catat versi macOS terendah yang lulus.
 
 ### M7. Rilis
 
-- [ ] Job installer macOS di CI (manual, seperti installer Windows).
-- [ ] docs/13 (packaging), docs/18 (pasang di Mac), docs/02-03 (lapisan platform, `scripts/mac/`).
+- [x] (belum di Mac) Job `installer-mac` di CI (manual, matrix arm64 + x64), artefak `.dmg` + `latest.json`.
+- [x] docs/13 (packaging macOS), docs/18 (pasang di Mac), docs/03 (lapisan platform, `scripts/mac/`), docs/11 (CI, checklist Mac).
+- [ ] Gabungkan `latest.json` dari ketiga artefak CI dengan `scripts/write-latest.py` saat menyiapkan folder rilis.
+
+### Urutan berikutnya
+
+1. Push `feat/macos`, jalankan CI. Perbaiki job macOS sampai hijau; putuskan toleransi angka (M2).
+2. Jalankan `installer-mac` (workflow_dispatch) atau `scripts/mac/build-app.sh` di Mac; perbaiki M3/M4 dari log.
+3. Checklist Mac bersih (M6) untuk arm64 dan x64, lalu MD4.
+4. Merge ke `main` setelah gate Windows tetap hijau.
 
 ## 3. Di luar cakupan
 
@@ -171,7 +172,8 @@ Tidak ada padanan Windows Sandbox. Pakai akun macOS baru atau VM (UTM untuk arm6
 
 | Risiko | Dampak | Mitigasi |
 |---|---|---|
-| R tidak bisa dipindah lokasinya (M3) | macOS tertunda | spike dulu dengan kriteria lulus, cadangan MD6 |
+| R tidak bisa dipindah lokasinya (M3) | macOS tertunda | pemeriksaan akhir di script gagal keras; cadangan MD6 |
+| Script macOS ditulis tanpa Mac | build pertama di Mac gagal di langkah kecil | CI `installer-mac` dan checklist M6 sebelum `.dmg` dibagikan |
 | Angka arm64 berbeda dari x64 | klaim ADR-013 runtuh | M2 sebelum packaging, keputusan toleransi eksplisit |
 | Gatekeeper memblokir app tanpa notarization | anggota tim bingung saat pasang | langkah "Open Anyway" di docs/18, atau MD3 (a) |
 | Runner Intel di GitHub hilang | x64 tidak bisa di-build di CI | build x64 di Mac Intel milik tim, atau MD2 (c) |

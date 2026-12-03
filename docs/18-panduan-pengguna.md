@@ -13,6 +13,16 @@ Bila ada istilah yang asing, lihat **Glosarium** di akhir dokumen.
    membukanya. Pasang versi baru di atas versi lama; proyek Anda tidak terhapus.
 4. File `.smtr` bisa dibuka langsung dengan klik ganda di Explorer. Proyek lama dari SEMora (`.semproj`) juga tetap bisa dibuka.
 
+**Di Mac** (Apple Silicon atau Intel):
+1. Ambil `.dmg` yang sesuai: `SEMatrix-<versi>-arm64.dmg` untuk Mac M1/M2/M3/M4, `SEMatrix-<versi>-x64.dmg` untuk Mac Intel
+   (menu Apple → About This Mac: "Chip Apple" atau "Processor Intel").
+2. Buka `.dmg`, lalu seret **SEMatrix** ke folder **Applications**.
+3. Saat pertama dibuka, macOS menolak karena SEMatrix belum dinotarisasi Apple. Buka **System Settings → Privacy &
+   Security**, gulir ke bawah, lalu pilih **Open Anyway** untuk SEMatrix. Ulangi sekali setiap memasang versi baru.
+   Hanya lakukan ini untuk `.dmg` dari folder rilis resmi.
+4. Pembaruan: tombol **Buka installer** membuka `.dmg` versi baru. Seret lagi ke Applications dan pilih **Replace**.
+5. Proyek, autosave, dan profil tim tersimpan di `~/Library/Application Support/SEMatrix`. Log ada di `~/Library/Logs/SEMatrix`.
+
 ## 2. Alur kerja PLS-SEM (contoh: Corporate Reputation)
 Contoh proyek siap pakai ada di layar Mulai, **Buka contoh Corporate Reputation** (data Hair et al., 2022, n = 344, model lengkap, sudah
 dihitung dengan PLS Algorithm dan Bootstrapping 5000). Contoh dibuka sebagai salinan, jadi aman diubah. Langkah di bawah membuatnya

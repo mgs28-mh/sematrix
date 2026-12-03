@@ -72,7 +72,7 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
     ke luar tim, keputusan ini wajib ditinjau ulang**: source code harus ikut GPL, atau engine kembali ke opsi tulis ulang.
   - Fitur tim: profil rule standar tim, template laporan dengan identitas tim, folder proyek bersama (lihat 07).
 
-## ADR-011 — Platform: Windows saja (Accepted, 2026-11-14)
+## ADR-011 — Platform: Windows saja (Accepted, 2026-11-14; Superseded sebagian oleh ADR-061)
 - **Keputusan:** seluruh plan v1–v2 hanya menargetkan **Windows 10 (22H2) dan Windows 11, x64**. macOS dan Linux berada
   **di luar cakupan** dan tidak dirancang atau diuji.
 - **Konsekuensi:**
@@ -788,19 +788,33 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
 - **Tes:** `app/src/main/main.test.ts` (`migrateLegacyData`, `isProjectFile`),
   `orchestrator/tests/test_autosave.py::test_semora_snapshot_is_still_offered`.
 
-## ADR-061: Dukungan macOS arm64 dan x64 (Proposed, 2026-12-03)
-- **Konteks:** ADR-011 membatasi v1-v2 ke Windows x64. Ada keinginan memakai SEMatrix di Mac (Intel dan Apple Silicon).
-  Cek kesiapan 2026-12-03: kode analisis (R, adapter, UI) sudah lintas platform; yang terikat Windows adalah path
+## ADR-061: Dukungan macOS arm64 dan x64 (Accepted, 2026-12-03)
+- **Konteks:** ADR-011 membatasi v1-v2 ke Windows x64. Pemilik proyek ingin SEMatrix berjalan di Mac Intel dan Apple
+  Silicon. Cek kesiapan 2026-12-03: kode analisis (R, adapter, UI) sudah lintas platform. Yang terikat Windows adalah path
   executable, folder data (`APPDATA`/`LOCALAPPDATA`), `taskkill`, R portable, script build PowerShell, NSIS, updater `.exe`,
-  dan CI.
-- **Usulan keputusan:**
-  1. macOS didukung dari **satu repo dan satu `main`**, tanpa branch per platform. Perbedaan OS hanya di lapisan platform
+  dan CI. Pemilik proyek menyetujui rencana [22](22-rencana-macos.md) dan meminta seluruhnya dijalankan (2026-12-03).
+- **Keputusan:**
+  1. **Satu repo dan satu `main`**, tanpa branch per platform. Perbedaan OS hanya ada di lapisan platform
      (`app/src/main/platform.ts`, `orchestrator/sematrix/sysdirs.py`) dan script build (`scripts/mac/`).
-  2. Diputuskan 2026-12-03: target **publik** (MD1, tunduk pada gerbang docs/21, terutama P0 lisensi; sebelum itu `.dmg`
-     hanya untuk tim), **arm64 dan x64** sebagai dua `.dmg` terpisah (MD2), signing **ad-hoc tanpa notarization** (MD3,
-     ditinjau ulang sebelum P5 karena Gatekeeper memblokir app ad-hoc yang diunduh), updater **seperti Windows** lewat
-     `latest.json` per platform (MD5). MD4 dan MD6 menunggu M3.
-  3. R di macOS dibundel portable seperti di Windows (versi R dan paket tetap dikunci). Cadangan bila gagal: MD6.
-  4. ADR-013 berlaku lintas OS dan arsitektur. Toleransi lintas platform ditetapkan eksplisit setelah M2, bukan dilonggarkan per sel.
-  5. ADR-011 menjadi "Superseded sebagian": Windows tetap platform utama dan gate rilis tetap mencakup Windows.
-- **Status:** tetap Proposed sampai pemilik proyek menyetujui ADR ini (M0). Rencana dan fase: [22](22-rencana-macos.md).
+  2. Target **publik** (MD1), tunduk pada gerbang docs/21, terutama P0 lisensi. Sebelum P0 selesai, `.dmg` hanya untuk tim.
+     **arm64 dan x64** sebagai dua `.dmg` (MD2), masing-masing di-build di mesin arsitektur itu. Signing **ad-hoc** (MD3),
+     ditinjau ulang sebelum P5 karena Gatekeeper memblokir app ad-hoc yang diunduh. Updater **seperti Windows** (MD5).
+  3. Folder data macOS: `~/Library/Application Support/SEMatrix` (profil, `work/`), `~/Library/Caches/SEMatrix/tmp`,
+     `~/Library/Logs/SEMatrix`. Folder Windows tidak berubah.
+  4. R di macOS dibundel portable dari pkg CRAN (SHA-256 + tanda tangan Developer ID Installer), dibuat relocatable dengan
+     `@loader_path` (`scripts/mac/relocate_macho.py`), `Rscript` dibungkus wrapper yang menyetel `RHOME`.
+  5. Proses: di POSIX R worker berjalan di process group sendiri (`start_new_session`) dan dihentikan dengan `os.killpg`.
+     Electron menghentikan engine beserta semua turunannya (pohon proses dari `ps`). Windows tetap `taskkill /T`.
+  6. `latest.json` menyebut installer per platform di `files` (`win-x64`, `mac-arm64`, `mac-x64`); `file`/`sha256` di tingkat
+     atas tetap installer Windows untuk 0.2.x (`scripts/write-latest.py`). Rilis tanpa installer platform ini memberi
+     `problem: no_installer_for_platform`.
+  7. App keluar saat jendela terakhir ditutup, juga di macOS: SEMatrix app satu jendela, dan engine dengan R tidak boleh
+     jalan tanpa jendela. Menu aplikasi macOS memuat About dan Quit. Klik ganda Finder lewat event `open-file`.
+  8. ADR-013 berlaku lintas OS dan arsitektur. Toleransi lintas platform ditetapkan eksplisit setelah CI macOS pertama (M2),
+     bukan dilonggarkan per sel.
+  9. ADR-011 **Superseded sebagian**: Windows tetap platform utama, dan gate rilis tetap mencakup Windows. Linux dan Windows
+     ARM64 tetap di luar cakupan.
+- **Belum terbukti** (tidak ada Mac saat implementasi): script `scripts/mac/*`, job CI macOS, dan `.dmg`. Status per fase
+  di docs/22 §2.
+- **Tes:** `orchestrator/tests/test_sysdirs.py` (folder kedua OS, kill tree, `latest.json` per platform, merge),
+  `app/src/main/main.test.ts` (`engineLaunch` macOS, `installedLogDir`, `descendants`).
