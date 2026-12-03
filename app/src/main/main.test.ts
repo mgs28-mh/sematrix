@@ -4,6 +4,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { engineLaunch } from "./engine";
 import { APP_NAME, LEGACY_NAME, isProjectFile, migrateLegacyData } from "./legacyData";
 import { RotatingLog } from "./log";
+import { descendants, installedLogDir } from "./platform";
 import { DEFAULT_BOUNDS, MIN_HEIGHT, MIN_WIDTH, readWindowState, writeWindowState } from "./windowState";
 
 // <repo>\.cache is git-ignored, so a fresh checkout (CI) does not have it yet.
@@ -19,29 +20,61 @@ describe("engineLaunch", () => {
     logDir: "L:\\logs",
   };
 
+  const win = path.win32;
+
   it("runs the venv Python with job files in the repo cache during development", () => {
-    const launch = engineLaunch({ ...base, packaged: false }, {});
-    expect(launch.command).toBe(path.join("D:\\repo", ".venv", "Scripts", "python.exe"));
+    const launch = engineLaunch({ ...base, packaged: false }, {}, "win32");
+    expect(launch.command).toBe(win.join("D:\\repo", ".venv", "Scripts", "python.exe"));
     expect(launch.args).toEqual(["-m", "sematrix"]);
-    expect(launch.env.SEMATRIX_TMP).toBe(path.join("D:\\repo", ".cache", "tmp"));
+    expect(launch.env.SEMATRIX_TMP).toBe(win.join("D:\\repo", ".cache", "tmp"));
     expect(launch.env.SEMATRIX_LOG_DIR).toBe("L:\\logs");
-    expect(launch.env.SEMATRIX_WORK).toBe(path.join("D:\\repo", ".cache", "work"));
-    expect(launch.env.SEMATRIX_CONFIG).toBe(path.join("D:\\repo", ".cache", "config"));
+    expect(launch.env.SEMATRIX_WORK).toBe(win.join("D:\\repo", ".cache", "work"));
+    expect(launch.env.SEMATRIX_CONFIG).toBe(win.join("D:\\repo", ".cache", "config"));
     expect(launch.env.R_LIBS).toBeUndefined();
   });
 
   it("uses the bundled engine, R and library only, when installed", () => {
-    const launch = engineLaunch({ ...base, packaged: true }, {});
+    const launch = engineLaunch({ ...base, packaged: true }, {}, "win32");
     const res = base.resourcesPath;
-    expect(launch.command).toBe(path.join(res, "orchestrator", "sematrix-engine.exe"));
+    expect(launch.command).toBe(win.join(res, "orchestrator", "sematrix-engine.exe"));
     expect(launch.args).toEqual([]);
-    expect(launch.env.SEMATRIX_RSCRIPT).toBe(path.join(res, "r", "bin", "x64", "Rscript.exe"));
-    expect(launch.env.SEMATRIX_RWORKER_DIR).toBe(path.join(res, "rworker"));
+    expect(launch.env.SEMATRIX_RSCRIPT).toBe(win.join(res, "r", "bin", "x64", "Rscript.exe"));
+    expect(launch.env.SEMATRIX_RWORKER_DIR).toBe(win.join(res, "rworker"));
     for (const key of ["R_LIBS", "R_LIBS_USER", "R_LIBS_SITE"]) {
-      expect(launch.env[key]).toBe(path.join(res, "r", "library"));
+      expect(launch.env[key]).toBe(win.join(res, "r", "library"));
     }
     expect(launch.env.SEMATRIX_R_VANILLA).toBe("1");
     expect(launch.env.SEMATRIX_TMP).toBeUndefined(); // the engine defaults to %LOCALAPPDATA%\SEMatrix\tmp
+  });
+
+  it("uses the venv's bin/python and the macOS bundle layout on macOS (ADR-061)", () => {
+    const dev = engineLaunch({ ...base, repoRoot: "/Users/budi/sem", packaged: false }, {}, "darwin");
+    expect(dev.command).toBe("/Users/budi/sem/.venv/bin/python");
+    expect(dev.env.SEMATRIX_TMP).toBe("/Users/budi/sem/.cache/tmp");
+    const res = "/Applications/SEMatrix.app/Contents/Resources";
+    const installed = engineLaunch({ ...base, resourcesPath: res, packaged: true }, {}, "darwin");
+    expect(installed.command).toBe(`${res}/orchestrator/sematrix-engine`);
+    expect(installed.cwd).toBe(`${res}/orchestrator`);
+    expect(installed.env.SEMATRIX_RSCRIPT).toBe(`${res}/r/bin/Rscript`);
+    expect(installed.env.R_LIBS).toBe(`${res}/r/library`);
+    expect(installed.env.SEMATRIX_R_VANILLA).toBe("1");
+  });
+});
+
+describe("platform (ADR-061)", () => {
+  it("keeps logs in %APPDATA% on Windows and in ~/Library/Logs on macOS", () => {
+    expect(installedLogDir("C:\\Users\\B\\AppData\\Roaming", "C:\\Users\\B", "win32")).toBe(
+      "C:\\Users\\B\\AppData\\Roaming\\SEMatrix\\logs",
+    );
+    expect(installedLogDir("/Users/b/Library/Application Support", "/Users/b", "darwin")).toBe(
+      "/Users/b/Library/Logs/SEMatrix",
+    );
+  });
+
+  it("finds every generation below a process in ps output, and nothing else", () => {
+    const ps = ["  1     0", " 10     1", " 20    10", " 21    10", " 30    20", " 99     1", "bad", ""];
+    expect(descendants(ps.join("\n"), 10).sort((a, b) => a - b)).toEqual([20, 21, 30]);
+    expect(descendants(ps.join("\n"), 30)).toEqual([]);
   });
 });
 

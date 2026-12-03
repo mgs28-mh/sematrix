@@ -1006,7 +1006,8 @@
     "later": "Later",
     "not_verifiable": "Its installer cannot be verified. Ask the maintainer to check latest.json.",
     "manifest_missing": "The update folder is unreachable or has no latest.json.",
-    "manifest_unreadable": "latest.json in the update folder cannot be read."
+    "manifest_unreadable": "latest.json in the update folder cannot be read.",
+    "no_installer_for_platform": "Version {{version}} has no installer for this computer yet."
   },
   "glossary": {
     "title": "Glossary",

@@ -8,12 +8,12 @@ import math
 import os
 import queue
 import subprocess
-import sys
 import threading
 from collections.abc import Callable
 from pathlib import Path
 from typing import IO, Any
 
+from sematrix import sysdirs
 from sematrix.errors import RWorkerError
 from sematrix.profile import configured_timeout
 
@@ -72,8 +72,8 @@ class RWorker:
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            # No console window for R when the engine runs without one (installed app).
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            # Windows: no console window. POSIX: own process group, so kill_tree reaches PSOCK.
+            **sysdirs.child_popen_kwargs(),
         )
         assert self._proc.stdout is not None and self._proc.stderr is not None
         threading.Thread(target=self._pump_stdout, args=(self._proc.stdout,), daemon=True).start()
@@ -192,12 +192,7 @@ class RWorker:
 
     @staticmethod
     def _kill_tree(proc: subprocess.Popen[bytes]) -> None:
-        if sys.platform == "win32":
-            subprocess.run(
-                ["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True, check=False
-            )
-        else:
-            proc.kill()
+        sysdirs.kill_tree(proc)
         try:
             proc.wait(timeout=10)
         except subprocess.TimeoutExpired:

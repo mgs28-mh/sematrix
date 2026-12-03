@@ -1,4 +1,14 @@
-"""Offline shared-folder `latest.json` update check (ADR-026)."""
+"""Offline shared-folder `latest.json` update check (ADR-026, ADR-061).
+
+latest.json names one installer per platform under `files` (docs/22 M5):
+
+    {"version": "0.3.0", "notes": "...",
+     "files": {"win-x64": {"file": "SEMatrix-Setup-0.3.0.exe", "sha256": "..."},
+               "mac-arm64": {"file": "SEMatrix-0.3.0-arm64.dmg", "sha256": "..."},
+               "mac-x64": {"file": "SEMatrix-0.3.0-x64.dmg", "sha256": "..."}}}
+
+The older form with `file`/`sha256` at the top (0.2.x) still counts as the Windows installer.
+"""
 
 from __future__ import annotations
 
@@ -12,6 +22,7 @@ from typing import Any
 from sematrix.errors import SematrixError
 from sematrix.paths import tmp_root
 from sematrix.profile import load_team_profile
+from sematrix.sysdirs import installer_extension, update_platform_key
 
 
 def _sha256(path: Path) -> str:
@@ -41,9 +52,30 @@ def manifest_location() -> Path | None:
     return Path(folder) / "latest.json" if folder else None
 
 
-def _installer_file(folder: Path, name: str) -> Path | None:
-    """Only a plain .exe name inside the release folder: the manifest cannot point elsewhere."""
-    if not name.lower().endswith(".exe") or any(sign in name for sign in "/\\:"):
+def _platform_entry(payload: dict[str, Any], key: str | None = None) -> tuple[str, str] | None:
+    """(file name, sha256) of this platform's installer, both "" when the manifest names none.
+
+    None when the release is only for other platforms: `files` without this key, or the older
+    top-level `file`, which is always the Windows installer.
+    """
+    key = key or update_platform_key()
+    files = payload.get("files")
+    if isinstance(files, dict):
+        entry = files.get(key)
+        if not isinstance(entry, dict):
+            return None
+        return str(entry.get("file") or "").strip(), str(entry.get("sha256") or "").strip().lower()
+    name = str(payload.get("file") or payload.get("installer") or "").strip()
+    if name and key != "win-x64":
+        return None
+    return name, str(payload.get("sha256") or "").strip().lower()
+
+
+def _installer_file(folder: Path, name: str, extension: str | None = None) -> Path | None:
+    """Only a plain installer name of this OS (.exe, .dmg) inside the release folder: the manifest
+    cannot point elsewhere."""
+    extension = extension or installer_extension()
+    if not name.lower().endswith(extension) or any(sign in name for sign in "/\\:"):
         return None
     path = folder / name
     return path if path.is_file() else None
@@ -71,9 +103,11 @@ def check_shared_update(
         return {**none, "problem": "manifest_unreadable"}
     if not latest:
         return {**none, "problem": "manifest_unreadable"}
+    entry = _platform_entry(payload)
+    if entry is None:
+        return {**none, "latest_version": latest, "problem": "no_installer_for_platform"}
+    installer, expected_sha = entry
     available = _parse_semver(latest) > _parse_semver(current_version)
-    installer = str(payload.get("file") or payload.get("installer") or "").strip()
-    expected_sha = str(payload.get("sha256") or "").strip().lower()
     installer_file = _installer_file(raw_path.parent, installer)
     sha256_ok: bool | None = None
     if available and expected_sha and installer_file:
@@ -105,10 +139,8 @@ def prepare_update(current_version: str) -> dict[str, str]:
             raise ValueError("no update folder")
         payload = json.loads(manifest.read_text(encoding="utf-8-sig"))
         newer = _parse_semver(str(payload["version"])) > _parse_semver(current_version)
-        expected = str(payload.get("sha256") or "").strip().lower()
-        source = _installer_file(
-            manifest.parent, str(payload.get("file") or payload.get("installer") or "").strip()
-        )
+        name, expected = _platform_entry(payload) or ("", "")
+        source = _installer_file(manifest.parent, name)
         if not newer or not expected or source is None:
             raise ValueError("not a newer, verifiable installer")
         target = tmp_root() / "update" / source.name

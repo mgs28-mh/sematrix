@@ -36,6 +36,11 @@ def _isolated(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.delenv("SEMATRIX_UPDATE_JSON", raising=False)
 
 
+@pytest.fixture(autouse=True)
+def _windows_build(update_platform: object) -> None:
+    """These manifests describe the Windows installer; the macOS cases are in test_sysdirs.py."""
+
+
 def _result() -> dict[str, Any]:
     loadings = {
         "kind": "list",

@@ -55,10 +55,8 @@ if ($LASTEXITCODE -ne 0) { throw "packaged check failed" }
 
 $setup = Get-ChildItem (Join-Path $repo "build\installer") -Filter "SEMatrix-Setup-*.exe" | Sort-Object LastWriteTime | Select-Object -Last 1
 $hash = (Get-FileHash $setup.FullName -Algorithm SHA256).Hash.ToLower()
-$version = (Get-Content (Join-Path $repo "app\package.json") -Raw | ConvertFrom-Json).version
-# latest.json for the team share (ADR-026): the app compares versions (SHA-256 is recorded for manual verification).
-$latest = [ordered]@{ version = $version; file = $setup.Name; sha256 = $hash; notes = "" }
-# Without a BOM (Set-Content -Encoding utf8 adds one): installed 0.1.0 apps cannot read it otherwise.
-$json = ($latest | ConvertTo-Json) + "`n"
-[System.IO.File]::WriteAllText((Join-Path $setup.DirectoryName "latest.json"), $json, (New-Object System.Text.UTF8Encoding($false)))
+# latest.json for the update folder (ADR-026, ADR-061): merged with the macOS builds of the same
+# version, and the Windows installer also at the top level for 0.2.x.
+& (Join-Path $repo ".venv\Scripts\python.exe") (Join-Path $PSScriptRoot "write-latest.py") $setup.FullName "win-x64"
+if ($LASTEXITCODE -ne 0) { throw "write-latest.py failed" }
 Write-Host ("`ninstaller: {0} ({1:N0} MB)`nsha256:    {2}" -f $setup.FullName, ($setup.Length / 1MB), $hash) -ForegroundColor Green

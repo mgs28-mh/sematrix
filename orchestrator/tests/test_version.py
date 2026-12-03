@@ -5,8 +5,15 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from sematrix import __version__
 from sematrix.update_check import check_shared_update
+
+
+@pytest.fixture(autouse=True)
+def _windows_build(update_platform: object) -> None:
+    """These manifests describe the Windows installer; the macOS cases are in test_sysdirs.py."""
 
 
 def test_version_matches_package_json() -> None:

@@ -381,7 +381,7 @@ export interface UpdateInfo {
   installer?: string;
   installer_path?: string;
   sha256_ok?: boolean | null;
-  problem?: "manifest_missing" | "manifest_unreadable";
+  problem?: "manifest_missing" | "manifest_unreadable" | "no_installer_for_platform";
 }
 
 export interface JobParams {

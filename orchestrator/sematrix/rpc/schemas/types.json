@@ -1499,7 +1499,8 @@
         "problem": {
           "enum": [
             "manifest_missing",
-            "manifest_unreadable"
+            "manifest_unreadable",
+            "no_installer_for_platform"
           ]
         }
       },

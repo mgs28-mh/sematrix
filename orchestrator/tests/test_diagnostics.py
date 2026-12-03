@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from sematrix import diagnostics
+from sematrix import diagnostics, sysdirs
 from sematrix.data.importers import import_data
 from sematrix.diagnostics import RECENT, export_diagnostics, log_dir, setup_logging
 
@@ -22,8 +22,12 @@ def test_log_dir_only_on_request_or_when_installed(monkeypatch: pytest.MonkeyPat
     assert log_dir() is None  # dev and tests: stderr only, nothing on drive C
 
     monkeypatch.setattr(sys, "frozen", True, raising=False)
+    # The OS folder itself (APPDATA, ~/Library/Logs) is tested in test_sysdirs.py.
     monkeypatch.setenv("APPDATA", r"X:\Users\Budi Santoso\AppData\Roaming")
-    assert log_dir() == Path(r"X:\Users\Budi Santoso\AppData\Roaming") / "SEMatrix" / "logs"
+    monkeypatch.setenv("HOME", "/Users/Budi Santoso")
+    assert log_dir() == Path(sysdirs.log_dir())
+    if sys.platform == "win32":
+        assert log_dir() == Path(r"X:\Users\Budi Santoso\AppData\Roaming") / "SEMatrix" / "logs"
 
     monkeypatch.setenv("SEMATRIX_LOG_DIR", r"Y:\logs")
     assert log_dir() == Path(r"Y:\logs")

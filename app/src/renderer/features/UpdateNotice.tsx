@@ -13,7 +13,9 @@ export function UpdateNotice({ inDialog = false }: { inDialog?: boolean }) {
 
   if (!info) return null;
   if (info.problem) {
-    return inDialog ? <p className="problem">{t(`update.${info.problem}`)}</p> : null;
+    return inDialog ? (
+      <p className="problem">{t(`update.${info.problem}`, { version: info.latest_version ?? "" })}</p>
+    ) : null;
   }
   if (info.sha256_ok === false) {
     return inDialog ? <p className="problem">{t("errors.UPDATE_SHA_MISMATCH")}</p> : null;

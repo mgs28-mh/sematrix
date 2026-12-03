@@ -1006,7 +1006,8 @@
     "later": "Nanti",
     "not_verifiable": "Installer-nya tidak bisa diverifikasi. Minta pengelola memeriksa latest.json.",
     "manifest_missing": "Folder pembaruan tidak terjangkau atau belum berisi latest.json.",
-    "manifest_unreadable": "latest.json di folder pembaruan tidak bisa dibaca."
+    "manifest_unreadable": "latest.json di folder pembaruan tidak bisa dibaca.",
+    "no_installer_for_platform": "Versi {{version}} belum punya installer untuk komputer ini."
   },
   "glossary": {
     "title": "Glosarium",
