@@ -1,2 +1,7 @@
 7eddfbab527aa3dc784ef165d9393ea85d3b93810e37fcf24b9c20087e2bbd29  R-4.4.3-win.exe
 # md5 9d4c2e6905ce781e0510e1840342ba95 matches CRAN md5sum.R-4.4.3.txt (checked 2026-11-15)
+f768eb245c06b17740c6b6f1e0129b437584e73ce5f15a25d818698ebdc678f0  R-4.4.3-arm64.pkg
+d941c8f05f9c7a3de0add1724e9de8ed1638f9d344d7e94e8cfb7fbb3d31c088  R-4.4.3-x86_64.pkg
+# macOS pkgs: downloaded from cran.r-project.org/bin/macosx/big-sur-{arm64,x86_64}/base on 2026-12-03.
+# CRAN publishes no checksum for old macOS releases; scripts/mac/build-r-portable.sh also requires
+# the pkg's Developer ID Installer signature (pkgutil --check-signature) on the build Mac.

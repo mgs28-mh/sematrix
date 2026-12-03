@@ -1,9 +1,12 @@
 """End-to-end check of the packaged engine: frozen Python + portable R, started like the app.
 
-Usage (from the repo root, after scripts/build-installer.ps1 or the two build-*.ps1 scripts):
-    .venv\\Scripts\\python scripts\\check-packaged.py [resources_dir]
+Usage (from the repo root, after scripts/build-installer.ps1, scripts/mac/build-app.sh, or the
+build-* scripts of one platform):
+    .venv\\Scripts\\python scripts\\check-packaged.py [resources_dir]      (Windows)
+    .venv/bin/python scripts/check-packaged.py [resources_dir]           (macOS)
 
-resources_dir defaults to build\\installer\\win-unpacked\\resources, else build\\. The environment
+resources_dir defaults to the unpacked app (build/installer/win-unpacked/resources, or
+build/installer/mac*/SEMatrix.app/Contents/Resources), else build/. The environment
 mirrors app/src/main/engine.ts (packaged branch). The data file is copied to a folder whose name has
 a space and non-ASCII letters, and the PLS result is compared with SmartPLS 4 (Hair et al., 2022).
 Standard library only.
@@ -25,11 +28,34 @@ REPO = Path(__file__).resolve().parents[1]
 CACHE = REPO / ".cache"
 
 
+WINDOWS = sys.platform == "win32"
+
+
 def resources_dir() -> Path:
     if len(sys.argv) > 1:
         return Path(sys.argv[1]).resolve()
-    unpacked = REPO / "build" / "installer" / "win-unpacked" / "resources"
+    installer = REPO / "build" / "installer"
+    if WINDOWS:
+        unpacked = installer / "win-unpacked" / "resources"
+    else:
+        import platform
+
+        # electron-builder: mac-arm64/ for arm64, mac/ for x64.
+        arm = platform.machine().lower() in ("arm64", "aarch64")
+        app = installer / ("mac-arm64" if arm else "mac") / "SEMatrix.app"
+        unpacked = app / "Contents" / "Resources"
     return unpacked if unpacked.is_dir() else REPO / "build"
+
+
+def rscript(res: Path) -> Path:
+    """Same layout as bundledRscript in app/src/main/platform.ts."""
+    if WINDOWS:
+        return res / "r" / "bin" / "x64" / "Rscript.exe"
+    return res / "r" / "bin" / "Rscript"
+
+
+def engine_exe(res: Path) -> Path:
+    return res / "orchestrator" / ("sematrix-engine.exe" if WINDOWS else "sematrix-engine")
 
 
 def engine_env(res: Path) -> dict[str, str]:
@@ -37,13 +63,13 @@ def engine_env(res: Path) -> dict[str, str]:
     env = {k: v for k, v in os.environ.items() if not k.startswith(("R_", "SEMATRIX_", "RENV_"))}
     env.update(
         {
-            "SEMATRIX_RSCRIPT": str(res / "r" / "bin" / "x64" / "Rscript.exe"),
+            "SEMATRIX_RSCRIPT": str(rscript(res)),
             "SEMATRIX_RWORKER_DIR": str(res / "rworker"),
             "R_LIBS": lib,
             "R_LIBS_USER": lib,
             "R_LIBS_SITE": lib,
             "SEMATRIX_R_VANILLA": "1",
-            # Keep this check off drive C (the installed app uses %APPDATA% / %LOCALAPPDATA%).
+            # Keep this check inside the repo, off drive C (the installed app uses the OS folders).
             "SEMATRIX_LOG_DIR": str(CACHE / "logs-packaged"),
             "SEMATRIX_TMP": str(CACHE / "tmp"),
             "SEMATRIX_WORK": str(CACHE / "work"),
@@ -54,7 +80,7 @@ def engine_env(res: Path) -> dict[str, str]:
 
 class Engine:
     def __init__(self, res: Path) -> None:
-        exe = res / "orchestrator" / "sematrix-engine.exe"
+        exe = engine_exe(res)
         if not exe.is_file():
             raise SystemExit(f"engine not found: {exe}")
         self.proc = subprocess.Popen(

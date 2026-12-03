@@ -9,6 +9,8 @@
 
 *.png binary
 *.ico binary
+*.icns binary
+*.dmg binary
 *.xlsx binary
 *.sav binary
 *.parquet binary

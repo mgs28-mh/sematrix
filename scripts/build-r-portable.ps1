@@ -58,7 +58,10 @@ if ($Source -eq "Local") {
   $installer = Join-Path $cache "downloads\R-$RVersion-win.exe"
   $hashFile = Join-Path $PSScriptRoot "r-installer.sha256"
   if (-not (Test-Path $hashFile)) { throw "missing $hashFile (expected SHA-256 of R-$RVersion-win.exe)" }
-  $expected = ((Get-Content $hashFile -Raw).Trim() -split "\s+")[0].ToLower()
+  # One "<sha256>  <file>" line per installer (Windows and macOS share the file, ADR-061).
+  $line = Get-Content $hashFile | Where-Object { $_ -match "^\s*([0-9a-fA-F]{64})\s+\*?R-$RVersion-win\.exe\s*$" } | Select-Object -First 1
+  if (-not $line) { throw "no SHA-256 for R-$RVersion-win.exe in $hashFile" }
+  $expected = ($line.Trim() -split "\s+")[0].ToLower()
   if (-not (Test-Path $installer)) {
     New-Item -ItemType Directory -Force (Split-Path $installer) | Out-Null
     $url = "https://cran.r-project.org/bin/windows/base/old/$RVersion/R-$RVersion-win.exe"

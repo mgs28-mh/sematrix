@@ -1,11 +1,12 @@
-"""Draw the SEMatrix app icon (no dependencies): app/build-resources/icon.ico + icon.png.
+"""Draw the SEMatrix app icon (no dependencies): app/build-resources/icon.ico, icon.icns, icon.png.
 
 The mark is the isometric S from the brand sheet (ADR-060, site/assets/logo.svg): an upper arm
 and a lower arm drawn right to left, one thick diagonal between them, and a node on every joint.
 It sits in blue on a white rounded square with a faint edge, so it reads on light and dark
 taskbars. Each size is rasterised separately with 4x4 supersampling; at 32 px and below the arms
 get thicker so they do not vanish. electron-builder picks up build-resources/icon.ico for the exe,
-the installer, the shortcuts and the file associations.
+the installer, the shortcuts and the file associations, and icon.icns for the macOS app and its
+documents (ADR-061).
 
     .venv\\Scripts\\python scripts\\make-icon.py
 """
@@ -19,6 +20,15 @@ from pathlib import Path
 
 OUT = Path(__file__).resolve().parents[1] / "app" / "build-resources"
 SIZES = (16, 24, 32, 48, 64, 128, 256)
+# icns entry types holding PNG data, by pixel size; @2x types reuse the larger image (Apple TN2166).
+ICNS_TYPES = {
+    16: [b"icp4"],
+    32: [b"icp5", b"ic11"],
+    64: [b"icp6", b"ic12"],
+    128: [b"ic07"],
+    256: [b"ic08", b"ic13"],
+    512: [b"ic09", b"ic14"],
+}
 
 # Brand colors (site/styles.css): arms and small nodes, the diagonal's gradient, the joint nodes.
 WHITE = (255, 255, 255)
@@ -147,12 +157,25 @@ def ico(images: list[tuple[int, bytes]]) -> bytes:
     return head + entries + blobs
 
 
+def icns(images: dict[int, bytes]) -> bytes:
+    """Apple icon file: a header, then one (type, length, PNG) entry per type."""
+    body = b"".join(
+        kind + struct.pack(">I", 8 + len(images[size])) + images[size]
+        for size, kinds in ICNS_TYPES.items()
+        for kind in kinds
+    )
+    return b"icns" + struct.pack(">I", 8 + len(body)) + body
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     pngs = [(s, png(s, render(s))) for s in SIZES]
     (OUT / "icon.ico").write_bytes(ico(pngs))
     (OUT / "icon.png").write_bytes(pngs[-1][1])
-    print(f"wrote {OUT / 'icon.ico'} ({len(SIZES)} sizes) and icon.png (256 px)")
+    mac = {s: data for s, data in pngs if s in ICNS_TYPES}
+    mac[512] = png(512, render(512))
+    (OUT / "icon.icns").write_bytes(icns(mac))
+    print(f"wrote {OUT / 'icon.ico'} ({len(SIZES)} sizes), icon.icns and icon.png (256 px)")
 
 
 if __name__ == "__main__":
