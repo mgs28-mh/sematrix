@@ -61,3 +61,27 @@ def test_files_inside_dsym_folders_are_skipped(relocate: ModuleType, tmp_path: P
     (dwarf / "libR.dylib").write_bytes(thin(0x6))
     (tmp_path / "lib" / "libR.dylib").write_bytes(thin(0x6))
     assert relocate.macho_files(tmp_path) == [tmp_path / "lib" / "libR.dylib"]
+
+
+def test_dependencies_of_universal_file_skip_arch_headers(
+    relocate: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # CI arm64: "lib/libomp.dylib (architecture arm64):" was read as a dependency.
+    lib = "/r/lib/libomp.dylib"
+    outputs = {
+        "-L": (
+            f"{lib} (architecture x86_64):\n"
+            "\t/opt/R/x86_64/lib/libomp.dylib (compatibility version 5.0.0)\n"
+            "\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n"
+            f"{lib} (architecture arm64):\n"
+            "\t/opt/R/arm64/lib/libomp.dylib (compatibility version 5.0.0)\n"
+            "\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n"
+        ),
+        "-D": f"{lib} (architecture x86_64):\n/opt/R/x86_64/lib/libomp.dylib\n",
+    }
+    monkeypatch.setattr(relocate, "run", lambda *args: outputs[args[1]])
+    assert relocate.dependencies(Path(lib)) == [
+        "/usr/lib/libSystem.B.dylib",
+        "/opt/R/arm64/lib/libomp.dylib",
+        "/usr/lib/libSystem.B.dylib",
+    ]

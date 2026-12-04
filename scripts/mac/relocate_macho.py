@@ -71,9 +71,17 @@ def run(*args: str) -> str:
 
 
 def dependencies(path: Path) -> list[str]:
-    """Load commands of `path` (otool -L), without its own install name."""
-    lines = run("otool", "-L", str(path)).splitlines()[1:]
-    deps = [line.strip().split(" (compatibility")[0] for line in lines if line.strip()]
+    """Load commands of `path` (otool -L), without its own install name.
+
+    Dependency lines are indented; the unindented lines are file headers, one per architecture
+    for a universal file (`<path> (architecture arm64):`).
+    """
+    lines = run("otool", "-L", str(path)).splitlines()
+    deps = [
+        line.strip().split(" (compatibility")[0]
+        for line in lines
+        if line[:1].isspace() and line.strip()
+    ]
     own = own_id(path)
     return [d for d in deps if d != own]
 

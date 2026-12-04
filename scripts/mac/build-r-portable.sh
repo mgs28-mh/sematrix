@@ -90,6 +90,10 @@ mkdir -p "$OUT"
 ditto "$RES" "$R_OUT"
 # Debug symbols: not needed, and install_name_tool/codesign cannot rewrite their Mach-O files.
 find "$R_OUT" -type d -name '*.dSYM' -prune -exec rm -rf {} +
+# X11 and Tcl/Tk parts link to XQuartz (/opt/X11) and /opt/R/<arch>/lib, which are not bundled;
+# the headless worker uses no graphics device, data editor or tcltk.
+rm -rf "$R_OUT/library/tcltk"
+rm -f "$R_OUT/modules/R_X11.so" "$R_OUT/modules/R_de.so" "$R_OUT/library/grDevices/libs/cairo.so"
 
 step "make R relocatable"
 # bin/R and etc/* name the framework path; make them relative to the script's own folder.
