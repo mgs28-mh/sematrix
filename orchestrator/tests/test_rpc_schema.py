@@ -146,3 +146,45 @@ def test_model_validate_reports_cb_rules_apart(server: tuple[Server, list[dict[s
     report = _call(server, "model.validate", {"model": cfa})
     assert report["valid"] is False and report["errors"]
     assert report["cb_valid"] is True and report["cb_errors"] == []
+
+
+def test_case_filter_through_rpc_and_project(
+    server: tuple[Server, list[dict[str, Any]]], tmp_path: Path
+) -> None:
+    """ADR-062: a filter is a transform step, so the data set id, preview and project follow it."""
+    csv = tmp_path / "survei.csv"
+    csv.write_text("gender,x1,x2\nL,1,2\nP,2,3\nP,4,\n", encoding="utf-8")
+    ds = _call(server, "data.import", {"path": str(csv)})
+    ops = [
+        {
+            "op": "filter",
+            "combine": "all",
+            "conditions": [
+                {"column": "gender", "operator": "eq", "value": "P"},
+                {"column": "x2", "operator": "present"},
+            ],
+        }
+    ]
+    out = _call(
+        server, "data.transform", {"source_dataset_id": ds["dataset_id"], "operations": ops}
+    )
+    assert (out["rows"], out["source_rows"]) == (1, 3)
+    preview = _call(server, "data.preview", {"dataset_id": out["dataset_id"], "limit": 10})
+    assert preview["total_rows"] == 1
+    saved = _call(
+        server,
+        "project.save",
+        {
+            "path": str(tmp_path / "filter.smtr"),
+            "dataset_id": out["dataset_id"],
+            "source_dataset_id": ds["dataset_id"],
+            "transforms": ops,
+            "model": {"constructs": [], "paths": [], "layout": {}},
+            "result_ids": [],
+        },
+    )
+    opened = _call(server, "project.open", {"path": saved["path"]})
+    assert opened["dataset"]["dataset_id"] == out["dataset_id"]
+    assert opened["dataset"]["rows"] == 1
+    assert opened["source_dataset"]["rows"] == 3
+    assert opened["transforms"] == ops

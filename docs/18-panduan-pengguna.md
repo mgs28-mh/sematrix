@@ -40,6 +40,11 @@ dari awal dengan `validation/datasets/corp_rep.csv`.
    - **Kolom demografi (gambaran responden)**: tabel frekuensi untuk Bab IV.
    - **Transformasi data**: *Reverse code* untuk item negatif dan *Skor gabungan* (rata-rata/jumlah). Setiap langkah bisa
      dibatalkan, juga setelah proyek dibuka ulang.
+   - **Pilih kasus (filter)**: pakai hanya responden yang memenuhi syarat, misalnya `gender = P` atau `usia ≥ 20`.
+     Beberapa syarat bisa digabung dengan DAN atau ATAU. Sel kosong tidak memenuhi perbandingan apa pun (juga `≠`); pakai
+     syarat *kosong* atau *terisi* untuk memilihnya. Jumlah responden di atas tabel menjadi "N dari M responden
+     (difilter)". Hasil analisis sebelumnya menjadi usang dan perlu dijalankan ulang. Untuk membandingkan grup dalam satu
+     analisis, pakai MGA, bukan filter.
 4. Missing value pada PLS ditangani dengan *mean replacement*, sama dengan default SmartPLS. Banyaknya sel yang diganti
    tercatat di panel **Perhitungan ini**.
 

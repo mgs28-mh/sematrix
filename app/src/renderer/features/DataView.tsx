@@ -211,7 +211,13 @@ function DataGrid({ dataset }: { dataset: DatasetInfo }) {
         <div className="data-meta">
           <strong>{dataset.file}</strong>
           <span className="quiet">
-            {t("data.summary", { rows: dataset.rows, cols: dataset.columns.length })}
+            {dataset.source_rows !== undefined && dataset.source_rows !== dataset.rows
+              ? t("data.summary_filtered", {
+                  rows: dataset.rows,
+                  total: dataset.source_rows,
+                  cols: dataset.columns.length,
+                })
+              : t("data.summary", { rows: dataset.rows, cols: dataset.columns.length })}
           </span>
           {sheets.length > 0 && dataPath && (
             <label className="quiet">

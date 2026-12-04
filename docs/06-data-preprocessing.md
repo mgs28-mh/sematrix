@@ -48,11 +48,13 @@ Korelasi: Pearson, Spearman, dan polikorik (untuk data ordinal).
 - Deteksi outlier univariat (|z| > 3) dan multivariat.
 - Reverse coding item negatif.
 - Membuat skor rata-rata atau jumlah sebagai variabel baru.
+- **Pilih kasus (filter)** [v1, ADR-062]: hanya baris yang memenuhi syarat dipakai untuk analisis, setara Select Cases
+  SPSS, `SC` PRELIS, dan group value AMOS.
 
 Semua operasi cleaning dicatat dalam **log transformasi** di proyek (reproducible, bisa di-undo).
 
 ## Pembagian kerja Python vs R
-- **Python:** import file, preview, tipe & peran kolom, cache Parquet, transformasi (reverse code, compute), log transformasi,
+- **Python:** import file, preview, tipe & peran kolom, cache Parquet, transformasi (reverse code, compute, filter), log transformasi,
   pemetaan nama kolom ke id aman (ADR-016).
 - **R:** frekuensi kolom demografi (tabel "Gambaran responden") dihitung di `data_describe.R`.
 - **R:** statistik deskriptif & normalitas (`MVN` untuk Mardia/Henze-Zirkler; `psych::describe`), korelasi polikorik

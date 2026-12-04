@@ -102,6 +102,8 @@ export interface DatasetInfo {
   dataset_id: string;
   file: string;
   rows: number;
+  /** Set on a transformed data set: rows of the imported data set before any filter. */
+  source_rows?: number;
   columns: DatasetColumn[];
   options: DatasetOptions;
   /** Set on a transformed data set: the imported data set it was built from. */
@@ -302,14 +304,23 @@ export interface HypothesisSpec {
   direction?: "positive" | "negative" | "none";
 }
 
-/** Data transformation (docs/06): reverse = (min + max) - x on columns; compute = mean/sum of columns into a new column name. */
+/** Data transformation (docs/06): reverse = (min + max) - x on columns; compute = mean/sum of columns into a new column name; filter = keep the rows that meet all/any conditions (ADR-062). */
 export interface TransformOperation {
-  op: "reverse" | "compute";
+  op: "reverse" | "compute" | "filter";
   columns?: string[];
   min?: number;
   max?: number;
   name?: string;
   fn?: "mean" | "sum";
+  conditions?: FilterCondition[];
+  combine?: "all" | "any";
+}
+
+/** One case-filter condition. A numeric column compares numbers, a text column only eq/ne; a missing cell meets only 'missing'. */
+export interface FilterCondition {
+  column: string;
+  operator: "eq" | "ne" | "lt" | "le" | "gt" | "ge" | "missing" | "present";
+  value?: string;
 }
 
 /** A named alternative model kept in the same project (e.g. with and without a path). The top-level model fields always hold the active variant. */

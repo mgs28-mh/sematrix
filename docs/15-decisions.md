@@ -823,3 +823,29 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
   di docs/22 §2.
 - **Tes:** `orchestrator/tests/test_sysdirs.py` (folder kedua OS, kill tree, `latest.json` per platform, merge),
   `app/src/main/main.test.ts` (`engineLaunch` macOS, `installedLogDir`, `descendants`).
+
+## ADR-062: Pilih kasus (filter) sebagai langkah transformasi (Accepted, 2026-12-04)
+- **Konteks:** pengguna perlu menganalisis sebagian responden saja (mis. satu jenis kelamin, satu wilayah, atau tanpa
+  responden yang tidak lolos screening). SPSS punya Select Cases, PRELIS punya perintah `SC`, AMOS memilih kasus lewat
+  grouping variable + group value, dan SmartPLS 4 memakai data group. SEMatrix hanya punya variabel grup MGA (ADR-036),
+  yang membagi data, bukan memilih subset.
+- **Keputusan:**
+  1. Filter adalah operasi ketiga di pipeline transformasi (`op: "filter"`, docs/06), di samping `reverse` dan `compute`.
+     Dataset hasil filter mendapat id baru dari hash daftar operasi, jadi aturan hasil usang (`inputs.dataset_id`),
+     undo, simpan/buka proyek, provenance (`inputs.transforms`), dan ekspor kode R mengikuti tanpa jalur khusus.
+     Penyaringan terjadi di Python sebelum `write_job_data`, sehingga R tetap menerima satu matriks data (ADR-015) dan
+     hanya id aman (ADR-016).
+  2. Bentuk terstruktur, bukan ekspresi bebas: `conditions: [{column, operator, value}]` dengan operator `eq`, `ne`,
+     `lt`, `le`, `gt`, `ge`, `missing`, `present`, digabung `combine: "all" | "any"`. Tidak ada parser ekspresi.
+  3. Kolom angka dibandingkan sebagai angka (koma desimal diterima); kolom teks dibandingkan sebagai teks kategori, hanya
+     `eq`/`ne`. Nilai 1.0 pada kolom angka yang berisi sel kosong cocok dengan "1".
+  4. **Sel kosong tidak memenuhi perbandingan apa pun, termasuk `ne`** (seperti SPSS: syarat bernilai missing berarti
+     kasus tidak dipilih). Untuk memilih atau membuang sel kosong dipakai `missing`/`present`.
+  5. Filter yang tidak menyisakan baris ditolak (`DATA_FILTER_EMPTY`). Baris dinomori ulang. `DatasetInfo.source_rows`
+     menyimpan jumlah baris sebelum transformasi; layar Data menampilkan "N dari M responden (difilter)".
+  6. Ekspor kode R mengulang filter lewat helper `meets()` dengan aturan yang sama.
+- **Belum dikerjakan:** narasi Bab IV belum menyebut syarat filter; n di narasi sudah n setelah filter karena dihitung dari
+  data job.
+- **Tes:** `orchestrator/tests/test_transform.py` (operator, DAN/ATAU, sel kosong, kategori angka, filter kosong, filter
+  setelah compute), `orchestrator/tests/test_rpc_schema.py::test_case_filter_through_rpc_and_project`,
+  `validation/test_r_code.py::test_filtered_data_gives_the_same_paths` (skrip R memberi path yang sama dengan engine).

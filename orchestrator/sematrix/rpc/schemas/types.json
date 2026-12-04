@@ -446,6 +446,10 @@
         "rows": {
           "type": "integer"
         },
+        "source_rows": {
+          "type": "integer",
+          "description": "Set on a transformed data set: rows of the imported data set before any filter."
+        },
         "columns": {
           "type": "array",
           "items": {
@@ -1188,7 +1192,7 @@
     },
     "TransformOperation": {
       "type": "object",
-      "description": "Data transformation (docs/06): reverse = (min + max) - x on columns; compute = mean/sum of columns into a new column name.",
+      "description": "Data transformation (docs/06): reverse = (min + max) - x on columns; compute = mean/sum of columns into a new column name; filter = keep the rows that meet all/any conditions (ADR-062).",
       "required": [
         "op"
       ],
@@ -1196,7 +1200,8 @@
         "op": {
           "enum": [
             "reverse",
-            "compute"
+            "compute",
+            "filter"
           ]
         },
         "columns": {
@@ -1219,6 +1224,46 @@
             "mean",
             "sum"
           ]
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FilterCondition"
+          }
+        },
+        "combine": {
+          "enum": [
+            "all",
+            "any"
+          ]
+        }
+      }
+    },
+    "FilterCondition": {
+      "type": "object",
+      "description": "One case-filter condition. A numeric column compares numbers, a text column only eq/ne; a missing cell meets only 'missing'.",
+      "required": [
+        "column",
+        "operator"
+      ],
+      "properties": {
+        "column": {
+          "type": "string"
+        },
+        "operator": {
+          "enum": [
+            "eq",
+            "ne",
+            "lt",
+            "le",
+            "gt",
+            "ge",
+            "missing",
+            "present"
+          ]
+        },
+        "value": {
+          "type": "string"
         }
       }
     },

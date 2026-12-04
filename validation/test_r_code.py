@@ -12,6 +12,7 @@ import pytest
 
 from sematrix import analysis
 from sematrix.data.importers import import_data
+from sematrix.data.transform import transform_dataset
 from sematrix.export.r_code import r_script
 from sematrix.jobs.rworker_client import RWorker
 from sematrix.model.spec import ModelSpec
@@ -154,3 +155,31 @@ def test_bootstrap_script_gives_the_same_stdev(worker: RWorker, tmp_path: Path) 
     ids = {c.id: f"c{n:03d}" for n, c in enumerate(spec.constructs, 1)}
     for row in result["tables"]["boot_path_coefficients"]["data"]:
         assert got[("sd", ids[row[0]], ids[row[1]])] == pytest.approx(row[4], abs=1e-6)
+
+
+def test_filtered_data_gives_the_same_paths(worker: RWorker, tmp_path: Path) -> None:
+    """ADR-062: the script repeats the case filter before the model (decimal comma, OR)."""
+    model = MODELS["reflective"]
+    spec = ModelSpec.from_dict(model)
+    source = import_data(DATA, ["-99"])
+    ops = [
+        {
+            "op": "filter",
+            "combine": "any",
+            "conditions": [
+                {"column": "servicetype", "operator": "eq", "value": "1"},
+                {"column": "cusa", "operator": "ge", "value": "6,5"},
+            ],
+        }
+    ]
+    filtered = transform_dataset(source, ops)
+    assert 0 < len(filtered.frame) < len(source.frame)
+    result = analysis.run_pls(worker, filtered.frame, spec, PlsSettings())
+    result = _with_inputs(result, model)
+    result["inputs"]["transforms"] = ops
+    script = r_script(result)
+    assert 'meets(raw[["cusa"]], ">=", "6,5")' in script
+    got = _execute(script, tmp_path)
+    ids = {c.id: f"c{n:03d}" for n, c in enumerate(spec.constructs, 1)}
+    for source_id, target, value in result["tables"]["path_coefficients"]["data"]:
+        assert got[("path", ids[source_id], ids[target])] == pytest.approx(value, abs=1e-6)
