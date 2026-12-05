@@ -86,14 +86,20 @@ def _mark_color(x: float, y: float, small: bool) -> tuple[float, float, float] |
     return None
 
 
-def render(size: int) -> bytes:
-    """RGBA pixels, row by row."""
+def render(size: int, inset_ratio: float = 0.0) -> bytes:
+    """RGBA pixels, row by row.
+
+    macOS Dock icons use ~824/1024 of the canvas (inset_ratio = 100 / 1024) so they match
+    Apple's squircle grid instead of looking oversized next to system icons.
+    """
     small = size <= 32
-    radius = size * 0.22
-    edge = max(0.75, size * 0.012)
+    inset = size * inset_ratio
+    inner = size - 2 * inset
+    radius = inner * 0.22
+    edge = max(0.75, inner * 0.012)
     mark_w = MARK_BOX[2] - MARK_BOX[0]
     mark_h = MARK_BOX[3] - MARK_BOX[1]
-    scale = size * (0.80 if small else 0.70) / max(mark_w, mark_h)
+    scale = inner * (0.80 if small else 0.70) / max(mark_w, mark_h)
     off_x = (size - mark_w * scale) / 2 - MARK_BOX[0] * scale
     off_y = (size - mark_h * scale) / 2 - MARK_BOX[1] * scale
     n = 4
@@ -106,11 +112,11 @@ def render(size: int) -> bytes:
                 for sx in range(n):
                     x = px + (sx + 0.5) / n
                     y = py + (sy + 0.5) / n
-                    if not _in_round_rect(x, y, 0, size, radius):
+                    if not _in_round_rect(x, y, inset, size - inset, radius):
                         continue
                     covered += 1
                     color: tuple[float, float, float] | tuple[int, int, int]
-                    if not _in_round_rect(x, y, edge, size - edge, radius - edge):
+                    if not _in_round_rect(x, y, inset + edge, size - inset - edge, radius - edge):
                         color = EDGE
                     else:
                         mx, my = (x - off_x) / scale, (y - off_y) / scale
@@ -167,13 +173,15 @@ def icns(images: dict[int, bytes]) -> bytes:
     return b"icns" + struct.pack(">I", 8 + len(body)) + body
 
 
+MAC_INSET = 100 / 1024  # Apple HIG macOS icon grid: 824x824 art in 1024x1024 canvas
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     pngs = [(s, png(s, render(s))) for s in SIZES]
     (OUT / "icon.ico").write_bytes(ico(pngs))
     (OUT / "icon.png").write_bytes(pngs[-1][1])
-    mac = {s: data for s, data in pngs if s in ICNS_TYPES}
-    mac[512] = png(512, render(512))
+    mac = {s: png(s, render(s, MAC_INSET)) for s in ICNS_TYPES}
     (OUT / "icon.icns").write_bytes(icns(mac))
     print(f"wrote {OUT / 'icon.ico'} ({len(SIZES)} sizes), icon.icns and icon.png (256 px)")
 
