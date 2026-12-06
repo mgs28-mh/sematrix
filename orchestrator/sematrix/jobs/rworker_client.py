@@ -72,6 +72,8 @@ class RWorker:
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
+            # POSIX: UTF-8 LC_CTYPE even when the app was started from Finder (C locale).
+            env=sysdirs.child_env(),
             # Windows: no console window. POSIX: own process group, so kill_tree reaches PSOCK.
             **sysdirs.child_popen_kwargs(),
         )

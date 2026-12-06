@@ -201,5 +201,8 @@ Gate Windows 2026-12-03: ruff, mypy, `pytest orchestrator` 260 lulus, `npm run c
 - **Perbaikan di repo:**
   1. `rworker/worker.R`: menambahkan `invisible(suppressWarnings(try(Sys.setlocale("LC_CTYPE", "UTF-8"), silent = TRUE)))` sebelum `source()` agar `LC_CTYPE` tetap `UTF-8` meskipun diluncurkan dengan locale `C`.
   2. `rworker/R/bca.R` dan `rworker/R/cb_estimate.R`: mengganti karakter non-ASCII pada komentar (`f²` → `f^2`, `§2` → `sec 2`) agar seluruh skrip `rworker/R/*.R` murni ASCII.
+  3. `sysdirs.child_env()` (dipakai `RWorker.start`): di macOS, bila `LC_ALL`/`LC_CTYPE`/`LANG` efektif bukan UTF-8, proses R dinyalakan dengan `LC_CTYPE=UTF-8` (dan `LC_ALL` non-UTF-8 dibuang). Ini juga mencakup tahap startup R sebelum `worker.R` dan node PSOCK bootstrap paralel, yang tidak menjalankan `Sys.setlocale` di atas. Windows tidak diubah (env diwarisi).
+  4. Tes `orchestrator/tests/test_rworker_ascii.py` menolak karakter non-ASCII di `worker.R`, `.Rprofile`, `R/*.R`, dan `tests/**/*.R`, sehingga regresi tertangkap juga di CI Windows (bug ini tidak muncul di Windows).
+- **Belum ditangani:** `LC_COLLATE` tetap `C` di `.app` tetapi locale user saat dev dari terminal. Aman selama yang diurutkan R hanya id aman (`i0001`/`c001`); perlu ditinjau bila ada `sort()` atas string lain (determinisme, prinsip 5).
 - **Berlaku di Intel maupun Apple Silicon:** Bug locale `C` ini terjadi di kedua arsitektur. Build `0.2.1` yang diuji (`x86_64`) juga membutuhkan Rosetta 2 bila dijalankan di Apple Silicon sampai `.dmg` native `arm64` dibuild.
 - **Tindak lanjut untuk build berikutnya:** Rebuild `.app` / `.dmg` macOS dari commit ini agar perbaikan ikut terbawa tanpa perlu patch manual dan `codesign --force --deep --sign -` pada bundle yang sudah terpasang.

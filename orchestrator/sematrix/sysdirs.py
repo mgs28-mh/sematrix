@@ -123,6 +123,31 @@ def child_popen_kwargs(platform: str | None = None) -> dict[str, Any]:
     return {"start_new_session": True}
 
 
+def _is_utf8_locale(name: str) -> bool:
+    return "utf8" in name.lower().replace("-", "")
+
+
+def child_env(
+    platform: str | None = None, env: Mapping[str, str] | None = None
+) -> dict[str, str] | None:
+    """Environment for the R worker; None means inherit (Windows: R 4.4 is UTF-8 already).
+
+    POSIX: Finder/LaunchServices start a GUI app without LANG, so R and its PSOCK nodes would run
+    in the C locale, where `source(encoding = "UTF-8")` stops at the first non-ASCII byte and paths
+    with non-ASCII user names fail (docs/22 sec 6). If the effective LC_CTYPE (LC_ALL, then
+    LC_CTYPE, then LANG) is not UTF-8, set LC_CTYPE=UTF-8 and drop a non-UTF-8 LC_ALL, which
+    would override it. Other categories are untouched (R keeps LC_NUMERIC at C itself).
+    """
+    if is_windows(platform):
+        return None
+    out = dict(os.environ if env is None else env)
+    effective = out.get("LC_ALL") or out.get("LC_CTYPE") or out.get("LANG") or ""
+    if not _is_utf8_locale(effective):
+        out.pop("LC_ALL", None)
+        out["LC_CTYPE"] = "UTF-8"
+    return out
+
+
 def kill_tree(proc: subprocess.Popen[bytes]) -> None:
     """Kill a child started with `child_popen_kwargs` together with its descendants."""
     if is_windows():

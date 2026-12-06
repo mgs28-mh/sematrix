@@ -80,6 +80,30 @@ def test_child_options_put_r_in_its_own_group_on_posix() -> None:
     assert "creationflags" in sysdirs.child_popen_kwargs("win32")
 
 
+def test_child_env_inherits_on_windows() -> None:
+    assert sysdirs.child_env("win32", {"LC_ALL": "C"}) is None
+
+
+@pytest.mark.parametrize(
+    ("env", "expected"),
+    [
+        # Finder/LaunchServices launch: no locale variables at all.
+        ({"HOME": "/Users/x"}, {"HOME": "/Users/x", "LC_CTYPE": "UTF-8"}),
+        ({"LANG": "C"}, {"LANG": "C", "LC_CTYPE": "UTF-8"}),
+        ({"LC_ALL": "C", "LANG": "en_US.UTF-8"}, {"LANG": "en_US.UTF-8", "LC_CTYPE": "UTF-8"}),
+        ({"LC_ALL": "", "LC_CTYPE": "POSIX"}, {"LC_CTYPE": "UTF-8"}),
+        # Already UTF-8 (terminal launch): left as it is.
+        ({"LANG": "en_US.UTF-8"}, {"LANG": "en_US.UTF-8"}),
+        ({"LC_CTYPE": "UTF-8"}, {"LC_CTYPE": "UTF-8"}),
+        ({"LC_ALL": "id_ID.utf8"}, {"LC_ALL": "id_ID.utf8"}),
+    ],
+)
+def test_child_env_forces_utf8_ctype(env: dict[str, str], expected: dict[str, str]) -> None:
+    before = dict(env)
+    assert sysdirs.child_env("darwin", env) == expected
+    assert env == before  # the caller's mapping is not changed
+
+
 def test_kill_tree_stops_the_child_and_its_children() -> None:
     """A child that started a grandchild: both are gone afterwards (taskkill /T or killpg)."""
     script = (
