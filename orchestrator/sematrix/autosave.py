@@ -17,7 +17,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from sematrix import __version__
+from sematrix import __version__, sysdirs
 from sematrix.data.importers import Dataset
 from sematrix.errors import SematrixError
 from sematrix.project import save_project
@@ -30,13 +30,11 @@ _KEY = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
 def work_root() -> Path:
-    """Working directory root: SEMATRIX_WORK, else %LOCALAPPDATA%\\SEMatrix\\work (ADR-025)."""
+    """Working directory root: SEMATRIX_WORK, else the OS folder (sysdirs.work_dir, ADR-025)."""
     override = os.environ.get("SEMATRIX_WORK")
     if override:
         return Path(override)
-    local = os.environ.get("LOCALAPPDATA")
-    base = Path(local) if local else Path.home() / "AppData" / "Local"
-    return base / "SEMatrix" / "work"
+    return Path(sysdirs.work_dir())
 
 
 def _folder(key: str, root: Path | None) -> Path:

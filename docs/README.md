@@ -1,6 +1,6 @@
 # Dokumentasi Perencanaan — SEMatrix
 
-Aplikasi desktop internal tim untuk PLS-SEM & CB-SEM. Perhitungan memakai paket R (seminr, cSEM, lavaan, semTools),
+Aplikasi desktop tim untuk PLS-SEM & CB-SEM (GPL-3.0-or-later, ADR-063). Perhitungan memakai paket R (seminr, cSEM, lavaan, semTools),
 Python sebagai orkestrator, dan Electron + React sebagai UI.
 
 | # | Dokumen | Isi |
@@ -26,6 +26,7 @@ Python sebagai orkestrator, dan Electron + React sebagai UI.
 | 19 | [Redesign UI/UX](19-ui-ux-redesign.md) | Diagnosis tampilan generik, arah desain "naskah yang bisa dilacak", wireframe, tahapan |
 | 20 | [Status & workflow lanjutan](20-status-dan-workflow.md) | **Mulai di sini**: kondisi nyata, urutan kerja, keputusan tertunda, masalah yang diketahui |
 | 21 | [Rencana rilis publik](21-rencana-rilis-publik.md) | Gerbang P0–P5 untuk membagikan aplikasi di luar tim: lisensi, angka, installer, dokumen, beta |
+| 22 | [Rencana macOS](22-rencana-macos.md) | Fase M0–M7 untuk dukungan macOS arm64/x64: lapisan platform, CI, R portable, `.dmg`, signing |
 
 Urutan baca untuk developer baru: 01 → 02 → 03 → 09 → 16 → 04/05 → 11 → 15.
 Agen yang melanjutkan pekerjaan: CLAUDE.md → 20 → 17 §2–5 → 15.

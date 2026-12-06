@@ -1,8 +1,10 @@
-# Windows installer (docs/13, ADR-011): NSIS, per user, no admin rights.
-# Build the engine and portable R first: scripts/build-installer.ps1 runs everything in order.
+# Windows installer (docs/13): NSIS, per user, no admin rights. macOS (ADR-061, docs/22): one .dmg
+# per architecture, built on a Mac of that architecture.
+# Build the engine and portable R first: scripts/build-installer.ps1 (Windows) and
+# scripts/mac/build-app.sh (macOS) run everything in order.
 appId: team.sematrix.desktop
 productName: SEMatrix
-copyright: Internal team use only (ADR-010)
+copyright: Copyright (C) 2026 mgs28-mh and SEMatrix contributors. GPL-3.0-or-later (ADR-063)
 directories:
   output: ../build/installer
   buildResources: build-resources
@@ -25,14 +27,21 @@ extraResources:
   - from: ../examples
     to: examples
     filter: ["*.smtr"]
+  # ADR-063: the license and notices (source offer for the bundled GPL R) travel with the app.
+  - from: ../LICENSE
+    to: LICENSE
+  - from: ../NOTICE.md
+    to: NOTICE.md
 # ADR-060: .smtr is the project file; .semproj (SEMora 0.2.0, same format) still opens in SEMatrix.
 fileAssociations:
   - ext: smtr
     name: SEMatrix Project
     description: SEMatrix project
+    role: Editor
   - ext: semproj
     name: SEMatrix Project (SEMora)
     description: SEMatrix project saved by SEMora 0.2.0
+    role: Editor
 win:
   target:
     - target: nsis
@@ -49,4 +58,19 @@ nsis:
   shortcutName: SEMatrix
   artifactName: SEMatrix-Setup-${version}.exe
   deleteAppDataOnUninstall: false
+mac:
+  target:
+    - target: dmg
+  category: public.app-category.education
+  # Ad-hoc signature (docs/22 MD3): enough for Apple Silicon to run the app; Gatekeeper still asks
+  # once ("Open Anyway"). scripts/mac/build-app.sh overrides identity and hardenedRuntime when
+  # SEMATRIX_CODESIGN_IDENTITY is set.
+  identity: "-"
+  hardenedRuntime: false
+  entitlements: build-resources/entitlements.mac.plist
+  entitlementsInherit: build-resources/entitlements.mac.plist
+  minimumSystemVersion: "12.0"
+dmg:
+  artifactName: SEMatrix-${version}-${arch}.dmg
+  writeUpdateInfo: false
 electronLanguages: [en-US, id]

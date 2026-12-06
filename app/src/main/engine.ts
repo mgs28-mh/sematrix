@@ -1,6 +1,6 @@
 // How to start the engine (Python orchestrator) in development and in the installed app.
 // Layout of the installed app: docs/13-packaging-licensing.md.
-import path from "node:path";
+import { type Os, bundledEngine, bundledRscript, pathFor, venvPython } from "./platform";
 
 export interface EngineLaunch {
   command: string;
@@ -21,31 +21,36 @@ export interface EnginePaths {
   logDir: string;
 }
 
-export function engineLaunch(paths: EnginePaths, env: NodeJS.ProcessEnv = process.env): EngineLaunch {
+export function engineLaunch(
+  paths: EnginePaths,
+  env: NodeJS.ProcessEnv = process.env,
+  os: Os = process.platform,
+): EngineLaunch {
+  const p = pathFor(os);
   if (!paths.packaged) {
     const own = paths.smoke ? "-smoke" : "";
     return {
-      command: env.SEMATRIX_PYTHON ?? path.join(paths.repoRoot, ".venv", "Scripts", "python.exe"),
+      command: env.SEMATRIX_PYTHON ?? venvPython(paths.repoRoot, os),
       args: ["-m", "sematrix"],
       cwd: paths.repoRoot,
       env: {
-        SEMATRIX_TMP: path.join(paths.repoRoot, ".cache", "tmp"),
-        // Both default to drive C (%LOCALAPPDATA%, %APPDATA%), also without scripts/dev-env.ps1.
-        SEMATRIX_WORK: env.SEMATRIX_WORK ?? path.join(paths.repoRoot, ".cache", `work${own}`),
-        SEMATRIX_CONFIG: env.SEMATRIX_CONFIG ?? path.join(paths.repoRoot, ".cache", `config${own}`),
+        SEMATRIX_TMP: p.join(paths.repoRoot, ".cache", "tmp"),
+        // Both default to the user's folders (drive C on Windows), also without scripts/dev-env.
+        SEMATRIX_WORK: env.SEMATRIX_WORK ?? p.join(paths.repoRoot, ".cache", `work${own}`),
+        SEMATRIX_CONFIG: env.SEMATRIX_CONFIG ?? p.join(paths.repoRoot, ".cache", `config${own}`),
         SEMATRIX_LOG_DIR: paths.logDir,
       },
     };
   }
   const res = paths.resourcesPath;
-  const rLibrary = path.join(res, "r", "library");
+  const rLibrary = p.join(res, "r", "library");
   return {
-    command: path.join(res, "orchestrator", "sematrix-engine.exe"),
+    command: bundledEngine(res, os),
     args: [],
-    cwd: path.join(res, "orchestrator"),
+    cwd: p.join(res, "orchestrator"),
     env: {
-      SEMATRIX_RSCRIPT: path.join(res, "r", "bin", "x64", "Rscript.exe"),
-      SEMATRIX_RWORKER_DIR: path.join(res, "rworker"),
+      SEMATRIX_RSCRIPT: bundledRscript(res, os),
+      SEMATRIX_RWORKER_DIR: p.join(res, "rworker"),
       // Only the bundled library: never the user's own R packages or profile (docs/13).
       R_LIBS: rLibrary,
       R_LIBS_USER: rLibrary,

@@ -93,8 +93,10 @@ def test_bootstrap_original_equals_algorithm(
     for row in base["tables"]["path_coefficients"]["data"]:
         keys = {"from": row[0], "to": row[1]}
         assert lookup(boot, "boot_path_coefficients", "original", **keys) == row[2]
-    # single-item loading is constant: no t or p value
-    assert lookup(boot, "boot_outer_loadings", "original", indicator="cusa") == 1.0
+    # single-item loading is constant: no t or p value. It is 1 up to rounding (0.999999999999997
+    # on macOS arm64); resample.R treats a spread <= 1e-12 as constant.
+    single = lookup(boot, "boot_outer_loadings", "original", indicator="cusa")
+    assert single == pytest.approx(1.0, abs=1e-12)
     cols = boot["tables"]["boot_outer_loadings"]["columns"]
     cusa = next(r for r in boot["tables"]["boot_outer_loadings"]["data"] if r[0] == "cusa")
     assert cusa[cols.index("t")] is None and cusa[cols.index("p")] is None

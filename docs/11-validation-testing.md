@@ -86,11 +86,19 @@ Sebuah fitur analisis dianggap selesai bila:
 2. Jalankan seluruh tes. Jika snapshot berubah, tinjau diff-nya dan pastikan perubahannya disengaja oleh paket (cek NEWS paket).
 3. Perbarui snapshot dengan catatan di PR.
 
-## CI (GitHub Actions, runner Windows)
+## CI (GitHub Actions, runner Windows dan macOS, ADR-061)
 1. Lint & type check: ruff, mypy, lintr, eslint, tsc.
 2. Setup R (versi terkunci) + `renv::restore()` (cache), lalu testthat.
 3. pytest: unit, literature, crosscheck, regression.
 4. vitest, lalu build installer, lalu Playwright e2e pada build.
+
+Job `orchestrator` dan `r-and-validation` berjalan di `windows-latest`, `macos-15` (arm64), dan `macos-15-intel` (x64);
+`app` di Windows dan `macos-15`. Di macOS, `r-and-validation` sekaligus menjadi **pemeriksaan angka lintas platform**
+(docs/22 M2). Snapshot dibuat di Windows x64 dan dibandingkan dengan `abs=rel=1e-9` di Windows dan `1e-7` di OS lain (ADR-061 butir 8).
+Tes snapshot mendaftar semua sel yang berbeda beserta selisih terbesarnya. Selisih baru di atas 1e-7 diputuskan pemilik
+proyek, bukan dilonggarkan per sel. Tes
+literatur (angka tercetak, 3 desimal) wajib lulus tanpa perubahan. Job `installer-mac` (manual, seperti `installer`)
+membuat `.dmg` per arsitektur.
 
 ## Uji installer (Windows Sandbox)
 Sekali per mesin, sebagai administrator, lalu restart:
@@ -122,3 +130,19 @@ lokasi per-user dan HKCU, bukan lewat akun standar.
 - [ ] Batalkan bootstrap di tengah jalan: tidak ada proses `Rscript.exe` tersisa di Task Manager
 - [ ] Laptop dengan nama user ber-spasi/non-ASCII (mis. `C:\Users\Budi Santoso`)
 - [ ] Uninstall lewat Settings → Apps
+
+## Uji di Mac bersih (ADR-061, docs/22 M6)
+Tidak ada padanan Windows Sandbox. Pakai akun macOS baru, atau VM (UTM untuk arm64). Mac tidak boleh punya R di
+`/Library/Frameworks` (atau ganti namanya dulu) agar terbukti app hanya memakai R bundel. Untuk setiap `.dmg` (arm64, x64):
+- [ ] Buka `.dmg`, seret ke Applications. Coba juga folder ber-spasi dan non-ASCII (mis. `~/Ñame Tés/`)
+- [ ] Pertama dibuka: Gatekeeper menolak, lalu **Open Anyway** di Privacy & Security membuka app
+- [ ] Klik ganda `.smtr` di Finder saat app tertutup dan saat app terbuka: proyek terbuka
+- [ ] Import CSV/XLSX/SAV, PLS + bootstrap 5000: CUSA → CUSL 0,504 (Hair et al., 2022); CB-SEM CUSL CR 0,856
+- [ ] Batalkan bootstrap di tengah jalan, lalu tutup app: `pgrep -fl "R|sematrix-engine"` kosong
+- [ ] Export DOCX/XLSX/PDF terbuka; paket diagnostik dengan dan tanpa data
+- [ ] Autosave: paksa keluar (`kill -9`) saat ada perubahan, buka lagi: recovery ditawarkan
+- [ ] Log di `~/Library/Logs/SEMatrix` tanpa baris ERROR; file job di `~/Library/Caches/SEMatrix/tmp` dibersihkan
+- [ ] Menu SEMatrix → About dan Quit; Cmd+S, Cmd+O, Cmd+Z bekerja
+- [ ] Pembaruan: `latest.json` dengan `files.mac-<arch>` membuka `.dmg` baru; rilis tanpa entri Mac menulis
+      "belum punya installer untuk komputer ini"
+- [ ] Hapus app dari Applications: `~/Library/Application Support/SEMatrix` tetap ada

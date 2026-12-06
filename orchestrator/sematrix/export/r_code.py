@@ -69,8 +69,46 @@ def _read_data(inputs: dict[str, Any]) -> list[str]:
     return lines
 
 
+R_COMPARE = {"eq": "==", "ne": "!=", "lt": "<", "le": "<=", "gt": ">", "ge": ">="}
+
+# Mirrors sematrix.data.transform.condition_mask: numbers on a numeric column (decimal comma
+# allowed), category text on a text column, and a missing cell never meets a comparison.
+FILTER_HELPER = """meets <- function(x, op, v) {
+  if (is.numeric(x)) {
+    v <- as.numeric(sub(",", ".", v, fixed = TRUE))
+  } else {
+    x <- trimws(as.character(x))
+  }
+  r <- get(op)(x, v)
+  !is.na(x) & !is.na(r) & r
+}"""
+
+
+def _filter(op: dict[str, Any]) -> str:
+    """`raw <- raw[<conditions>, ]` for a case filter step (ADR-062)."""
+    parts = []
+    for cond in op.get("conditions") or []:
+        column = f"raw[[{_s(cond['column'])}]]"
+        operator = str(cond["operator"])
+        if operator == "missing":
+            parts.append(f"is.na({column})")
+        elif operator == "present":
+            parts.append(f"!is.na({column})")
+        elif operator in R_COMPARE:
+            value = _s(str(cond.get("value", "")).strip())
+            parts.append(f"meets({column}, {_s(R_COMPARE[operator])}, {value})")
+        else:
+            raise SematrixError("R_CODE_UNAVAILABLE", f"unknown filter operator: {operator}")
+    if not parts:
+        raise SematrixError("R_CODE_UNAVAILABLE", "a filter step without conditions")
+    joined = (" | " if op.get("combine") == "any" else " & ").join(parts)
+    return f"raw <- raw[{joined}, , drop = FALSE]"
+
+
 def _transforms(operations: list[dict[str, Any]]) -> list[str]:
     lines = []
+    if any(op.get("op") == "filter" for op in operations):
+        lines += ["# Select cases (filter): rows that meet the conditions", FILTER_HELPER]
     for op in operations:
         if op.get("op") == "reverse":
             total = float(op["min"]) + float(op["max"])
@@ -81,6 +119,8 @@ def _transforms(operations: list[dict[str, Any]]) -> list[str]:
             lines.append(
                 f"raw[[{_s(str(op['name']).strip())}]] <- {fn}(raw[, {columns}, drop = FALSE])"
             )
+        elif op.get("op") == "filter":
+            lines.append(_filter(op))
         else:
             raise SematrixError("R_CODE_UNAVAILABLE", f"unknown transformation: {op.get('op')}")
     return lines

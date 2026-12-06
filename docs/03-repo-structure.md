@@ -30,6 +30,7 @@ sem/
 │     ├─ __main__.py
 │     ├─ analysis.py                 # titik masuk analisis (run_pls, ...) untuk RPC dan tes validasi
 │     ├─ errors.py  paths.py         # error berkode stabil; lokasi Rscript, rworker, tmp
+│     ├─ sysdirs.py                  # satu-satunya cabang per OS: folder data, Rscript dev, kill tree (ADR-061)
 │     ├─ rpc/{server.py, dispatcher.py, schemas/}
 │     ├─ jobs/{queue.py, rworker_client.py}
 │     ├─ data/{importers.py, cache.py, transforms.py, jobdata.py}   # jobdata.py: Parquet per job ber-id aman
@@ -74,7 +75,9 @@ sem/
    ├─ build-r-portable.ps1           # unduh R, ekstrak, renv::restore ke library portable, pangkas
    ├─ build-orchestrator.ps1         # PyInstaller
    ├─ gen-rpc-types.ts
-   └─ build-installer.ps1
+   ├─ build-installer.ps1
+   ├─ write-latest.py                # gabung latest.json per platform (ADR-061)
+   └─ mac/                           # macOS (ADR-061): build-r-portable.sh, relocate_macho.py, build-engine.sh, build-app.sh
 ```
 
 ## Catatan struktur yang sudah ada (2026-11-14)
@@ -82,7 +85,10 @@ sem/
   (`vite.config.mts` → `dist/`). `scripts/{dev,start,smoke}.mjs` menyalakan Electron. Renderer saat ini:
   `App.tsx`, `store.ts` (Zustand), `features/{DataPanel,ModelPanel,Canvas,RunPanel,ResultPanel}.tsx`,
   `lib/{format,model,tables,layout,overlay}.ts`, `i18n/{id,en}.json`. Tipe RPC di `src/shared/rpc-types.ts` masih ditulis tangan.
-- `scripts/dev-env.ps1`: mengarahkan semua cache dan file sementara ke `.cache/` di repo.
+- `scripts/dev-env.ps1` (Windows) dan `scripts/dev-env.sh` (macOS): mengarahkan semua cache dan file sementara ke
+  `.cache/` di repo.
+- Lapisan platform (ADR-061): `app/src/main/platform.ts` dan `orchestrator/sematrix/sysdirs.py` adalah satu-satunya tempat
+  yang bercabang per OS. Kode analisis, adapter, interpretasi, narasi, ekspor, dan renderer tidak memuat `if platform`.
 - `.cache/`, `.venv/`, `r/`, `node_modules/` tidak di-commit.
 
 ## Aturan dependensi

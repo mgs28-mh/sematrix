@@ -19,7 +19,7 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import Any
 
-from sematrix import __version__
+from sematrix import __version__, sysdirs
 from sematrix.data.importers import Dataset
 
 LOG_FILE = "engine.log"
@@ -30,14 +30,12 @@ _FORMAT = "%(asctime)s %(name)s %(levelname)s %(message)s"
 
 
 def log_dir() -> Path | None:
-    """SEMATRIX_LOG_DIR, else %APPDATA%\\SEMatrix\\logs for the installed engine, else None."""
+    """SEMATRIX_LOG_DIR, else the OS log folder for the installed engine (sysdirs), else None."""
     override = os.environ.get("SEMATRIX_LOG_DIR")
     if override:
         return Path(override)
     if getattr(sys, "frozen", False):
-        appdata = os.environ.get("APPDATA")
-        base = Path(appdata) if appdata else Path.home() / "AppData" / "Roaming"
-        return base / "SEMatrix" / "logs"
+        return Path(sysdirs.log_dir())
     return None
 
 

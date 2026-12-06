@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]  # SPDX `license` string (PEP 639)
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,6 +7,7 @@ name = "sematrix"
 version = "0.2.1"
 description = "Orchestrator for SEMatrix: PLS-SEM and CB-SEM via R packages"
 requires-python = ">=3.12"
+license = "GPL-3.0-or-later"
 dependencies = [
     "pandas>=2.2",
     "pyarrow>=16",

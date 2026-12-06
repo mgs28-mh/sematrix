@@ -63,7 +63,7 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
   - Startup R lambat (2–5 detik memuat paket), jadi R worker dijalankan sekali dan dipakai ulang (warm).
   - Versi paket R dikunci. Upgrade paket wajib lewat tes regresi (lihat 11).
 
-## ADR-010 — Aplikasi untuk pemakaian internal tim (Accepted, 2026-11-14)
+## ADR-010 — Aplikasi untuk pemakaian internal tim (Accepted, 2026-11-14; Superseded sebagian oleh ADR-063)
 - **Keputusan:** tidak dijual dan tidak didistribusikan ke luar tim.
 - **Konsekuensi:**
   - Tidak ada lisensi/aktivasi, payment, atau watermark.
@@ -72,7 +72,7 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
     ke luar tim, keputusan ini wajib ditinjau ulang**: source code harus ikut GPL, atau engine kembali ke opsi tulis ulang.
   - Fitur tim: profil rule standar tim, template laporan dengan identitas tim, folder proyek bersama (lihat 07).
 
-## ADR-011 — Platform: Windows saja (Accepted, 2026-11-14)
+## ADR-011 — Platform: Windows saja (Accepted, 2026-11-14; Superseded sebagian oleh ADR-061)
 - **Keputusan:** seluruh plan v1–v2 hanya menargetkan **Windows 10 (22H2) dan Windows 11, x64**. macOS dan Linux berada
   **di luar cakupan** dan tidak dirancang atau diuji.
 - **Konsekuensi:**
@@ -303,7 +303,7 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
   untuk 1–2 developer. Kriteria selesai per fitur dan kriteria lanjut/berhenti spike ada di 11 dan 12.
 - Impor proyek SmartPLS (`.splsm`) atau AMOS (`.amw`) secara eksplisit **bukan** tujuan. Model dibuat ulang di kanvas.
 
-## ADR-030 — Target paritas: klon fungsional SmartPLS 4 (Accepted, 2026-11-14)
+## ADR-030 — Target paritas fungsional dengan SmartPLS 4 (Accepted, 2026-11-14; judul diubah oleh ADR-063)
 - **Konteks:** tujuan produk adalah pengganti SmartPLS 4 yang hasilnya sama, untuk PLS-SEM dan CB-SEM. "Sama persis" perlu
   definisi yang bisa dites. Tim **tidak punya lisensi SmartPLS**, jadi kesamaan angka hanya bisa dibuktikan terhadap output
   SmartPLS yang sudah dipublikasikan.
@@ -787,3 +787,89 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
      sejarah berarti SEMora 0.2.0.
 - **Tes:** `app/src/main/main.test.ts` (`migrateLegacyData`, `isProjectFile`),
   `orchestrator/tests/test_autosave.py::test_semora_snapshot_is_still_offered`.
+
+## ADR-061: Dukungan macOS arm64 dan x64 (Accepted, 2026-12-03)
+- **Konteks:** ADR-011 membatasi v1-v2 ke Windows x64. Pemilik proyek ingin SEMatrix berjalan di Mac Intel dan Apple
+  Silicon. Cek kesiapan 2026-12-03: kode analisis (R, adapter, UI) sudah lintas platform. Yang terikat Windows adalah path
+  executable, folder data (`APPDATA`/`LOCALAPPDATA`), `taskkill`, R portable, script build PowerShell, NSIS, updater `.exe`,
+  dan CI. Pemilik proyek menyetujui rencana [22](22-rencana-macos.md) dan meminta seluruhnya dijalankan (2026-12-03).
+- **Keputusan:**
+  1. **Satu repo dan satu `main`**, tanpa branch per platform. Perbedaan OS hanya ada di lapisan platform
+     (`app/src/main/platform.ts`, `orchestrator/sematrix/sysdirs.py`) dan script build (`scripts/mac/`).
+  2. Target **publik** (MD1), tunduk pada gerbang docs/21, terutama P0 lisensi. Sebelum P0 selesai, `.dmg` hanya untuk tim.
+     **arm64 dan x64** sebagai dua `.dmg` (MD2), masing-masing di-build di mesin arsitektur itu. Signing **ad-hoc** (MD3),
+     ditinjau ulang sebelum P5 karena Gatekeeper memblokir app ad-hoc yang diunduh. Updater **seperti Windows** (MD5).
+  3. Folder data macOS: `~/Library/Application Support/SEMatrix` (profil, `work/`), `~/Library/Caches/SEMatrix/tmp`,
+     `~/Library/Logs/SEMatrix`. Folder Windows tidak berubah.
+  4. R di macOS dibundel portable dari pkg CRAN (SHA-256 + tanda tangan Developer ID Installer), dibuat relocatable dengan
+     `@loader_path` (`scripts/mac/relocate_macho.py`), `Rscript` dibungkus wrapper yang menyetel `RHOME`.
+  5. Proses: di POSIX R worker berjalan di process group sendiri (`start_new_session`) dan dihentikan dengan `os.killpg`.
+     Electron menghentikan engine beserta semua turunannya (pohon proses dari `ps`). Windows tetap `taskkill /T`.
+  6. `latest.json` menyebut installer per platform di `files` (`win-x64`, `mac-arm64`, `mac-x64`); `file`/`sha256` di tingkat
+     atas tetap installer Windows untuk 0.2.x (`scripts/write-latest.py`). Rilis tanpa installer platform ini memberi
+     `problem: no_installer_for_platform`.
+  7. App keluar saat jendela terakhir ditutup, juga di macOS: SEMatrix app satu jendela, dan engine dengan R tidak boleh
+     jalan tanpa jendela. Menu aplikasi macOS memuat About dan Quit. Klik ganda Finder lewat event `open-file`.
+  8. ADR-013 berlaku lintas OS dan arsitektur. **Toleransi lintas platform (diputuskan 2026-12-04):** snapshot dibuat
+     di Windows x64 dan dibandingkan dengan 1e-9 di Windows, **1e-7 di OS lain**, untuk semua tabel
+     (`validation/test_snapshots.py`). Dasar: CI macOS pertama (arm64 `macos-15`, x64 `macos-15-intel`). Semua tes
+     literatur lulus, dan 11 dari 12 jenis analisis cocok sampai 1e-9. Hanya korelasi polikorik (`lavaan::lavCor`,
+     iteratif) yang berbeda, 4 sel dengan selisih terbesar 9,3e-9, identik di arm64 dan x64. Loading konstruk satu
+     indikator di arm64 bernilai 0.999999999999997 (Windows: 1). `resample.R` tetap menganggapnya konstan (spread <= 1e-12),
+     jadi t dan p tetap kosong.
+  9. ADR-011 **Superseded sebagian**: Windows tetap platform utama, dan gate rilis tetap mencakup Windows. Linux dan Windows
+     ARM64 tetap di luar cakupan.
+- **Belum terbukti** (tidak ada Mac saat implementasi): script `scripts/mac/*`, job CI macOS, dan `.dmg`. Status per fase
+  di docs/22 §2.
+- **Tes:** `orchestrator/tests/test_sysdirs.py` (folder kedua OS, kill tree, `latest.json` per platform, merge),
+  `app/src/main/main.test.ts` (`engineLaunch` macOS, `installedLogDir`, `descendants`).
+
+## ADR-062: Pilih kasus (filter) sebagai langkah transformasi (Accepted, 2026-12-04)
+- **Konteks:** pengguna perlu menganalisis sebagian responden saja (mis. satu jenis kelamin, satu wilayah, atau tanpa
+  responden yang tidak lolos screening). SPSS punya Select Cases, PRELIS punya perintah `SC`, AMOS memilih kasus lewat
+  grouping variable + group value, dan SmartPLS 4 memakai data group. SEMatrix hanya punya variabel grup MGA (ADR-036),
+  yang membagi data, bukan memilih subset.
+- **Keputusan:**
+  1. Filter adalah operasi ketiga di pipeline transformasi (`op: "filter"`, docs/06), di samping `reverse` dan `compute`.
+     Dataset hasil filter mendapat id baru dari hash daftar operasi, jadi aturan hasil usang (`inputs.dataset_id`),
+     undo, simpan/buka proyek, provenance (`inputs.transforms`), dan ekspor kode R mengikuti tanpa jalur khusus.
+     Penyaringan terjadi di Python sebelum `write_job_data`, sehingga R tetap menerima satu matriks data (ADR-015) dan
+     hanya id aman (ADR-016).
+  2. Bentuk terstruktur, bukan ekspresi bebas: `conditions: [{column, operator, value}]` dengan operator `eq`, `ne`,
+     `lt`, `le`, `gt`, `ge`, `missing`, `present`, digabung `combine: "all" | "any"`. Tidak ada parser ekspresi.
+  3. Kolom angka dibandingkan sebagai angka (koma desimal diterima); kolom teks dibandingkan sebagai teks kategori, hanya
+     `eq`/`ne`. Nilai 1.0 pada kolom angka yang berisi sel kosong cocok dengan "1".
+  4. **Sel kosong tidak memenuhi perbandingan apa pun, termasuk `ne`** (seperti SPSS: syarat bernilai missing berarti
+     kasus tidak dipilih). Untuk memilih atau membuang sel kosong dipakai `missing`/`present`.
+  5. Filter yang tidak menyisakan baris ditolak (`DATA_FILTER_EMPTY`). Baris dinomori ulang. `DatasetInfo.source_rows`
+     menyimpan jumlah baris sebelum transformasi; layar Data menampilkan "N dari M responden (difilter)".
+  6. Ekspor kode R mengulang filter lewat helper `meets()` dengan aturan yang sama.
+- **Belum dikerjakan:** narasi Bab IV belum menyebut syarat filter; n di narasi sudah n setelah filter karena dihitung dari
+  data job.
+- **Tes:** `orchestrator/tests/test_transform.py` (operator, DAN/ATAU, sel kosong, kategori angka, filter kosong, filter
+  setelah compute), `orchestrator/tests/test_rpc_schema.py::test_case_filter_through_rpc_and_project`,
+  `validation/test_r_code.py::test_filtered_data_gives_the_same_paths` (skrip R memberi path yang sama dengan engine).
+
+## ADR-063: Repo public dan lisensi GPL-3.0-or-later (Accepted, 2026-12-06; meninjau ulang ADR-010)
+- **Konteks:** kuota GitHub Actions habis, dan runner hosted gratis tanpa batas (termasuk macOS arm64) hanya tersedia untuk
+  repo public. ADR-010 mensyaratkan peninjauan ulang bila aplikasi atau source dibuka ke luar tim. Repo belum punya lisensi,
+  sehingga secara hukum tidak ada yang boleh memakai kodenya walaupun repo terlihat public.
+- **Audit sebelum dibuka (2026-12-06, seluruh riwayat git, 58 commit):** tidak ada token, kunci, sertifikat, `.env`, PDF,
+  atau data responden. Satu identitas commit (`mgs28-mh`, email pribadi) ikut terbuka. Dataset `validation/datasets/` berasal
+  dari seminr/lavaan (GPL) atau sintetis. Seluruh dependensi berlisensi bebas (R 140 paket: MIT/GPL/Apache/LGPL/BSD;
+  Python 16; npm 25: MIT/ISC/BSD); tidak ada lisensi non-komersial.
+- **Keputusan:**
+  1. Source berlisensi **GPL-3.0-or-later** (`LICENSE`, teks resmi FSF). Pilihan ini sesuai syarat ADR-010 ("source code
+     harus ikut GPL") dan dengan seminr/cSEM (GPL-3) yang dibundel.
+  2. `NOTICE.md` memuat hak cipta, tanpa garansi, daftar komponen pihak ketiga, **tawaran source** untuk R dan paket R GPL
+     yang dibundel (CRAN + snapshot PPM di `renv.lock`, permintaan lewat issue selama minimal 3 tahun), asal dataset, dan
+     penafian merek (SmartPLS, LISREL, AMOS, SPSS).
+  3. Installer membawa `LICENSE` dan `NOTICE.md` di `resources/` (`electron-builder.yml`); `copyright` tidak lagi menyebut
+     "internal team use only". `package.json` dan `pyproject.toml` memuat `license = GPL-3.0-or-later`.
+  4. Istilah "klon fungsional" diganti "paritas fungsional" (ADR-030, CLAUDE.md, docs/01). Isi aturan ADR-030 tidak berubah:
+     black-box, tanpa decompile, tanpa menyalin kode, aset, teks bantuan, tata letak, atau merek SmartPLS.
+- **Yang tetap dari ADR-010:** tidak dijual, tanpa aktivasi/payment; fitur tim tetap. Code signing tetap opsional.
+- **Keputusan pemilik yang masih terbuka:**
+  - `validation/datasets/make_lisrel_semmm.R` memuat matriks kovarians (2 desimal) dari data mentah tim. Bukan data
+    responden, tetapi ringkasan statistik data penelitian tim. Hapus dari riwayat sebelum repo dibuka bila tidak boleh publik.
+  - Email pribadi di metadata commit. Bisa dibiarkan, atau commit berikutnya memakai alamat `noreply` GitHub.

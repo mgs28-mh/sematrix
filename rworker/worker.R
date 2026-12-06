@@ -1,6 +1,7 @@
 # SEMatrix R worker: reads one JSON request per line from stdin, writes marked JSON lines
 # to stdout (ADR-017). Started by the orchestrator with the working directory set to rworker/.
 
+invisible(suppressWarnings(try(Sys.setlocale("LC_CTYPE", "UTF-8"), silent = TRUE)))
 options(warn = 1)
 suppressPackageStartupMessages({
   library(jsonlite)

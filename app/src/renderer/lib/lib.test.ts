@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AnalysisResult, ConstructSpec, DatasetColumn } from "../../shared/rpc-types";
-import { buildDiagramSvg } from "./exportDiagram";
+import { buildDiagramSvg, svgDataUrl } from "./exportDiagram";
 import { decimalsOf, formatCell, formatDuration, formatNumber } from "./format";
 import {
   CONSTRUCT_W,
@@ -291,6 +291,12 @@ describe("diagram svg export", () => {
     expect(svg).toContain("0.504 (0.001)");
     expect(svg).toContain("R² 0.254");
     expect(svg).toContain("x1");
+  });
+
+  it("loads the SVG for PNG as a data: URL, which the packaged CSP allows", () => {
+    const url = svgDataUrl('<svg xmlns="http://www.w3.org/2000/svg"><text>R² & #1</text></svg>');
+    expect(url.startsWith("data:image/svg+xml;charset=utf-8,")).toBe(true);
+    expect(decodeURIComponent(url.split(",")[1] ?? "")).toContain("R² & #1");
   });
 });
 

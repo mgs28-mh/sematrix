@@ -1,8 +1,9 @@
 // Spawns the Python orchestrator and speaks JSON-RPC 2.0 over its stdin/stdout (NDJSON).
-import { type ChildProcessWithoutNullStreams, spawn, spawnSync } from "node:child_process";
+import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import type { RpcFailure, RpcNotification, RpcReply } from "../shared/rpc-types";
 import type { EngineLaunch } from "./engine";
+import { killTree } from "./platform";
 
 interface Pending {
   resolve: (reply: RpcReply) => void;
@@ -85,7 +86,7 @@ export class Sidecar {
     proc.stdin.end();
     const timeout = new Promise<"timeout">((resolve) => setTimeout(() => resolve("timeout"), 8000));
     if ((await Promise.race([exited, timeout])) === "timeout" && proc.pid !== undefined) {
-      spawnSync("taskkill", ["/PID", String(proc.pid), "/T", "/F"], { windowsHide: true });
+      killTree(proc.pid);
     }
   }
 

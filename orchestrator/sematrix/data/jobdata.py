@@ -14,7 +14,8 @@ from sematrix.model.ids import IdMap
 
 def category_text(value: object) -> str | None:
     """A category as text: 1.0 (a numeric column with blanks) is "1"."""
-    if pd.isna(value):  # type: ignore[call-overload]
+    # unused-ignore: newer pandas-stubs (CI) accept the call, the pinned local ones do not.
+    if pd.isna(value):  # type: ignore[call-overload, unused-ignore]
         return None
     if isinstance(value, float) and value.is_integer():
         return str(int(value))

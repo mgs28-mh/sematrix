@@ -6,6 +6,7 @@ import { engineLaunch } from "./engine";
 import { RotatingLog } from "./log";
 import { CloseGuard } from "./closeGuard";
 import { LEGACY_NAME, PROJECT_EXT, PROJECT_EXTENSIONS, isProjectFile, migrateLegacyData } from "./legacyData";
+import { installedLogDir, isMac, isWindows } from "./platform";
 import { Sidecar } from "./sidecar";
 import { MIN_HEIGHT, MIN_WIDTH, readWindowState, writeWindowState } from "./windowState";
 import type { ContextMenuItem, DocumentState, MenuCommand, MenuState } from "../shared/rpc-types";
@@ -16,19 +17,20 @@ const repoRoot = path.resolve(app.getAppPath(), "..");
 const devCache = path.join(repoRoot, ".cache");
 
 // In development keep Chromium's profile and the engine's job files inside the repo (.cache is
-// git-ignored), so nothing accumulates on drive C. The installed app uses %APPDATA%\SEMatrix and
-// %LOCALAPPDATA%\SEMatrix\tmp (docs/13).
+// git-ignored), so nothing accumulates on drive C. The installed app uses the OS folders: on
+// Windows %APPDATA%\SEMatrix and %LOCALAPPDATA%\SEMatrix\tmp (docs/13), on macOS
+// ~/Library/Application Support/SEMatrix and ~/Library/Caches/SEMatrix (ADR-061).
 if (!app.isPackaged) {
   // The smoke test switches theme and writes storage: it gets its own profile.
   app.setPath("userData", path.join(devCache, smoke ? "userdata-smoke" : "userdata"));
 }
-// ADR-027: %APPDATA%\SEMatrix\logs when installed, <repo>\.cache\logs in development.
+// ADR-027: the OS log folder when installed (platform.ts), <repo>\.cache\logs in development.
 const logDir = app.isPackaged
-  ? path.join(app.getPath("appData"), "SEMatrix", "logs")
+  ? installedLogDir(app.getPath("appData"), app.getPath("home"), process.platform)
   : path.join(devCache, "logs");
 const mainLog = new RotatingLog(logDir);
-if (app.isPackaged) {
-  // ADR-060: before the engine starts, because it reads the team profile.
+if (app.isPackaged && isWindows(process.platform)) {
+  // ADR-060: before the engine starts, because it reads the team profile. SEMora was Windows only.
   const localAppData = process.env.LOCALAPPDATA ?? path.join(app.getPath("home"), "AppData", "Local");
   for (const copied of migrateLegacyData(app.getPath("appData"), localAppData)) {
     mainLog.write("info", `copied from ${LEGACY_NAME}: ${copied}`);
@@ -45,7 +47,10 @@ process.on("uncaughtException", (error) =>
 let window: BrowserWindow | null = null;
 const closeGuard = new CloseGuard();
 
-/** A project file given on the command line (double-click via the NSIS file association). */
+/**
+ * A project file given on the command line (double-click via the NSIS file association).
+ * macOS delivers a double-click in Finder through the open-file event instead.
+ */
 function projectFromArgv(argv: string[]): string | null {
   const hit = argv.slice(1).find((arg) => isProjectFile(arg) && existsSync(arg));
   return hit ? path.resolve(hit) : null;
@@ -515,7 +520,34 @@ function buildAppMenu(state: MenuState): Menu {
     viewSubmenu.push({ type: "separator" }, { role: "reload" }, { role: "toggleDevTools" });
   }
   const ready = state.engineReady;
+  const mac = isMac(process.platform);
+  // macOS: the first menu is the app menu, which holds About and Quit (ADR-061).
+  const appMenu: Electron.MenuItemConstructorOptions[] = mac
+    ? [
+        {
+          label: app.name,
+          submenu: [
+            { label: l.about, click: send("about") },
+            { type: "separator" },
+            { role: "services" },
+            { type: "separator" },
+            { role: "hide" },
+            { role: "hideOthers" },
+            { role: "unhide" },
+            { type: "separator" },
+            { role: "quit", label: l.quit },
+          ],
+        },
+      ]
+    : [];
+  const quitItems: Electron.MenuItemConstructorOptions[] = mac
+    ? []
+    : [{ type: "separator" }, { role: "quit", label: l.quit }];
+  const aboutItems: Electron.MenuItemConstructorOptions[] = mac
+    ? []
+    : [{ type: "separator" }, { label: l.about, click: send("about") }];
   return Menu.buildFromTemplate([
+    ...appMenu,
     {
       label: "File",
       submenu: [
@@ -552,8 +584,7 @@ function buildAppMenu(state: MenuState): Menu {
         { type: "separator" },
         { label: l.open_data, enabled: ready, click: send("open-data") },
         { label: l.team_profile, enabled: ready, click: send("team-profile") },
-        { type: "separator" },
-        { role: "quit", label: l.quit },
+        ...quitItems,
       ],
     },
     {
@@ -591,8 +622,7 @@ function buildAppMenu(state: MenuState): Menu {
         { type: "separator" },
         { label: l.sample_size, enabled: ready, click: send("sample-size") },
         { label: l.diagnostics, enabled: ready, click: send("diagnostics") },
-        { type: "separator" },
-        { label: l.about, click: send("about") },
+        ...aboutItems,
       ],
     },
   ]);
@@ -601,6 +631,20 @@ function buildAppMenu(state: MenuState): Menu {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
+  // macOS: a double-click in Finder (or a drop on the Dock icon) arrives here, also before the
+  // app is ready. Until the renderer has taken the pending project, keep it there.
+  app.on("open-file", (event, file) => {
+    event.preventDefault();
+    if (!isProjectFile(file) || !existsSync(file)) return;
+    if (window && !window.webContents.isLoading()) {
+      window.webContents.send("app:open-project", file);
+      if (window.isMinimized()) window.restore();
+      window.focus();
+    } else {
+      pendingProject = file;
+    }
+  });
+
   app.on("second-instance", (_event, argv) => {
     const project = projectFromArgv(argv);
     if (project) window?.webContents.send("app:open-project", project);
@@ -660,5 +704,7 @@ if (!app.requestSingleInstanceLock()) {
     void sidecar.stop().finally(() => app.quit());
   });
 
+  // Also on macOS: SEMatrix is a single-window app, and an engine (with R) kept running behind a
+  // closed window would hold CPU and job files (ADR-061).
   app.on("window-all-closed", () => app.quit());
 }

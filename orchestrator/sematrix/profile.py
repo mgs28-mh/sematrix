@@ -18,6 +18,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+from sematrix import sysdirs
 from sematrix.errors import SematrixError
 
 FORMAT_VERSION = 1
@@ -120,9 +121,7 @@ def config_dir() -> Path:
     override = os.environ.get("SEMATRIX_CONFIG")
     if override:
         return Path(override)
-    appdata = os.environ.get("APPDATA")
-    base = Path(appdata) if appdata else Path.home() / "AppData" / "Roaming"
-    return base / "SEMatrix"
+    return Path(sysdirs.config_dir())
 
 
 def _invalid(field: str, reason: str) -> SematrixError:

@@ -72,14 +72,14 @@ function DataGrid({ dataset }: { dataset: DatasetInfo }) {
   const firstChunk = Math.floor(startRow / CHUNK_SIZE);
   const lastChunk = endRow > startRow ? Math.floor((endRow - 1) / CHUNK_SIZE) : firstChunk;
 
+  // A reply is always kept: the grid is remounted per dataset_id (key), so it belongs to this data
+  // set. Dropping it when the effect re-ran (StrictMode, a new viewport) left the chunk marked in
+  // flight but never stored, and the grid stayed empty until a scroll asked for another chunk.
   useEffect(() => {
-    let cancelled = false;
     const missing: number[] = [];
     for (let c = firstChunk; c <= lastChunk; c++) {
       if (!cache.chunks.has(c) && !inFlightRef.current.has(c)) missing.push(c);
     }
-    if (missing.length === 0) return;
-
     for (const chunkIdx of missing) {
       inFlightRef.current.add(chunkIdx);
       void window.sematrix
@@ -90,7 +90,6 @@ function DataGrid({ dataset }: { dataset: DatasetInfo }) {
         })
         .then((reply) => {
           inFlightRef.current.delete(chunkIdx);
-          if (cancelled) return;
           setCache((prev) => {
             if (!reply.ok) {
               return prev.chunks.size === 0 ? { ...prev, failed: true } : prev;
@@ -105,9 +104,6 @@ function DataGrid({ dataset }: { dataset: DatasetInfo }) {
           });
         });
     }
-    return () => {
-      cancelled = true;
-    };
   }, [dataset.dataset_id, firstChunk, lastChunk, cache.chunks]);
 
   async function describe() {
@@ -211,7 +207,13 @@ function DataGrid({ dataset }: { dataset: DatasetInfo }) {
         <div className="data-meta">
           <strong>{dataset.file}</strong>
           <span className="quiet">
-            {t("data.summary", { rows: dataset.rows, cols: dataset.columns.length })}
+            {dataset.source_rows !== undefined && dataset.source_rows !== dataset.rows
+              ? t("data.summary_filtered", {
+                  rows: dataset.rows,
+                  total: dataset.source_rows,
+                  cols: dataset.columns.length,
+                })
+              : t("data.summary", { rows: dataset.rows, cols: dataset.columns.length })}
           </span>
           {sheets.length > 0 && dataPath && (
             <label className="quiet">

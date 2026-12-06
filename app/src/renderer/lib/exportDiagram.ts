@@ -257,25 +257,27 @@ export function buildDiagramSvg(
   return parts.join("\n");
 }
 
+/**
+ * The SVG is loaded as a data: URL, not a blob: URL: the packaged app's CSP allows only
+ * `img-src 'self' data:` (app/src/main/index.ts), so a blob: image fails to load there.
+ */
+export function svgDataUrl(svg: string): string {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
 export async function svgToPngDataUrl(svg: string, scale = 2): Promise<string> {
-  const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  try {
-    const img = new Image();
-    await new Promise<void>((resolve, reject) => {
-      img.onload = () => resolve();
-      img.onerror = () => reject(new Error("SVG render failed"));
-      img.src = url;
-    });
-    const canvas = document.createElement("canvas");
-    canvas.width = img.width * scale;
-    canvas.height = img.height * scale;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("Canvas context missing");
-    ctx.scale(scale, scale);
-    ctx.drawImage(img, 0, 0);
-    return canvas.toDataURL("image/png");
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  const img = new Image();
+  await new Promise<void>((resolve, reject) => {
+    img.onload = () => resolve();
+    img.onerror = () => reject(new Error("SVG render failed"));
+    img.src = svgDataUrl(svg);
+  });
+  const canvas = document.createElement("canvas");
+  canvas.width = img.width * scale;
+  canvas.height = img.height * scale;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas context missing");
+  ctx.scale(scale, scale);
+  ctx.drawImage(img, 0, 0);
+  return canvas.toDataURL("image/png");
 }

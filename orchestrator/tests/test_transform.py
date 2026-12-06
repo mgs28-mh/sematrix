@@ -1,4 +1,5 @@
-"""Data transformations (docs/06): reverse coding and computed scores, rebuilt from the source."""
+"""Data transformations (docs/06): reverse coding, computed scores and case filter (ADR-062),
+rebuilt from the source."""
 
 from __future__ import annotations
 
@@ -59,8 +60,84 @@ def test_same_operations_same_id_and_undo(survey) -> None:  # type: ignore[no-un
         {"op": "compute", "name": "x1", "columns": ["x2"]},  # name exists
         {"op": "compute", "name": "S", "columns": ["x1"], "fn": "median"},
         {"op": "shuffle"},
+        {"op": "filter", "conditions": []},
+        {"op": "filter", "conditions": [{"column": "x1", "operator": "eq", "value": "dua"}]},
+        {"op": "filter", "conditions": [{"column": "x1", "operator": "gt"}]},
+        {"op": "filter", "conditions": [{"column": "gender", "operator": "gt", "value": "L"}]},
+        {"op": "filter", "conditions": [{"column": "x1", "operator": "like", "value": "1"}]},
+        {"op": "filter", "conditions": [{"column": "nope", "operator": "eq", "value": "1"}]},
+        {
+            "op": "filter",
+            "combine": "xor",
+            "conditions": [{"column": "x1", "operator": "eq", "value": "1"}],
+        },
     ],
 )
 def test_invalid_operations(survey, op) -> None:  # type: ignore[no-untyped-def]
     with pytest.raises(DataError):
         transform_dataset(survey, [op])
+
+
+def keep(survey, conditions, combine="all"):  # type: ignore[no-untyped-def]
+    op = {"op": "filter", "conditions": conditions, "combine": combine}
+    return transform_dataset(survey, [op])
+
+
+def test_filter_numeric_and_text(survey) -> None:  # type: ignore[no-untyped-def]
+    women = keep(survey, [{"column": "gender", "operator": "eq", "value": "P"}])
+    assert women.frame["x1"].tolist() == [2, 5]
+    assert women.frame.index.tolist() == [0, 1]  # renumbered for preview and job data
+    assert women.meta["rows"] == 2 and women.meta["source_rows"] == 3
+    assert women.id != survey.id
+    high = keep(survey, [{"column": "x1", "operator": "ge", "value": "2"}])
+    assert high.frame["x1"].tolist() == [2, 5]
+    assert keep(survey, [{"column": "x2", "operator": "lt", "value": "4,5"}]).frame[
+        "x2"
+    ].tolist() == [4, 1]  # decimal comma as typed in Indonesian
+
+
+def test_filter_all_versus_any(survey) -> None:  # type: ignore[no-untyped-def]
+    conds = [
+        {"column": "gender", "operator": "eq", "value": "P"},
+        {"column": "x1", "operator": "eq", "value": "1"},
+    ]
+    with pytest.raises(DataError):  # no woman has x1 = 1
+        keep(survey, conds, "all")
+    assert keep(survey, conds, "any").frame["x1"].tolist() == [1, 2, 5]
+    both = [conds[0], {"column": "x2", "operator": "le", "value": "1"}]
+    assert keep(survey, both, "all").frame["x1"].tolist() == [5]
+
+
+def test_filter_missing_cells(survey) -> None:  # type: ignore[no-untyped-def]
+    # x3 is blank in row 2: it meets "missing" and no comparison, "ne" included.
+    assert keep(survey, [{"column": "x3", "operator": "missing"}]).frame["x1"].tolist() == [2]
+    assert keep(survey, [{"column": "x3", "operator": "present"}]).frame["x1"].tolist() == [1, 5]
+    assert keep(survey, [{"column": "x3", "operator": "ne", "value": "4"}]).frame[
+        "x1"
+    ].tolist() == [5]
+    # The filtered data set reports its own missing count.
+    present = keep(survey, [{"column": "x3", "operator": "present"}])
+    x3 = next(c for c in present.meta["columns"] if c["name"] == "x3")
+    assert x3["missing"] == 0
+
+
+def test_filter_numeric_category_with_blanks(tmp_path: Path) -> None:
+    # A group column with a blank is read as float (1.0, 2.0, NaN); "1" must still match.
+    csv = tmp_path / "g.csv"
+    csv.write_text("grp,x1\n1,3\n2,4\n,5\n", encoding="utf-8")
+    out = keep(import_data(csv), [{"column": "grp", "operator": "eq", "value": "1"}])
+    assert out.frame["x1"].tolist() == [3]
+
+
+def test_filter_that_keeps_nothing_is_refused(survey) -> None:  # type: ignore[no-untyped-def]
+    with pytest.raises(DataError) as err:
+        keep(survey, [{"column": "x1", "operator": "gt", "value": "9"}])
+    assert err.value.code == "DATA_FILTER_EMPTY"
+
+
+def test_filter_after_compute_sees_the_new_column(survey) -> None:  # type: ignore[no-untyped-def]
+    ops = [
+        {"op": "compute", "name": "S", "columns": ["x1", "x2"], "fn": "sum"},
+        {"op": "filter", "conditions": [{"column": "S", "operator": "eq", "value": "6"}]},
+    ]
+    assert len(transform_dataset(survey, ops).frame) == 3
