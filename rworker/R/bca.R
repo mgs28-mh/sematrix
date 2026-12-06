@@ -17,7 +17,7 @@ bca_layout <- function(model, s) {
   list(paths = paths, loadings = items, weights = items, total = total, indirect = indirect, htmt = pairs)
 }
 
-#' The parts of summary(fit) that bca_values() reads, without the rest of summary() (VIF, f²,
+#' The parts of summary(fit) that bca_values() reads, without the rest of summary() (VIF, f^2,
 #' information criteria, ...), which made the n jackknife fits ~5x slower. seminr's own
 #' internal helpers compute them; tests check equality with summary() (seminr is locked by renv).
 bca_summary <- function(fit) {

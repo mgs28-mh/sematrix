@@ -189,3 +189,17 @@ Gate Windows 2026-12-03: ruff, mypy, `pytest orchestrator` 260 lulus, `npm run c
 | M3 spike | 1-2 minggu, paling tidak pasti |
 | M4-M6 | 1-2 minggu |
 | x64 sebagai tambahan setelah arm64 | ± 3-5 hari bila skrip M3 sudah per arsitektur |
+
+## 6. Catatan handover macOS (2026-12-05)
+
+### Bug R worker tidak jalan di `.app` macOS (sudah diperbaiki)
+
+- **Gejala:** Saat membuka `SEMatrix.app` di macOS dari Finder, R worker langsung berhenti (`engine exited with code 0` di `app.log`), dan `engine.log` mencatat:
+  - `Warning in source(f, encoding = "UTF-8") : invalid input found on input connection` pada `rworker/R/bca.R` dan `rworker/R/cb_estimate.R`
+  - `Error: object 'cb_run' not found` -> `Execution halted`
+- **Akar masalah:** Aplikasi GUI macOS yang diluncurkan lewat Finder/LaunchServices mewarisi locale `C` (ASCII). Saat `rworker/worker.R` memanggil `source(f, encoding = "UTF-8")`, R mengonversi isi skrip ke encoding native `C` dan berhenti membaca file ketika menemui karakter non-ASCII pada komentar (`f²` di `rworker/R/bca.R` dan `§2` di `rworker/R/cb_estimate.R`), sehingga fungsi `cb_run` tidak pernah terdefinisi.
+- **Perbaikan di repo:**
+  1. `rworker/worker.R`: menambahkan `invisible(suppressWarnings(try(Sys.setlocale("LC_CTYPE", "UTF-8"), silent = TRUE)))` sebelum `source()` agar `LC_CTYPE` tetap `UTF-8` meskipun diluncurkan dengan locale `C`.
+  2. `rworker/R/bca.R` dan `rworker/R/cb_estimate.R`: mengganti karakter non-ASCII pada komentar (`f²` → `f^2`, `§2` → `sec 2`) agar seluruh skrip `rworker/R/*.R` murni ASCII.
+- **Berlaku di Intel maupun Apple Silicon:** Bug locale `C` ini terjadi di kedua arsitektur. Build `0.2.1` yang diuji (`x86_64`) juga membutuhkan Rosetta 2 bila dijalankan di Apple Silicon sampai `.dmg` native `arm64` dibuild.
+- **Tindak lanjut untuk build berikutnya:** Rebuild `.app` / `.dmg` macOS dari commit ini agar perbaikan ikut terbawa tanpa perlu patch manual dan `codesign --force --deep --sign -` pada bundle yang sudah terpasang.

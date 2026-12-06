@@ -143,7 +143,7 @@ cb_missing_method <- function(df, syn, est, miss) {
   if (length(ov) > 0 && !anyNA(df[, ov, drop = FALSE])) "listwise" else "fiml"
 }
 
-# `ordered` argument for lavaan, always explicit (docs/05 §2). With settings$ordered it is the
+# `ordered` argument for lavaan, always explicit (docs/05 sec 2). With settings$ordered it is the
 # indicators of the multi-indicator constructs. A single indicator stays continuous: lavaan
 # identifies such a factor by fixing the residual variance to 0, which an ordinal variable does
 # not have (the model was not identified; warning CB_SINGLE_ITEM_CONTINUOUS).
