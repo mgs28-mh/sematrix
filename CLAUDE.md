@@ -19,14 +19,14 @@ SmartPLS 4 dan LISREL/AMOS (belum tercapai, lihat docs/20), ditambah interpretas
 > script di `app/scripts/` menghapusnya sebelum menyalakan Electron, jadi jalankan Electron lewat script itu. Semua keputusan desain ada di [`docs/`](docs/README.md).
 
 ## Keputusan kunci (ringkas)
-- **Pemakaian internal tim saja** (ADR-010): tanpa lisensi/penjualan. Paket GPL boleh dibundel.
-  Jika aplikasi akan dibagikan ke luar tim, ADR-010 wajib ditinjau ulang.
+- **Tidak dijual, source GPL-3.0-or-later** (ADR-010, ditinjau ulang oleh ADR-063): repo boleh public. `LICENSE` dan
+  `NOTICE.md` (pihak ketiga, tawaran source R GPL, penafian merek) ikut di installer. Paket GPL boleh dibundel.
 - **Perhitungan inti = paket R** (ADR-009): seminr + cSEM (PLS-SEM), lavaan + semTools (CB-SEM), psych + nortest (deskriptif),
   boot (BCa). Python sebagai orkestrator,
   interpretasi, narasi, dan export.
 - **Acuan hasil** (ADR-008, ADR-030): paket R di atas + angka SmartPLS yang tercetak (buku Hair et al., artikel open access).
   Tim tidak punya lisensi SmartPLS. Setiap fitur berstatus `verified_smartpls` atau `r_only`.
-- **Target = klon fungsional SmartPLS 4** (ADR-030): default, tabel, dan angka sama sampai 3 desimal. Cara kerjanya black-box
+- **Target = paritas fungsional dengan SmartPLS 4** (ADR-030): default, tabel, dan angka sama sampai 3 desimal. Cara kerjanya black-box
   (bandingkan output). Jangan decompile, dan jangan menyalin kode, aset, teks bantuan, tata letak, atau merek SmartPLS.
 - **Acuan perilaku = SmartPLS 4** (ADR-012): default, nama tabel, kolom bootstrap, susunan report, dan format angka di layar
   mengikuti SmartPLS 4. Tampilan CB mengikuti istilah AMOS. Keputusan rinci ada di ADR-012 s.d. ADR-030.

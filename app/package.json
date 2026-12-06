@@ -2,6 +2,7 @@
   "name": "sematrix-app",
   "version": "0.2.1",
   "private": true,
+  "license": "GPL-3.0-or-later",
   "description": "SEMatrix desktop shell (Electron + React)",
   "main": "dist-electron/main/index.js",
   "scripts": {

@@ -82,4 +82,11 @@ npm --prefix app run dev
 
 ## License & Third-Party Notices
 
-See [docs/LICENSES-generated.txt](docs/LICENSES-generated.txt) and [scripts/generate-licenses.py](scripts/generate-licenses.py) for bundled Python, Node, and R package notices.
+SEMatrix is free software under the **GNU General Public License v3.0 or later** ([LICENSE](LICENSE)).
+It comes with no warranty: researchers remain responsible for checking every number and the generated text.
+
+- Bundled software, its licenses, and where to get the source of the bundled GPL R components: [NOTICE.md](NOTICE.md).
+- Full generated list of Python, Node, and R packages: [docs/LICENSES-generated.txt](docs/LICENSES-generated.txt)
+  ([scripts/generate-licenses.py](scripts/generate-licenses.py)).
+- SmartPLS, LISREL, AMOS, and SPSS are trademarks of their owners. SEMatrix is independent and not affiliated with or
+  endorsed by them; the names are used only to compare published numbers and describe compatibility.

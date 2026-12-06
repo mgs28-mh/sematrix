@@ -1,6 +1,6 @@
 # Dokumentasi Perencanaan — SEMatrix
 
-Aplikasi desktop internal tim untuk PLS-SEM & CB-SEM. Perhitungan memakai paket R (seminr, cSEM, lavaan, semTools),
+Aplikasi desktop tim untuk PLS-SEM & CB-SEM (GPL-3.0-or-later, ADR-063). Perhitungan memakai paket R (seminr, cSEM, lavaan, semTools),
 Python sebagai orkestrator, dan Electron + React sebagai UI.
 
 | # | Dokumen | Isi |

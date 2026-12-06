@@ -47,11 +47,13 @@ lebih dari 1× per bulan.
 Versi R, paket, orkestrator, dan UI selalu dirilis bersama, sehingga satu nomor versi app mencerminkan satu kombinasi versi.
 Setiap Result mencatat versi app, versi R, dan versi paket.
 
-## Lisensi (ADR-010)
-- Pemakaian **internal tim**: paket GPL (lavaan, seminr, cSEM, semTools) dan R (GPL) boleh dibundel dan dipakai.
+## Lisensi (ADR-010, ADR-063)
+- Source SEMatrix berlisensi **GPL-3.0-or-later** (`LICENSE`). Paket GPL (lavaan, seminr, cSEM, semTools) dan R (GPL)
+  dibundel. `NOTICE.md` memuat daftar pihak ketiga, tawaran source untuk komponen GPL, dan penafian merek; installer
+  membawa `LICENSE` dan `NOTICE.md` di `resources/`.
 - Menu About menampilkan daftar lisensi pihak ketiga (dibangkitkan otomatis) dan sitasi paket R. Sitasi paket juga dimasukkan
   ke narasi Bab IV, misalnya "Analisis dilakukan menggunakan seminr (Ray et al., 2022) ...". Ini juga praktik akademik yang baik.
-- **Jika aplikasi akan dibagikan atau dijual ke luar tim**, keputusan lisensi wajib ditinjau ulang (lihat ADR-010).
+- Aplikasi tidak dijual. Bila suatu saat dijual, model lisensi ditinjau ulang (ADR-010, ADR-063).
 
 ## Detail khusus Windows (ADR-011)
 | Aspek | Keputusan |

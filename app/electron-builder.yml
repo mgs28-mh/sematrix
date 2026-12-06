@@ -4,7 +4,7 @@
 # scripts/mac/build-app.sh (macOS) run everything in order.
 appId: team.sematrix.desktop
 productName: SEMatrix
-copyright: Internal team use only (ADR-010)
+copyright: Copyright (C) 2026 mgs28-mh and SEMatrix contributors. GPL-3.0-or-later (ADR-063)
 directories:
   output: ../build/installer
   buildResources: build-resources
@@ -27,6 +27,11 @@ extraResources:
   - from: ../examples
     to: examples
     filter: ["*.smtr"]
+  # ADR-063: the license and notices (source offer for the bundled GPL R) travel with the app.
+  - from: ../LICENSE
+    to: LICENSE
+  - from: ../NOTICE.md
+    to: NOTICE.md
 # ADR-060: .smtr is the project file; .semproj (SEMora 0.2.0, same format) still opens in SEMatrix.
 fileAssociations:
   - ext: smtr

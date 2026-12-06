@@ -63,7 +63,7 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
   - Startup R lambat (2–5 detik memuat paket), jadi R worker dijalankan sekali dan dipakai ulang (warm).
   - Versi paket R dikunci. Upgrade paket wajib lewat tes regresi (lihat 11).
 
-## ADR-010 — Aplikasi untuk pemakaian internal tim (Accepted, 2026-11-14)
+## ADR-010 — Aplikasi untuk pemakaian internal tim (Accepted, 2026-11-14; Superseded sebagian oleh ADR-063)
 - **Keputusan:** tidak dijual dan tidak didistribusikan ke luar tim.
 - **Konsekuensi:**
   - Tidak ada lisensi/aktivasi, payment, atau watermark.
@@ -303,7 +303,7 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
   untuk 1–2 developer. Kriteria selesai per fitur dan kriteria lanjut/berhenti spike ada di 11 dan 12.
 - Impor proyek SmartPLS (`.splsm`) atau AMOS (`.amw`) secara eksplisit **bukan** tujuan. Model dibuat ulang di kanvas.
 
-## ADR-030 — Target paritas: klon fungsional SmartPLS 4 (Accepted, 2026-11-14)
+## ADR-030 — Target paritas fungsional dengan SmartPLS 4 (Accepted, 2026-11-14; judul diubah oleh ADR-063)
 - **Konteks:** tujuan produk adalah pengganti SmartPLS 4 yang hasilnya sama, untuk PLS-SEM dan CB-SEM. "Sama persis" perlu
   definisi yang bisa dites. Tim **tidak punya lisensi SmartPLS**, jadi kesamaan angka hanya bisa dibuktikan terhadap output
   SmartPLS yang sudah dipublikasikan.
@@ -849,3 +849,27 @@ Dulu dipilih untuk menghindari GPL pada produk komersial. Tidak relevan lagi sej
 - **Tes:** `orchestrator/tests/test_transform.py` (operator, DAN/ATAU, sel kosong, kategori angka, filter kosong, filter
   setelah compute), `orchestrator/tests/test_rpc_schema.py::test_case_filter_through_rpc_and_project`,
   `validation/test_r_code.py::test_filtered_data_gives_the_same_paths` (skrip R memberi path yang sama dengan engine).
+
+## ADR-063: Repo public dan lisensi GPL-3.0-or-later (Accepted, 2026-12-06; meninjau ulang ADR-010)
+- **Konteks:** kuota GitHub Actions habis, dan runner hosted gratis tanpa batas (termasuk macOS arm64) hanya tersedia untuk
+  repo public. ADR-010 mensyaratkan peninjauan ulang bila aplikasi atau source dibuka ke luar tim. Repo belum punya lisensi,
+  sehingga secara hukum tidak ada yang boleh memakai kodenya walaupun repo terlihat public.
+- **Audit sebelum dibuka (2026-12-06, seluruh riwayat git, 58 commit):** tidak ada token, kunci, sertifikat, `.env`, PDF,
+  atau data responden. Satu identitas commit (`mgs28-mh`, email pribadi) ikut terbuka. Dataset `validation/datasets/` berasal
+  dari seminr/lavaan (GPL) atau sintetis. Seluruh dependensi berlisensi bebas (R 140 paket: MIT/GPL/Apache/LGPL/BSD;
+  Python 16; npm 25: MIT/ISC/BSD); tidak ada lisensi non-komersial.
+- **Keputusan:**
+  1. Source berlisensi **GPL-3.0-or-later** (`LICENSE`, teks resmi FSF). Pilihan ini sesuai syarat ADR-010 ("source code
+     harus ikut GPL") dan dengan seminr/cSEM (GPL-3) yang dibundel.
+  2. `NOTICE.md` memuat hak cipta, tanpa garansi, daftar komponen pihak ketiga, **tawaran source** untuk R dan paket R GPL
+     yang dibundel (CRAN + snapshot PPM di `renv.lock`, permintaan lewat issue selama minimal 3 tahun), asal dataset, dan
+     penafian merek (SmartPLS, LISREL, AMOS, SPSS).
+  3. Installer membawa `LICENSE` dan `NOTICE.md` di `resources/` (`electron-builder.yml`); `copyright` tidak lagi menyebut
+     "internal team use only". `package.json` dan `pyproject.toml` memuat `license = GPL-3.0-or-later`.
+  4. Istilah "klon fungsional" diganti "paritas fungsional" (ADR-030, CLAUDE.md, docs/01). Isi aturan ADR-030 tidak berubah:
+     black-box, tanpa decompile, tanpa menyalin kode, aset, teks bantuan, tata letak, atau merek SmartPLS.
+- **Yang tetap dari ADR-010:** tidak dijual, tanpa aktivasi/payment; fitur tim tetap. Code signing tetap opsional.
+- **Keputusan pemilik yang masih terbuka:**
+  - `validation/datasets/make_lisrel_semmm.R` memuat matriks kovarians (2 desimal) dari data mentah tim. Bukan data
+    responden, tetapi ringkasan statistik data penelitian tim. Hapus dari riwayat sebelum repo dibuka bila tidak boleh publik.
+  - Email pribadi di metadata commit. Bisa dibiarkan, atau commit berikutnya memakai alamat `noreply` GitHub.

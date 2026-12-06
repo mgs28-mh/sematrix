@@ -1,7 +1,7 @@
 # 01 — Visi Produk
 
 ## Konteks
-Aplikasi ini dibuat untuk **kebutuhan internal tim** (ADR-010), tidak dijual. Tujuannya satu alat yang menggantikan
+Aplikasi ini dibuat untuk **kebutuhan tim** (ADR-010), tidak dijual. Source-nya GPL-3.0-or-later (ADR-063). Tujuannya satu alat yang menggantikan
 SmartPLS dan LISREL/AMOS untuk pekerjaan analisis SEM tim, dengan hasil yang bisa dipertanggungjawabkan
 dan laporan yang cepat jadi.
 
@@ -21,7 +21,7 @@ dan laporan yang cepat jadi.
 
 ## Nilai yang dikejar
 1. **Hasil benar & bisa dipertanggungjawabkan**: perhitungan memakai paket R akademik (seminr, cSEM, lavaan) yang dicek
-   terhadap angka SmartPLS yang tercetak di buku Hair et al. dan artikel. Targetnya klon fungsional: default, tabel, dan
+   terhadap angka SmartPLS yang tercetak di buku Hair et al. dan artikel. Targetnya paritas fungsional: default, tabel, dan
    angka sama sampai 3 desimal (ADR-030).
 2. **Dua paradigma dalam satu app**, termasuk perbandingan PLS vs CB-SEM.
 3. **Konsistensi tim**: setting default, profil threshold, dan template laporan yang seragam. Versi engine terkunci dan tercatat.
